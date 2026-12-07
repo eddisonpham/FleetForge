@@ -12,7 +12,7 @@ uv run fleetforge demo
 uv run fleetforge serve
 ```
 
-Open <http://127.0.0.1:8000>, select an example run and press **Play**.
+Open <http://127.0.0.1:8000>, open **Example runs**, pick a run and press **Play**.
 
 `fleetforge demo` runs the nominal scenario, records it, deep-validates the episode and prints
 the summary. `fleetforge serve` starts the API and the viewer on localhost.
@@ -75,10 +75,11 @@ chain digest. `fleetforge replay` proves it per episode; `tests/golden/` holds c
 
 ## Viewer
 
-The viewer is a clean light control room around an isometric Three.js floor. Six example runs
-start real sessions from nominal to severe; each switches scenario, seed, controllers, speed
-and scene theme. A seven-page quick-start guide opens on first visit and any time from
-**Guide**.
+The viewer is a clean light control room around an isometric Three.js floor. **Example runs**
+opens a side panel with six sessions from nominal to severe; each switches scenario, seed,
+controllers, speed and the plant around the fixed working floor (yard, harbour, workshop,
+loading dock, rail spur or depot), including the AMR and claw design. A seven-page quick-start
+guide opens on first visit and any time from **Guide**.
 
 The floor shows the belts, the claw gantry, both AMRs and every box by status. Panels cover
 run controls, session setup, agents, metrics, the event log and disruption injection; Replay

@@ -17,6 +17,7 @@
           </div>
         </div>
         <div class="topbar-right">
+          <button id="open-demos" class="btn ghost" type="button">Example runs</button>
           <div class="modes" role="tablist" aria-label="View mode">
             <button id="mode-live" class="chip active" type="button" role="tab">Live</button>
             <button id="mode-replay" class="chip" type="button" role="tab">Replay</button>
@@ -27,15 +28,21 @@
         </div>
       </header>
 
-      <section class="showcase" aria-label="Demo setups">
-        <div class="showcase-head">
+      <div id="demo-backdrop" class="drawer-backdrop" hidden></div>
+      <aside id="demo-drawer" class="drawer" aria-label="Example runs" aria-hidden="true">
+        <div class="drawer-head">
           <div>
             <h2>Example runs</h2>
-            <p>Preconfigured scenarios from nominal to severe. Each one starts a real session.</p>
+            <p>Each starts a real session with its own scenario, seed, controllers and plant environment.</p>
           </div>
+          <button id="close-demos" class="btn ghost" type="button">Close</button>
         </div>
         <div id="demo-cards" class="demo-cards"></div>
-      </section>
+        <p class="drawer-note">
+          Every run shares the same working floor; the plant around it, the vehicles and the
+          lighting change with the shift.
+        </p>
+      </aside>
 
       <main class="stage">
         <section class="viewport panel">
@@ -238,7 +245,7 @@
 
       <footer class="statusbar">
         <span id="connection" class="status offline">disconnected</span>
-        <span id="status-note">Idle. Start a session to begin.</span>
+        <span id="status-note">Ready. Open Example runs or start a session.</span>
         <span class="spacer"></span>
         <span id="fault-note"></span>
       </footer>

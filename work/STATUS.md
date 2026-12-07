@@ -1,10 +1,10 @@
 # STATUS
 
-Last updated: 2026-12-06, post-release viewer refresh (clean theme) + native toolchain check
+Last updated: 2026-12-07, post-release viewer refresh (clean theme, plant environments, run drawer) + native toolchain check
 
 ## Current position
 - Current step: 22 Final sweep and handoff — complete; viewer refresh (D-014) complete
-- Tree state: green (`ruff`, `ruff format --check`, `mypy`, 264 Python tests, 17 viewer tests, 2 e2e pass)
+- Tree state: green (`ruff`, `ruff format --check`, `mypy`, 264 Python tests, 17 viewer tests, 2 e2e pass). Viewer: six plant environments, example-run drawer, and per-run vehicle designs reviewed in `work/screenshots/env-*.png` and `drawer.png`.
 - Native core: toolchain now confirmed working (MSVC 2022 Build Tools, Windows SDK 10.0.26100,
   CMake 4.1.3, Ninja 1.13.2) after the D-011 check missed the Visual Studio installation.
   D-015 supersedes that environment reason; no native sources exist yet, so the backend is py.

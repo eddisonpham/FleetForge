@@ -136,3 +136,12 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 - Reason: The evidence is real and cited; the tree was green at each boundary.
 - Impact: work/reports/*.md; STATUS lists all results.
 - Reversible: no
+
+### D-016: Example-run environments are visual-only; the simulated floor plan stays fixed
+- Step: 15 (viewer refresh)
+- Context: docs/04 defines one static layout (`default_workflow`) for every scenario, and replay plus state hashes depend on it. The product owner asked for completely different environments per preset and more variation in the agents.
+- Decision: Keep the simulated cells, belts, claw and AMR positions fixed, and give each example run its own site around that floor: fenced yard with trailers, harbour quay with containers and crane, workshop with catwalk and racks, loading dock with roller doors, rail spur with wagons and silos, tank depot with office. The AMR body (flatbed, tugger, forklift) and claw mount (gantry, jib, pillar) also change per run. These are visual-only (docs/04 section 8) and never affect dynamics, masks or observations.
+- Alternatives considered: Add per-scenario world layouts (needs a spec change in docs/04, new geometry validation, new goldens and hash baselines) or reuse one scene with recolouring (rejected by the product owner).
+- Reason: The request is about the presented environment; changing the simulated layout would break determinism guarantees and the step 22 acceptance evidence.
+- Impact: frontend/src/scene/*, frontend/src/ui/showcase.ts, frontend/src/main.ts, README viewer section; no simulator, API or recording change.
+- Reversible: yes

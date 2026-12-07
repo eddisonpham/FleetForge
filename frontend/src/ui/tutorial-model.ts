@@ -49,7 +49,7 @@ export const TUTORIAL_PAGES: TutorialPage[] = [
       { tone: "amber", title: "Staging", text: "Sorted boxes wait here for an AMR, up to a capacity of two." },
       { tone: "violet", title: "Shelf", text: "Processed boxes dropped here count as delivered." },
     ],
-    tip: "The coloured blocks outside the grid are scene dressing for the selected example run; they do not affect the simulation.",
+    tip: "Each example run also changes the plant around the floor: yard, harbour, workshop, loading dock, rail spur or depot. This is visual-only and never affects the simulation.",
   },
   {
     title: "Box lifecycle",

@@ -9,8 +9,13 @@ complexity levels; no overlapping panels; blackbox coverage of the UI and API.
 - Clean light theme: white surfaces, neutral borders, single blue accent, subtle shadows,
   no chunky or toy styling. The 3D floor keeps soft block geometry and six scene palettes.
 - Six example runs: Nominal baseline, Conveyor faults, Claw faults, AMR outage and demand,
-  Severe shift, Recovery drill. Each starts a real session with its own scenario, seed,
-  controllers, speed and scene theme.
+  Severe shift, Recovery drill; shown in a slide-over drawer so the floor, metrics and log own
+  the screen. Each starts a real session with its own scenario, seed, controllers and speed.
+- Each run also has its own plant environment around the fixed working floor: fenced yard with
+  trailers, harbour quay with containers and crane, workshop with catwalk and racks, loading
+  dock with roller doors, rail spur with wagons and silos, or tank depot with office. AMR design
+  (flatbed, tugger, forklift) and claw mount (gantry, jib, pillar) change with the environment.
+  These are visual-only as the world spec fixes the simulation layout (D-016).
 - Seven-page **Quick start** guide with dots, back/next, arrow keys, scrolling and first-visit
   auto-open; reopen from **Guide**.
 - Layout: example runs, stage, run controls, session setup (Advanced disclosure), agents,

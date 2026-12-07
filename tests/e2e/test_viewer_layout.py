@@ -93,11 +93,15 @@ def test_viewer_layout_is_clean_and_populated(live_server: str, tmp_path: Path) 
         page.goto(live_server, wait_until="networkidle")
         page.click("#tutorial-skip")
 
+        page.click("#open-demos")
+        page.wait_for_selector("#demo-drawer.open")
         assert page.locator(".demo-card").count() == 6
         for index in range(6):
             card = page.locator(".demo-card").nth(index)
             assert card.locator(".demo-title").inner_text().strip()
             assert card.locator(".demo-blurb").inner_text().strip()
+        page.click("#close-demos")
+        page.wait_for_selector("#demo-backdrop", state="hidden")
 
         rail = _box(page, ".rail")
         controls = _box(page, ".rail .panel:nth-of-type(1)")
@@ -112,6 +116,8 @@ def test_viewer_layout_is_clean_and_populated(live_server: str, tmp_path: Path) 
         viewport = _box(page, ".viewport")
         assert not _overlaps(viewport, rail)
 
+        page.click("#open-demos")
+        page.wait_for_selector("#demo-drawer.open")
         page.click(".demo-card[data-demo='first-shift']")
         page.wait_for_function("document.querySelector('#connection').textContent === 'online'")
         page.select_option("#speed", "30")

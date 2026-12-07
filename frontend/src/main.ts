@@ -83,6 +83,7 @@ const app: AppState = {
 };
 
 let activeDemo: string | null = null;
+let closeDemoDrawer: () => void = () => {};
 
 async function boot(): Promise<void> {
   const scenarios = await fetchScenarios();
@@ -156,6 +157,7 @@ async function boot(): Promise<void> {
   setupInject();
   setupReplayControls();
   setupTutorial();
+  setupDemoDrawer();
 
   window.addEventListener("keydown", onKeyDown);
   window.setInterval(() => {
@@ -166,7 +168,7 @@ async function boot(): Promise<void> {
   renderPlaceholderMetrics();
   render();
   setRunState("idle");
-  setStatusNote("Ready. Select an example run or start a session.");
+  setStatusNote("Ready. Open Example runs or start a session.");
   void bootstrapEmptyFrame();
   maybeOpenTutorial();
 }
@@ -178,6 +180,27 @@ async function bootstrapEmptyFrame(): Promise<void> {
   } catch (error) {
     setStatusNote(`Could not reach the server: ${String(error)}`);
   }
+}
+
+function setupDemoDrawer(): void {
+  const drawer = byId<HTMLElement>("demo-drawer");
+  const backdrop = byId<HTMLElement>("demo-backdrop");
+  const close = (): void => {
+    drawer.classList.remove("open");
+    drawer.setAttribute("aria-hidden", "true");
+    backdrop.hidden = true;
+  };
+  closeDemoDrawer = close;
+  byId("open-demos").addEventListener("click", () => {
+    drawer.classList.add("open");
+    drawer.setAttribute("aria-hidden", "false");
+    backdrop.hidden = false;
+  });
+  byId("close-demos").addEventListener("click", close);
+  backdrop.addEventListener("click", close);
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && drawer.classList.contains("open")) close();
+  });
 }
 
 function ensureScene(detail: ScenarioDetail): FactoryScene {
@@ -209,6 +232,7 @@ async function applyDemo(demo: DemoPreset): Promise<void> {
     }
   }
   await startSession(true);
+  closeDemoDrawer();
 }
 
 async function applyScenarioDetail(): Promise<void> {

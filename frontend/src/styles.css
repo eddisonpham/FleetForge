@@ -46,7 +46,7 @@ body {
 
 #app {
   display: grid;
-  grid-template-rows: auto auto minmax(340px, 1fr) auto auto;
+  grid-template-rows: auto minmax(340px, 1fr) auto auto;
   gap: 12px;
   height: 100vh;
   padding: 12px 16px 10px;
@@ -1325,4 +1325,83 @@ summary:focus-visible {
   .tut-dots {
     order: 3;
   }
+}
+
+/* ---- example-run drawer --------------------------------------------- */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(16, 24, 40, 0.24);
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(420px, 92vw);
+  height: 100vh;
+  padding: 20px;
+  background: var(--card);
+  border-left: 1px solid var(--line);
+  box-shadow: -20px 0 44px rgba(16, 24, 40, 0.16);
+  transform: translateX(102%);
+  transition: transform 0.2s ease;
+  overflow-y: auto;
+}
+
+.drawer.open {
+  transform: translateX(0);
+}
+
+.drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.drawer-head h2 {
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+
+.drawer-head p {
+  max-width: 300px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.drawer .demo-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.drawer .demo-card {
+  gap: 5px;
+  padding: 12px 14px;
+}
+
+.drawer .demo-title {
+  font-size: 13.5px;
+}
+
+.drawer .demo-blurb {
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.drawer-note {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
 }

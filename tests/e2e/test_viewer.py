@@ -78,7 +78,11 @@ def test_viewer_end_to_end(live_server: tuple[str, Path], tmp_path: Path) -> Non
         page.click("#tutorial-skip")
         page.wait_for_selector("#tutorial", state="hidden")
 
+        page.click("#open-demos")
+        page.wait_for_selector("#demo-drawer.open")
         assert page.locator(".demo-card").count() == 6
+        page.click("#close-demos")
+        page.wait_for_selector("#demo-backdrop", state="hidden")
         assert page.locator("#scenario option").count() == 10
 
         page.select_option("#scenario", "nominal")

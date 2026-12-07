@@ -8,7 +8,6 @@ import { PALETTE, boxColor, getTheme, type PropKind, type SceneTheme } from "./p
 const BOX_SIZE = 0.34;
 const MAX_BOXES = 90;
 const DELIVERED_SLOTS = 12;
-const PLATE_PAD = 2.4;
 
 const STUD_GEO = new THREE.CylinderGeometry(0.1, 0.1, 0.08, 10);
 const WHEEL_GEO = new THREE.CylinderGeometry(0.12, 0.12, 0.1, 12);
@@ -80,8 +79,8 @@ export class FactoryScene {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setClearColor(this.theme.sky, 1);
 
-    this.camera = new THREE.OrthographicCamera(-12, 12, 8, -8, 0.1, 220);
-    this.camera.position.set(23, 22, 23);
+    this.camera = new THREE.OrthographicCamera(-12, 12, 8, -8, 0.1, 260);
+    this.camera.position.set(...this.theme.camera);
     this.camera.lookAt(0, 0.3, 0);
 
     this.scene.add(this.world);
@@ -110,16 +109,22 @@ export class FactoryScene {
     this.clawMaterials = [];
     this.stagingMaterials = [];
     this.buildPlate();
+    this.buildEnvironment();
     this.buildStations();
     this.buildClaw();
     this.buildProps();
   }
 
   private buildPlate(): void {
-    const { width, height } = this.layout.grid;
-    const plateW = width + PLATE_PAD;
-    const plateH = height + PLATE_PAD;
+    const [plateW, plateH] = this.theme.plate;
     const theme = this.theme;
+
+    this.staticGroup.add(block([plateW + 9, 0.16, plateH + 9], theme.apron, [0, -0.5, 0]));
+    const mark = theme.apronLine;
+    this.staticGroup.add(block([plateW + 9, 0.06, 0.14], mark, [0, -0.4, plateH / 2 + 4.2]));
+    this.staticGroup.add(block([plateW + 9, 0.06, 0.14], mark, [0, -0.4, -plateH / 2 - 4.2]));
+    this.staticGroup.add(block([0.14, 0.06, plateH + 9], mark, [plateW / 2 + 4.2, -0.4, 0]));
+    this.staticGroup.add(block([0.14, 0.06, plateH + 9], mark, [-plateW / 2 - 4.2, -0.4, 0]));
 
     const rim = block([plateW + 0.6, 0.24, plateH + 0.6], theme.rim, [0, -0.38, 0]);
     this.staticGroup.add(rim);
@@ -226,19 +231,41 @@ export class FactoryScene {
     const theme = this.theme;
     const [cx, cz] = this.cell(this.layout.cells.claw_base[0], this.layout.cells.claw_base[1]);
     const postMat = material(theme.belt);
-    this.clawMaterials.push(postMat);
-    for (const dx of [-0.42, 0.42]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.7, 0.14), postMat);
-      post.position.set(cx + dx, 0.95, cz);
-      this.staticGroup.add(post);
-    }
     const beamMat = material(PALETTE.clawArm);
-    this.clawMaterials.push(beamMat);
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.16, 0.22), beamMat);
-    beam.position.set(cx, 1.78, cz);
-    this.staticGroup.add(beam);
-    this.staticGroup.add(stud(cx - 0.32, 1.89, cz, theme.rim));
-    this.staticGroup.add(stud(cx + 0.32, 1.89, cz, theme.rim));
+    this.clawMaterials.push(postMat, beamMat);
+
+    if (theme.clawStyle === "jib") {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.1, 0.2), postMat);
+      post.position.set(cx - 0.52, 1.05, cz - 0.42);
+      this.staticGroup.add(post);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 1.15), beamMat);
+      arm.position.set(cx - 0.52, 1.98, cz + 0.05);
+      this.staticGroup.add(arm);
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.8), postMat);
+      brace.position.set(cx - 0.52, 1.5, cz - 0.16);
+      brace.rotation.x = Math.PI / 3.4;
+      this.staticGroup.add(brace);
+      this.staticGroup.add(stud(cx - 0.52, 2.08, cz - 0.38, theme.rim));
+    } else if (theme.clawStyle === "pillar") {
+      const column = new THREE.Mesh(new THREE.BoxGeometry(0.38, 2.1, 0.38), postMat);
+      column.position.set(cx, 1.05, cz - 0.5);
+      this.staticGroup.add(column);
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.95), beamMat);
+      beam.position.set(cx, 2.02, cz - 0.02);
+      this.staticGroup.add(beam);
+      this.staticGroup.add(stud(cx, 2.14, cz - 0.44, theme.rim));
+    } else {
+      for (const dx of [-0.42, 0.42]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.7, 0.14), postMat);
+        post.position.set(cx + dx, 0.95, cz);
+        this.staticGroup.add(post);
+      }
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.16, 0.22), beamMat);
+      beam.position.set(cx, 1.78, cz);
+      this.staticGroup.add(beam);
+      this.staticGroup.add(stud(cx - 0.32, 1.89, cz, theme.rim));
+      this.staticGroup.add(stud(cx + 0.32, 1.89, cz, theme.rim));
+    }
 
     const carriageBody = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), material(PALETTE.clawHead));
     this.carriage.add(carriageBody);
@@ -252,9 +279,8 @@ export class FactoryScene {
   }
 
   private buildProps(): void {
-    const { width, height } = this.layout.grid;
-    const sx = width / 2 + 0.82;
-    const sz = height / 2 + 0.82;
+    const sx = this.layout.grid.width / 2 + 0.82;
+    const sz = this.layout.grid.height / 2 + 0.82;
     const spots: [number, number][] = [
       [-sx, -sz],
       [sx, -sz],
@@ -330,41 +356,99 @@ export class FactoryScene {
   }
 
   private buildAmrs(): void {
+    const style = this.theme.agentStyle;
     for (let index = 0; index < 2; index += 1) {
       const group = new THREE.Group();
-      const bodyMat = material(0xfffdf8);
+      const bodyMat = material(0xf6f4ec);
       const stripeMat = material(this.theme.amr[index]);
       this.amrBodies.push(bodyMat);
       this.amrStripes.push(stripeMat);
 
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.24, 0.72), bodyMat);
-      body.position.y = 0.26;
-      group.add(body);
-
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.07, 0.58), stripeMat);
-      deck.position.y = 0.41;
-      group.add(deck);
-
-      for (const [dx, dz] of [
+      let wheels: [number, number][] = [
         [-0.27, -0.27],
         [0.27, -0.27],
         [-0.27, 0.27],
         [0.27, 0.27],
-      ]) {
+      ];
+      let beaconY = 0.49;
+
+      if (style === "tugger") {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.2, 0.92), bodyMat);
+        body.position.y = 0.24;
+        group.add(body);
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.5), stripeMat);
+        deck.position.set(0, 0.37, 0.18);
+        group.add(deck);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.34, 0.28), bodyMat);
+        cab.position.set(0, 0.5, -0.28);
+        group.add(cab);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.34), stripeMat);
+        roof.position.set(0, 0.69, -0.28);
+        group.add(roof);
+        const hitch = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.12), material(PALETTE.steel));
+        hitch.position.set(0, 0.2, 0.5);
+        group.add(hitch);
+        wheels = [
+          [-0.24, -0.3],
+          [0.24, -0.3],
+          [-0.24, 0.3],
+          [0.24, 0.3],
+        ];
+        beaconY = 0.78;
+      } else if (style === "forklift") {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.3, 0.68), bodyMat);
+        body.position.y = 0.3;
+        group.add(body);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.4), bodyMat);
+        cab.position.set(0, 0.62, -0.14);
+        group.add(cab);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.44), stripeMat);
+        roof.position.set(0, 0.82, -0.14);
+        group.add(roof);
+        for (const dx of [-0.2, 0.2]) {
+          const mast = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.0, 0.07), material(PALETTE.steel));
+          mast.position.set(dx, 0.78, 0.34);
+          group.add(mast);
+        }
+        const crossbar = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.06, 0.08), material(PALETTE.steel));
+        crossbar.position.set(0, 1.22, 0.34);
+        group.add(crossbar);
+        for (const dx of [-0.18, 0.18]) {
+          const fork = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.42), material(PALETTE.steel));
+          fork.position.set(dx, 0.14, 0.44);
+          group.add(fork);
+        }
+        wheels = [
+          [-0.26, -0.22],
+          [0.26, -0.22],
+          [-0.26, 0.22],
+          [0.26, 0.22],
+        ];
+        beaconY = 0.9;
+      } else {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.24, 0.72), bodyMat);
+        body.position.y = 0.26;
+        group.add(body);
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.07, 0.58), stripeMat);
+        deck.position.y = 0.41;
+        group.add(deck);
+      }
+
+      for (const [dx, dz] of wheels) {
         const wheel = new THREE.Mesh(WHEEL_GEO, material(0x4a3f33));
         wheel.rotation.z = Math.PI / 2;
         wheel.position.set(dx, 0.14, dz);
         group.add(wheel);
       }
 
-      for (const dx of [-0.14, 0.14]) {
+      for (const dx of [-0.13, 0.13]) {
         const eye = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.05), material(0x37302a));
-        eye.position.set(dx, 0.31, 0.37);
+        eye.position.set(dx, 0.36, 0.36);
         group.add(eye);
       }
 
       const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), material(PALETTE.clawArm));
-      beacon.position.set(0.24, 0.49, -0.24);
+      beacon.position.set(0.22, beaconY, -0.24);
       group.add(beacon);
 
       const shadow = new THREE.Mesh(
@@ -412,9 +496,12 @@ export class FactoryScene {
     if (theme.id === this.theme.id) return;
     this.theme = theme;
     this.renderer.setClearColor(theme.sky, 1);
+    this.camera.position.set(...theme.camera);
+    this.camera.lookAt(0, 0.3, 0);
     this.buildWorld();
     this.amrStripes[0]?.color.setHex(theme.amr[0]);
     this.amrStripes[1]?.color.setHex(theme.amr[1]);
+    this.resize();
   }
 
   pushFrame(frame: Frame, previous: Frame | null, live: boolean): void {
@@ -443,7 +530,7 @@ export class FactoryScene {
     const height = parent?.clientHeight ?? 500;
     this.renderer.setSize(width, height, false);
     const aspect = width / Math.max(height, 1);
-    const viewHeight = Math.max(14.6, 29 / Math.max(aspect, 0.5));
+    const viewHeight = Math.max(this.theme.viewHeight, 40 / Math.max(aspect, 0.5));
     const viewWidth = viewHeight * aspect;
     this.camera.left = -viewWidth / 2;
     this.camera.right = viewWidth / 2;
@@ -593,5 +680,277 @@ export class FactoryScene {
     }
     this.boxMeshes.set(id, mesh);
     return mesh;
+  }
+
+  // -- site dressing -----------------------------------------------------
+  private buildEnvironment(): void {
+    const [plateW, plateH] = this.theme.plate;
+    const hx = plateW / 2;
+    const hz = plateH / 2;
+    switch (this.theme.environment) {
+      case "yard":
+        this.addFence(0, hz + 1.9, plateW + 2);
+        this.addTrailer(-hx + 2.6, hz + 2.9, 0xa9a396);
+        this.addTrailer(-hx + 6.8, hz + 2.9, 0x9aa5ad);
+        this.addLamp(-hx - 1.2, -hz + 1.4);
+        this.addLamp(hx + 1.6, -hz - 1.2);
+        this.addRack(hx + 1.3, -hz + 3.4);
+        this.addContainer(-hx - 1.4, -hz + 3.0, 1);
+        this.addContainer(-hx - 1.4, -hz + 4.5, 0);
+        break;
+      case "harbour":
+        this.staticGroup.add(block([plateW + 20, 0.12, 9], 0xb9d2de, [0, -0.52, -hz - 8.6]));
+        this.addContainerStack(hx + 2.4, -hz + 2.6, 3);
+        this.addContainerStack(hx + 2.4, -hz - 2.4, 2);
+        this.addCrane(hx + 5.8, -hz + 0.8);
+        for (let i = 0; i < 8; i += 1) this.addBollard(-hx + 1.2 + i * 2.2, -hz - 1.0);
+        break;
+      case "workshop":
+        this.addCatwalk(-hx - 1.15, 0, plateH - 2.4);
+        this.addRack(hx + 1.4, -hz + 2.2);
+        this.addRack(hx + 1.4, hz - 2.6);
+        this.addCabinet(-hx + 3.2, -hz - 1.1);
+        this.addCabinet(-hx + 6.4, -hz - 1.1);
+        break;
+      case "docks":
+        this.addDockWall(0, -hz - 1.5, plateW + 4);
+        this.addTrailer(-5.2, -hz - 3.6, 0x9aa5ad);
+        this.addTrailer(0, -hz - 3.6, 0xa9a396);
+        this.addTrailer(5.2, -hz - 3.6, 0x8f9aa2);
+        this.addContainer(-hx - 1.5, hz - 3.2, 2);
+        this.addContainer(-hx - 1.5, hz - 4.8, 0);
+        break;
+      case "rail":
+        this.addTrack(0, hz + 2.1, plateW + 8);
+        this.addWagon(-4.6, hz + 2.1);
+        this.addWagon(0.8, hz + 2.1);
+        this.addSilo(hx - 2.4, -hz + 2.4, 0xb4b0a4);
+        this.addSilo(hx - 0.4, -hz + 3.6, 0xc0bbae);
+        this.addLamp(-hx - 1.5, hz - 2.2);
+        this.addLamp(hx + 1.5, hz - 2.2);
+        break;
+      case "depot":
+        this.addTank(-hx - 1.6, -hz + 2.2, 0.95, 1.7);
+        this.addTank(-hx - 1.6, -hz + 4.6, 0.95, 1.7);
+        this.addOffice(hx - 3.4, -hz - 1.6);
+        this.addVan(-hx + 3.4, hz + 1.8);
+        this.addTireStack(hx - 1.4, hz + 1.6);
+        this.addLamp(-hx - 1.4, hz - 1.6);
+        break;
+    }
+  }
+
+  private addFence(x: number, z: number, length: number): void {
+    const post = material(PALETTE.steel);
+    const rail = material(0xa8a196);
+    for (let i = 0; i <= length; i += 1.6) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.85, 0.08), post);
+      mesh.position.set(x - length / 2 + i, 0.42, z);
+      this.staticGroup.add(mesh);
+    }
+    for (const y of [0.34, 0.7]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(length, 0.05, 0.05), rail);
+      bar.position.set(x, y, z);
+      this.staticGroup.add(bar);
+    }
+  }
+
+  private addTrailer(x: number, z: number, color: number): void {
+    const group = new THREE.Group();
+    group.add(block([1.3, 0.16, 3.4], 0x5c5a55, [0, 0.55, 0]));
+    group.add(block([1.5, 1.35, 2.9], color, [0, 1.3, 0.15]));
+    group.add(block([1.4, 0.95, 0.9], 0xd8d4c8, [0, 0.95, -1.65]));
+    group.add(block([1.1, 0.3, 0.06], 0x4f6570, [0, 1.15, -2.12]));
+    for (const dz of [-1.6, 0.4, 1.0]) {
+      for (const dx of [-0.62, 0.62]) {
+        const wheel = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.24, 0.14, 12),
+          material(0x3f3b35),
+        );
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(dx, 0.26, dz);
+        group.add(wheel);
+      }
+    }
+    group.position.set(x, 0, z);
+    this.staticGroup.add(group);
+  }
+
+  private addContainer(x: number, z: number, index: number, level = 0): void {
+    const colors = [0x6d7f88, 0x966f5e, 0x6f8468, 0x8b8f96];
+    const color = colors[index % colors.length];
+    const y = 0.3 + level * 0.6;
+    const box = block([1.2, 0.56, 1.2], color, [x, y, z]);
+    this.staticGroup.add(box);
+    this.staticGroup.add(block([1.24, 0.06, 1.24], 0xd9d3c6, [x, y + 0.3, z]));
+  }
+
+  private addContainerStack(x: number, z: number, levels: number): void {
+    for (let level = 0; level < levels; level += 1) {
+      this.addContainer(x, z, level, level);
+    }
+  }
+
+  private addBollard(x: number, z: number): void {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.55, 12), material(0x5d6368));
+    post.position.set(x, 0.28, z);
+    this.staticGroup.add(post);
+    this.staticGroup.add(block([0.3, 0.06, 0.3], 0xd6cfc0, [x, 0.58, z]));
+  }
+
+  private addCrane(x: number, z: number): void {
+    this.staticGroup.add(block([0.55, 6.2, 0.55], 0xc39a3f, [x, 3.1, z]));
+    this.staticGroup.add(block([4.2, 0.3, 0.4], 0xc39a3f, [x - 1.8, 6.0, z]));
+    this.staticGroup.add(block([1.4, 0.5, 0.6], 0x7d7a72, [x + 1.3, 5.9, z]));
+    this.staticGroup.add(block([0.05, 2.4, 0.05], 0x4d4a45, [x - 3.4, 4.7, z]));
+    this.staticGroup.add(block([0.4, 0.3, 0.4], 0x7d7a72, [x - 3.4, 3.4, z]));
+  }
+
+  private addCatwalk(x: number, z: number, depth: number): void {
+    const deck = material(PALETTE.concrete);
+    this.staticGroup.add(block([1.9, 0.16, depth], 0xaaa69c, [x, 2.2, z]));
+    for (let dz = -depth / 2 + 0.4; dz <= depth / 2; dz += 2.4) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 0.12), deck);
+      post.position.set(x - 0.8, 1.1, z + dz);
+      this.staticGroup.add(post);
+    }
+    for (let dz = -depth / 2; dz <= depth / 2; dz += 1.2) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9, 0.06), material(0x9c978d));
+      rail.position.set(x - 0.86, 2.7, z + dz);
+      this.staticGroup.add(rail);
+    }
+    this.staticGroup.add(block([0.06, 0.06, depth], 0x9c978d, [x - 0.86, 3.14, z]));
+    for (let step = 0; step < 5; step += 1) {
+      this.staticGroup.add(block([1.1, 0.18, 0.36], 0xa8a49a, [x - 2.2 + step * 0.28, 0.4 + step * 0.4, z + depth / 2 - 0.2]));
+    }
+  }
+
+  private addCabinet(x: number, z: number): void {
+    this.staticGroup.add(block([0.9, 1.25, 0.55], 0x8d9299, [x, 0.63, z]));
+    this.staticGroup.add(block([0.96, 0.06, 0.6], 0xd8d3c6, [x, 1.3, z]));
+    for (const dx of [-0.2, 0.2]) {
+      this.staticGroup.add(block([0.04, 0.14, 0.03], 0x4f565c, [x + dx, 0.72, z + 0.29]));
+    }
+  }
+
+  private addDockWall(x: number, z: number, length: number): void {
+    this.staticGroup.add(block([length, 3.9, 0.45], 0xd7d2c6, [x, 1.95, z]));
+    this.staticGroup.add(block([length + 0.6, 0.2, 2.4], 0xb9b3a5, [x, 3.95, z + 1.0]));
+    for (const dx of [-5.2, 0, 5.2]) {
+      this.staticGroup.add(block([2.5, 2.9, 0.1], 0x6d7378, [x + dx, 1.55, z + 0.25]));
+      this.staticGroup.add(block([2.7, 0.16, 0.16], 0xc7a23f, [x + dx, 3.05, z + 0.28]));
+      this.staticGroup.add(block([0.4, 0.3, 0.2], 0x3f4448, [x + dx, 0.9, z + 0.3]));
+    }
+  }
+
+  private addTrack(x: number, z: number, length: number): void {
+    for (let i = -length / 2; i <= length / 2; i += 1.1) {
+      this.staticGroup.add(block([0.3, 0.1, 2.6], 0x8a8378, [x + i, 0.05, z]));
+    }
+    for (const dz of [-0.55, 0.55]) {
+      this.staticGroup.add(block([length, 0.12, 0.1], 0x7d7a75, [x, 0.14, z + dz]));
+    }
+  }
+
+  private addWagon(x: number, z: number): void {
+    const group = new THREE.Group();
+    group.add(block([1.5, 0.2, 3.1], 0x5a5751, [0, 0.55, 0]));
+    group.add(block([1.35, 0.18, 2.9], 0x8b867b, [0, 0.72, 0]));
+    group.add(block([1.15, 1.1, 1.5], 0x6d7f88, [0, 1.36, 0.55]));
+    for (const dz of [-1.0, 1.0]) {
+      for (const dx of [-0.66, 0.66]) {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.12, 12), material(0x4a4640));
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(dx, 0.3, dz);
+        group.add(wheel);
+      }
+    }
+    group.position.set(x, 0, z);
+    this.staticGroup.add(group);
+  }
+
+  private addSilo(x: number, z: number, color: number): void {
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 2.4, 18), material(color));
+    body.position.set(x, 1.5, z);
+    this.staticGroup.add(body);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.82, 0.7, 18), material(0xa8a296));
+    cone.position.set(x, 3.05, z);
+    this.staticGroup.add(cone);
+    this.staticGroup.add(block([0.12, 0.6, 0.12], 0x7d7a72, [x, 0.3, z + 0.55]));
+    this.staticGroup.add(block([0.12, 0.6, 0.12], 0x7d7a72, [x, 0.3, z - 0.55]));
+  }
+
+  private addTank(x: number, z: number, radius: number, height: number): void {
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 20), material(0xc9c4b6));
+    body.position.set(x, height / 2 + 0.15, z);
+    this.staticGroup.add(body);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.7, radius, 0.3, 20), material(0xb3ae9f));
+    cap.position.set(x, height + 0.3, z);
+    this.staticGroup.add(cap);
+    for (const dz of [-radius - 0.3, radius + 0.3]) {
+      this.staticGroup.add(block([radius * 2 + 0.9, 0.5, 0.12], 0x9c968a, [x, 0.25, z + dz]));
+    }
+  }
+
+  private addOffice(x: number, z: number): void {
+    this.staticGroup.add(block([4.4, 2.4, 3.0], 0xd8d3c6, [x, 1.2, z]));
+    this.staticGroup.add(block([4.7, 0.2, 3.3], 0x9c968a, [x, 2.5, z]));
+    for (const dx of [-1.3, 0, 1.3]) {
+      this.staticGroup.add(block([0.8, 0.7, 0.06], 0x6f8491, [x + dx, 1.55, z + 1.51]));
+    }
+    this.staticGroup.add(block([0.8, 1.7, 0.08], 0x6f665c, [x + 1.7, 0.85, z + 1.51]));
+  }
+
+  private addVan(x: number, z: number): void {
+    const group = new THREE.Group();
+    group.add(block([1.5, 1.5, 2.4], 0xe2ddd0, [0, 1.1, 0.2]));
+    group.add(block([1.4, 0.9, 0.9], 0xd6d0c2, [0, 0.85, -1.5]));
+    group.add(block([1.2, 0.35, 0.06], 0x54656f, [0, 1.05, -1.96]));
+    for (const dz of [-1.35, 0.75]) {
+      for (const dx of [-0.68, 0.68]) {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 12), material(0x44403a));
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(dx, 0.24, dz);
+        group.add(wheel);
+      }
+    }
+    group.position.set(x, 0, z);
+    this.staticGroup.add(group);
+  }
+
+  private addTireStack(x: number, z: number): void {
+    for (let level = 0; level < 3; level += 1) {
+      const tire = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.1, 8, 16), material(0x3d3a36));
+      tire.rotation.x = Math.PI / 2;
+      tire.position.set(x, 0.14 + level * 0.22, z);
+      this.staticGroup.add(tire);
+    }
+  }
+
+  private addRack(x: number, z: number): void {
+    const post = material(0x7f8790);
+    for (const dz of [-0.9, 0.9]) {
+      for (const dx of [-0.45, 0.45]) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.2, 0.08), post);
+        beam.position.set(x + dx, 1.1, z + dz);
+        this.staticGroup.add(beam);
+      }
+    }
+    for (const y of [0.8, 1.5, 2.2]) {
+      this.staticGroup.add(block([1.0, 0.07, 2.0], 0xc9a24a, [x, y, z]));
+      for (let i = 0; i < 3; i += 1) {
+        this.staticGroup.add(block([0.7, 0.4, 0.5], i % 2 === 0 ? 0xa98d76 : 0x8a9aa2, [x, y + 0.24, z - 0.62 + i * 0.62]));
+      }
+    }
+  }
+
+  private addLamp(x: number, z: number): void {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 3.0, 10), material(0x6d7276));
+    pole.position.set(x, 1.5, z);
+    this.staticGroup.add(pole);
+    this.staticGroup.add(block([0.7, 0.08, 0.1], 0x6d7276, [x + 0.3, 3.0, z]));
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.24), material(0xfff3c9, { emissive: 0xffe9a8, emissiveIntensity: 0.6 }));
+    head.position.set(x + 0.6, 2.97, z);
+    this.staticGroup.add(head);
   }
 }
