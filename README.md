@@ -110,8 +110,9 @@ make bench          # throughput numbers
 make frontend       # rebuild the viewer into the package
 ```
 
-Measured on the development host (Windows 11, Python 3.13): **7,782 ticks/s** without
-recording and **2,742 ticks/s** with Parquet recording for a 600-tick nominal episode.
+Measured on the development host (Windows 11, Python 3.13): about **6,900 ticks/s** without
+recording for a 600-tick nominal episode (5,311 before the step 29 layout cache) and **2,742
+ticks/s** with Parquet recording.
 
 ## Limitations
 

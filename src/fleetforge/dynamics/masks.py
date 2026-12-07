@@ -7,7 +7,6 @@ from fleetforge.catalogue.entities import (
     CLAW_HOLDING,
     CLAW_IDLE,
     MOVE_DELTAS,
-    agent_names,
 )
 from fleetforge.world.state import World
 
@@ -56,7 +55,7 @@ def masks(world: World) -> dict[str, list[bool]]:
     """Masks for every agent in agent order."""
     result = {f"amr_{index}": amr_mask(world, index) for index in range(len(world.amrs))}
     result["claw_0"] = claw_mask(world)
-    return {agent: result[agent] for agent in agent_names(len(world.amrs))}
+    return result
 
 
 def action_length(agent: str) -> int:

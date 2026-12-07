@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-import { boxesFromState, deliveredStack } from "../model/layout";
+import { beltPaths, boxesFromState, deliveredStack } from "../model/layout";
 import { decodeState } from "../model/state";
 import type { EventRecord, Frame, Layout, SimState } from "../model/types";
 import { PALETTE, boxColor, getTheme, type PropKind, type SceneTheme } from "./palette";
@@ -218,8 +218,9 @@ export class FactoryScene {
     const cells = this.layout.cells;
     const theme = this.theme;
 
-    this.buildBeltRun(cells.belt_a, this.beltAMaterials);
-    this.buildBeltRun(cells.belt_b, this.beltBMaterials);
+    beltPaths(this.layout).forEach((path, index) =>
+      this.buildBeltRun(path, index === 0 ? this.beltAMaterials : this.beltBMaterials),
+    );
 
     const pad = (
       x: number,

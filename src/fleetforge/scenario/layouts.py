@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -66,20 +66,29 @@ class LayoutSpec:
     obstacles: tuple[Cell, ...]
     amr_starts: tuple[Cell, ...]
     props: tuple[tuple[str, Cell], ...] = ()
+    _blocked: frozenset[Cell] = field(init=False, repr=False, compare=False, default=frozenset())
+
+    def __post_init__(self) -> None:
+        """Derive the immutable blocked-cell set once per layout, not once per query."""
+        object.__setattr__(
+            self,
+            "_blocked",
+            frozenset(
+                {
+                    self.infeed_buffer,
+                    *(cell for belt in self.belts for cell in belt.path),
+                    self.claw_base,
+                    self.staging,
+                    *self.shelf,
+                    *self.obstacles,
+                    *(cell for _, cell in self.props),
+                }
+            ),
+        )
 
     def blocked(self) -> frozenset[Cell]:
-        """Cells an AMR may never enter."""
-        return frozenset(
-            {
-                self.infeed_buffer,
-                *(cell for belt in self.belts for cell in belt.path),
-                self.claw_base,
-                self.staging,
-                *self.shelf,
-                *self.obstacles,
-                *(cell for _, cell in self.props),
-            }
-        )
+        """Cells an AMR may never enter (precomputed in ``__post_init__``)."""
+        return self._blocked
 
     def in_grid(self, x: int, y: int) -> bool:
         return 0 <= x < self.width and 0 <= y < self.height

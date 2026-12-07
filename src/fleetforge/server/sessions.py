@@ -28,6 +28,22 @@ MAX_SESSIONS = 8
 IDLE_LIMIT = 30 * 60
 
 
+def _with_requested_layout(scenario: Scenario, requested: dict[str, Any] | str | None) -> Scenario:
+    """Apply a built-in layout id or a client layout document to a scenario."""
+    if isinstance(requested, str):
+        return build_scenario(
+            {**scenario.model_dump(mode="json"), "layout": layout_for(requested).id}
+        )
+    if requested is not None:
+        return build_scenario(
+            {
+                **scenario.model_dump(mode="json"),
+                "layout": register_layout(layout_from_dict(requested)),
+            }
+        )
+    return scenario
+
+
 @dataclass
 class Session:
     """One live episode with controllers, human input and a recorder."""
@@ -338,15 +354,9 @@ class SessionManager:
             overrides["observation_level"] = request.observation_level
         if request.seeds:
             overrides["seeds"] = request.seeds
-        scenario = load_scenario(request.scenario, overrides or None)
-        if isinstance(request.layout, str):
-            layout = layout_for(request.layout)
-            scenario = build_scenario({**scenario.model_dump(mode="json"), "layout": layout.id})
-        elif request.layout is not None:
-            custom = layout_from_dict(request.layout)
-            scenario = build_scenario(
-                {**scenario.model_dump(mode="json"), "layout": register_layout(custom)}
-            )
+        scenario = _with_requested_layout(
+            load_scenario(request.scenario, overrides or None), request.layout
+        )
         layout = layout_for(scenario.layout)
         assignment = scenario.controllers_for_agents(len(layout.amr_starts))
         if request.controllers:

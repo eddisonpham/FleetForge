@@ -1,39 +1,14 @@
 import type { Layout, SimState } from "./types";
 
-export const CELL = 1;
 export const ISO_AZIMUTH_DEG = 45;
 export const ISO_ELEVATION_DEG = 35;
 
-export function cellKey(x: number, y: number): string {
-  return `${x},${y}`;
-}
-
-export function inGrid(layout: Layout, x: number, y: number): boolean {
-  return x >= 0 && y >= 0 && x < layout.grid.width && y < layout.grid.height;
-}
-
-const BLOCKED = new Set<string>();
-
-export function prepareLayout(layout: Layout): Layout {
-  BLOCKED.clear();
-  const cells = layout.cells;
-  const blocked: [number, number][] = [
-    cells.infeed_buffer,
-    ...cells.belt_a,
-    ...cells.belt_b,
-    cells.claw_base,
-    cells.staging,
-    ...cells.shelf,
-    ...cells.obstacles,
-  ];
-  for (const [x, y] of blocked) {
-    BLOCKED.add(cellKey(x, y));
+/** Ordered conveyor paths, preferring the authoritative belt list (B-005 ready). */
+export function beltPaths(layout: Layout): [number, number][][] {
+  if (layout.belts && layout.belts.length > 0) {
+    return layout.belts.map((belt) => belt.path);
   }
-  return layout;
-}
-
-export function isStandable(x: number, y: number): boolean {
-  return !BLOCKED.has(cellKey(x, y));
+  return [layout.cells.belt_a, layout.cells.belt_b].filter((path) => path.length > 0);
 }
 
 export interface Projected {
@@ -80,14 +55,15 @@ export function boxesFromState(state: SimState, layout: Layout): BoxPose[] {
   const boxes: BoxPose[] = [];
   const beltAOffset = beltOffset(state.beltAProgress);
   const beltBOffset = beltOffset(state.beltBProgress);
+  const paths = beltPaths(layout);
   state.beltASlots.forEach((id, slot) => {
-    if (id < 0) return;
-    const [x, y] = alongPath(layout.cells.belt_a, slot, beltAOffset);
+    if (id < 0 || !paths[0]) return;
+    const [x, y] = alongPath(paths[0], slot, beltAOffset);
     boxes.push({ id, x, y, z: 0.4, status: 1 });
   });
   state.beltBSlots.forEach((id, slot) => {
-    if (id < 0) return;
-    const [x, y] = alongPath(layout.cells.belt_b, slot, beltBOffset);
+    if (id < 0 || !paths[1]) return;
+    const [x, y] = alongPath(paths[1], slot, beltBOffset);
     boxes.push({ id, x, y, z: 0.4, status: 1 });
   });
   const [ix, iy] = layout.cells.infeed_buffer;

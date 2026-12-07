@@ -131,8 +131,11 @@ class Recorder:
         self.episode_id = f"{self.scenario.name}-{digest[:10]}"
         target = self.runs_dir / self.episode_id
         self.path = target
-        if target.is_dir():
+        if target.is_dir() and (target / "layout.json").is_file():
             return target
+        if target.is_dir():
+            # An incomplete episode from an interrupted save must be rebuilt, not reused.
+            shutil.rmtree(target)
         manifest = self._manifest(simulator, digest)
         temporary = self.runs_dir / f".tmp-{self.episode_id}-{os.getpid()}"
         if temporary.exists():

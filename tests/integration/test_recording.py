@@ -175,3 +175,17 @@ def _edit_trajectory_state(path: Path) -> None:
     pq.write_table(
         table.__class__.from_pylist(rows, schema=table.schema), path / "trajectory.parquet"
     )
+
+
+def test_incomplete_episode_is_rebuilt_not_reused(tmp_path: Path) -> None:
+    """A stale episode folder without layout.json is reported, then rebuilt on re-record."""
+    result, _recorder = record(tmp_path)
+    path = result.path
+    (path / "layout.json").unlink()
+    report = validate_shallow(path)
+    assert not report["ok"]
+    assert any("layout.json" in failure["reason"] for failure in report["errors"])
+
+    _result, _recorder = record(tmp_path)
+    assert (path / "layout.json").is_file()
+    assert read_episode(path).layout is not None

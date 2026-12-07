@@ -1,10 +1,10 @@
 # STATUS
 
-Last updated: 2026-12-07, full ten-cell systems and 4-6 AMR example fleets (step 28) on top of step 27
+Last updated: 2026-12-07, performance and simplification pass (step 29) on top of step 28
 
 ## Current position
-- Current step: 28 Ten-cell conveyor systems and 4-6 AMR example fleets — complete (D-028). Steps 22 to 27 remain complete.
-- Tree state: green (`ruff check src tests`, `mypy`, 285 Python tests, 22 viewer tests, `work/walkthrough.py` 18/18, `work/builder_check.py` 23/23, `work/examples_check.py` 66/66, nine distinct example canvases). Viewer: nine example runs that each simulate a different plant layout (L, zigzag, dual line, loop, compact, wide, serpentine, dock, switchback; ten-cell turning conveyor systems, 4-6 AMRs) plus physical pallets, bins, chargers and barriers (slat/roller/trough/panel conveyors, pallet/hopper/cart infeed, pallet/rack/bin storage, floor treatment, 0/90/180/270 orientation, per-run AMR and claw), plus a 20x12 floor builder that paints both belt paths, the seven stations, shelf cells, obstacles, pallets, bins, chargers, barriers and two to four AMR starts and runs a real session on the result.
+- Current step: 29 Performance and simplification pass — complete (D-029, D-030). Steps 22 to 28 remain complete.
+- Tree state: green (`ruff check src tests`, `mypy`, 288 Python tests, 24 viewer tests, `work/walkthrough.py` 18/18, `work/builder_check.py` 23/23, `work/examples_check.py` 66/66, nine distinct example canvases). Viewer: nine example runs that each simulate a different plant layout (L, zigzag, dual line, loop, compact, wide, serpentine, dock, switchback; ten-cell turning conveyor systems, 4-6 AMRs) plus physical pallets, bins, chargers and barriers (slat/roller/trough/panel conveyors, pallet/hopper/cart infeed, pallet/rack/bin storage, floor treatment, 0/90/180/270 orientation, per-run AMR and claw), plus a 20x12 floor builder that paints both belt paths, the seven stations, shelf cells, obstacles, pallets, bins, chargers, barriers and two to four AMR starts and runs a real session on the result.
 - Native core: toolchain now confirmed working (MSVC 2022 Build Tools, Windows SDK 10.0.26100,
   CMake 4.1.3, Ninja 1.13.2) after the D-011 check missed the Visual Studio installation.
   D-015 supersedes that environment reason; no native sources exist yet, so the backend is py.
@@ -41,12 +41,13 @@ Last updated: 2026-12-07, full ten-cell systems and 4-6 AMR example fleets (step
 | 26 | Six simulated example plants | PASS | work/reports/step-26.md |
 | 27 | Nine example systems and placed objects | PASS | work/reports/step-27.md |
 | 28 | Ten-cell systems and 4-6 AMR example fleets | PASS | work/reports/step-28.md |
+| 29 | Performance and simplification pass | PASS | work/reports/step-29.md |
 
 ## Last gate results
 - `uv run ruff check src tests` — All checks passed
 - `uv run ruff format --check src tests` — 94 files already formatted
 - `uv run mypy` — Success: no issues found in 72 source files
-- `uv run pytest` — 285 passed in 50.20s (includes the Playwright e2e, layout/fleet/plant/prop tests, the custom-layout round trip and a four-AMR record/replay); all 14 goldens reproduce unchanged
+- `uv run pytest` — 288 passed in 41.75s (includes the Playwright e2e, layout/fleet/plant/prop tests, the custom-layout round trip and a four-AMR record/replay); all 14 goldens reproduce unchanged
 - `cd frontend && npx vitest run` — 22 passed; `npx tsc --noEmit` clean; `npm run build` and `scripts/copy_frontend.py` clean
 - `work/builder_check.py` — 23/23 browser checks: builder opens with 240 cells and 16 tools, empty floor blocks start, painted obstacles and a hand-painted L-shaped belt reach the server intact, both floors run, four AMR starts produce five agents and five agent cards, the episode saves; no console errors
 - `work/examples_check.py` — 66/66: each of the nine example runs starts its own named plant with a full ten-cell two-line conveyor, lists 5-7 agents (4-6 AMRs plus the claw), advances the simulation, carries placed objects and paints a distinct floor; no console errors
@@ -56,6 +57,9 @@ Last updated: 2026-12-07, full ten-cell systems and 4-6 AMR example fleets (step
 - Golden traces: 14 files, all reproduce (digest, counters, 100-tick samples)
 
 ## Next action
+B-006 (M): split the 1,200-line viewer renderer into scene modules (belts, stations, props,
+agents) now that the belt accessor is shared; it is the largest remaining file and the main
+feature-extension bottleneck in the frontend.
 B-005 (L): three or more independent conveyor lines. This replaces the two-belt world state with a
 list of lines, per-line slots in the privileged vector, per-line observation fields and viewer
 decoding; two lines is the structural cap today (D-025). B-004 covers a second claw with its own

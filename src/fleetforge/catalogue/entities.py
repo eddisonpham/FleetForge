@@ -5,6 +5,7 @@ Nothing here holds runtime state. One definition site per fact.
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Final
 
 # --- Space and time (docs/04 section 1) -----------------------------------
@@ -50,6 +51,7 @@ AGENTS: Final = ("amr_0", "amr_1", "claw_0")
 AMR_AGENTS: Final = ("amr_0", "amr_1")
 
 
+@lru_cache(maxsize=16)
 def agent_names(amr_count: int = AMR_COUNT) -> tuple[str, ...]:
     """Agent ids for a fleet of ``amr_count`` AMRs plus the claw, in fixed order."""
     return (*(f"amr_{index}" for index in range(amr_count)), "claw_0")

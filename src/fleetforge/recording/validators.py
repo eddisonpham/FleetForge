@@ -40,6 +40,11 @@ def validate_shallow(path: Path | str) -> dict[str, Any]:
         episode = read_episode(path)
     except Exception as exc:  # noqa: BLE001
         return _report([("V1", "folder", -1, f"cannot read episode: {exc}")], "shallow")
+    if episode.layout is None:
+        return _report(
+            [("V1", "layout.json", -1, "episode has no layout.json; re-record it")],
+            "shallow",
+        )
     errors: list[tuple[str, str, int, str]] = []
     for check in (
         _v1,

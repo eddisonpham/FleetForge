@@ -31,3 +31,9 @@ Out-of-scope ideas, deferred work and discovered debt. Nothing here is built dur
 - Description: Replace the two-belt world state with a list of lines, per-line slots in the privileged vector, per-line observation fields, a hand-off graph and viewer decoding. Needed before any plant can show more than two simulated belts.
 - Roadmap match: 0.5 Builder
 - Size: L
+
+### B-006: Split the viewer renderer into scene modules
+- Found at: step 29 (code review)
+- Description: `frontend/src/scene/renderer.ts` is ~1,200 lines and mixes floor, stations, belts, props, agents and frame interpolation. Extract props/fixtures and conveyor builders into modules and keep the renderer as the frame orchestrator, so new floor entities do not keep growing one file.
+- Roadmap match: 0.5 Viewer
+- Size: M

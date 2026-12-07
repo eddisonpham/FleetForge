@@ -253,3 +253,21 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 - Reason: Leaves every example visibly denser in both robots and conveyor cells without changing the base state layout or the goldens (the default layout keeps two AMRs).
 - Impact: `catalogue/entities.py` (MAX_AMR_COUNT), `scenario/plants.py`, `frontend/src/ui/builder.ts`, `frontend/src/ui/tutorial-model.ts`, `tests/unit/test_fleet.py`, `tests/unit/test_plants.py`, both e2e tests, `work/examples_check.py`, `work/builder_check.py`, docs/09, README.
 - Reversible: yes
+
+### D-029: Precompute derived layout geometry and access conveyor paths once
+- Step: 29
+- Context: A profile of 600 nominal ticks spent 0.041 s of 0.123 s (33%) rebuilding `LayoutSpec.blocked()` from scratch on every `standable()` call (14,608 calls), and `agent_names()` allocated a new tuple on every mask/observation query. The stack review (FastAPI, Pydantic v2, uvicorn, Three.js) found the frameworks already compiled and correctly used: Pydantic v2 serializes in Rust and FastAPI's own guidance is to prefer response models over swapping JSON libraries; orjson-class swaps measured only single-digit gains on megabyte payloads, and `cached_property` cannot be used because `LayoutSpec` is a slotted frozen dataclass (docs.python.org, functools).
+- Decision: Derive the blocked-cell set once in `LayoutSpec.__post_init__` and store it in a non-compared field, so `standable()` is a bounds check plus a set lookup. Cache `agent_names()` per fleet size. Build masks in agent order directly. Add `beltPaths(layout)` in the viewer as the single accessor for conveyor geometry (prefers the authoritative `belts` list, falls back to legacy `cells.belt_a/b`), used by box placement and rendering. Remove the unused viewer helpers `prepareLayout`, `isStandable` and `inGrid` (module-global blocked state that also missed props). No dependency changes.
+- Alternatives considered: `cached_property` (incompatible with slots), `lru_cache` on methods (retains instances, more overhead than an attribute), adding orjson/msgspec (dependency allow-list plus single-digit payload gains), rewriting the base state layout (no need; the profile is allocation-bound).
+- Reason: Measured +30% throughput (5,311 -> 6,906 ticks/s median, 600 ticks) with identical goldens and no new dependency.
+- Impact: `scenario/layouts.py`, `catalogue/entities.py`, `dynamics/masks.py`, `frontend/src/model/layout.ts`, `frontend/src/scene/renderer.ts`, tests.
+- Reversible: yes
+
+### D-030: Incomplete episode folders are rebuilt
+- Step: 29
+- Context: `fleetforge demo` failed deep validation with "'NoneType' object has no attribute 'amr_starts'". A stale episode directory from before layout.json existed had the same content digest, so the recorder returned it unchanged and validation crashed on a missing layout. A smoke test caught this; unit tests and browser tests did not cover recorder reuse.
+- Decision: Reuse an episode folder only when it contains `layout.json`; otherwise delete and rewrite it. Validators report a clear `layout.json` failure instead of an AttributeError when a layout is missing.
+- Alternatives considered: leaving old episodes and skipping validation (rejected: silently unvalidated recordings); creating a new digest (rejected: same scenario must keep its id).
+- Reason: A save interrupted before the layout is written must not poison future recordings, and a missing layout must be a clear validation failure.
+- Impact: `recording/writer.py`, `recording/validators.py`, `tests/integration/test_recording.py`.
+- Reversible: yes
