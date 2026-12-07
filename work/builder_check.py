@@ -67,7 +67,7 @@ def main() -> None:
         page.click("#open-builder")
         check("builder opens", page.is_visible("#builder"))
         check("grid has 20x12 cells", page.locator(".bcell").count() == 240)
-        check("palette lists every tool", page.locator(".tool").count() == 20)
+        check("palette lists every tool", page.locator(".tool").count() == 22)
         check("default floor is runnable", not page.locator("#builder-start").is_disabled())
 
         page.click("#builder-reset")

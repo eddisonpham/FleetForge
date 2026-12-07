@@ -27,8 +27,8 @@ export const TUTORIAL_PAGES: TutorialPage[] = [
       },
       {
         tone: "teal",
-        title: "Three agents",
-        text: "One claw station and two autonomous mobile robots share the floor and act together each tick.",
+        title: "A robot fleet",
+        text: "Two to six autonomous mobile robots share one claw station and act together each tick.",
       },
       {
         tone: "amber",
@@ -49,7 +49,7 @@ export const TUTORIAL_PAGES: TutorialPage[] = [
       { tone: "amber", title: "Staging", text: "Sorted boxes wait here for an AMR, up to a capacity of two." },
       { tone: "violet", title: "Shelf", text: "Processed boxes dropped here count as delivered." },
     ],
-    tip: "Each example run builds a different plant: slat, roller, trough or panel conveyors, hopper, pallet or cart infeed, bin, pallet or rack storage, its own floor markings and orientation, plus yard, harbour, workshop, dock, rail or depot site. Visual-only: the simulated cells never move.",
+    tip: "Each example run starts an actual session on its own plant: its own ten-cell conveyor system, fleet, station placement and placed objects, plus slat, roller, trough or panel conveyors, hopper, pallet or cart infeed, bin, pallet or rack storage, floor markings, orientation and site (yard, harbour, workshop, dock, rail or depot).",
   },
   {
     title: "Box lifecycle",

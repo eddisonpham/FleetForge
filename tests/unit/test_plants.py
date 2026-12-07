@@ -37,7 +37,7 @@ def test_plants_are_registered_and_valid() -> None:
 def test_props_survive_serialization_and_are_physical() -> None:
     layout = PLANT_LAYOUTS["plant_dock"]
     payload = layout_to_dict(layout)
-    assert payload["props"][0] == {"kind": "pallet", "cell": [14, 10]}
+    assert payload["props"][0] == {"kind": "pallet", "cell": [14, 9]}
     for _, cell in layout.props:
         assert not layout.standable(*cell)
 
@@ -61,5 +61,5 @@ def test_plants_are_distinct_and_use_more_than_the_default_fleet() -> None:
     }
     assert len(signatures) == len(PLANT_LAYOUTS)
     fleets = {len(layout.amr_starts) for layout in PLANT_LAYOUTS.values()}
-    assert fleets == {2, 3, 4}
+    assert fleets == {4, 5, 6}
     assert all(layout.props for layout in PLANT_LAYOUTS.values())

@@ -45,7 +45,7 @@ BLOCKED_CELLS: Final = frozenset(
 )
 
 # --- Agents (docs/05 section 1) -------------------------------------------
-MAX_AMR_COUNT: Final = 4
+MAX_AMR_COUNT: Final = 6
 AGENTS: Final = ("amr_0", "amr_1", "claw_0")
 AMR_AGENTS: Final = ("amr_0", "amr_1")
 

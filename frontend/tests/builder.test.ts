@@ -15,10 +15,11 @@ describe("floor builder draft", () => {
     expect(layout.props).toHaveLength(6);
     expect(layout.props?.[0].kind).toBe("pallet");
 
-    draft.starts[2] = [2, 9];
     draft.starts[3] = [16, 9];
+    draft.starts[4] = [2, 6];
+    draft.starts[5] = [16, 6];
     expect(validateDraft(draft)).toEqual([]);
-    expect(draftToLayout(draft).amr_starts).toHaveLength(4);
+    expect(draftToLayout(draft).amr_starts).toHaveLength(6);
   });
 
   it("reports every missing element on an empty floor", () => {

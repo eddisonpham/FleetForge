@@ -21,6 +21,8 @@ type Tool =
   | "amr_1"
   | "amr_2"
   | "amr_3"
+  | "amr_4"
+  | "amr_5"
   | "erase";
 
 export interface Draft {
@@ -29,7 +31,7 @@ export interface Draft {
   shelf: Cell[];
   obstacles: Cell[];
   props: { kind: PropKind; cell: Cell }[];
-  starts: [Cell | null, Cell | null, Cell | null, Cell | null];
+  starts: (Cell | null)[];
 }
 
 const WIDTH = 20;
@@ -65,6 +67,8 @@ const TOOLS: { id: Tool; label: string; tone: string }[] = [
   { id: "amr_1", label: "AMR 2 start", tone: "amr" },
   { id: "amr_2", label: "AMR 3 start", tone: "amr" },
   { id: "amr_3", label: "AMR 4 start", tone: "amr" },
+  { id: "amr_4", label: "AMR 5 start", tone: "amr" },
+  { id: "amr_5", label: "AMR 6 start", tone: "amr" },
   { id: "erase", label: "Erase", tone: "erase" },
 ];
 
@@ -83,7 +87,7 @@ export function blankDraft(): Draft {
     shelf: [],
     obstacles: [],
     props: [],
-    starts: [null, null, null, null],
+    starts: [null, null, null, null, null, null],
   };
 }
 
@@ -172,12 +176,7 @@ function removeAt(draft: Draft, cell: Cell): void {
   draft.shelf = draft.shelf.filter((item) => !same(item, cell));
   draft.obstacles = draft.obstacles.filter((item) => !same(item, cell));
   draft.props = draft.props.filter((prop) => !same(prop.cell, cell));
-  draft.starts = draft.starts.map((item) => (item && same(item, cell) ? null : item)) as [
-    Cell | null,
-    Cell | null,
-    Cell | null,
-    Cell | null,
-  ];
+  draft.starts = draft.starts.map((item) => (item && same(item, cell) ? null : item));
 }
 
 function apply(draft: Draft, tool: Tool, cell: Cell): void {
@@ -211,7 +210,14 @@ function apply(draft: Draft, tool: Tool, cell: Cell): void {
   if (!movable) return;
   if (owner !== undefined) removeAt(draft, cell);
 
-  if (tool === "amr_0" || tool === "amr_1" || tool === "amr_2" || tool === "amr_3") {
+  if (
+    tool === "amr_0" ||
+    tool === "amr_1" ||
+    tool === "amr_2" ||
+    tool === "amr_3" ||
+    tool === "amr_4" ||
+    tool === "amr_5"
+  ) {
     const index = Number(tool.split("_")[1]);
     draft.starts[index] = cell;
     return;

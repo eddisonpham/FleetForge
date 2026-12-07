@@ -1,6 +1,6 @@
 # FleetForge
 
-A deterministic material-handling simulator: two AMRs, two conveyor segments and a claw
+A deterministic material-handling simulator: a fleet of mobile robots, a ten-cell two-line conveyor and a claw
 station feeding a four-stage line, with seeded disruptions, bit-exact recording and replay,
 a PettingZoo API, a CLI, and an isometric browser control deck with human driving.
 
@@ -79,18 +79,18 @@ The viewer is a clean light control room around an isometric Three.js floor. **E
 opens a side panel with nine sessions from nominal to severe. Each run simulates its own plant
 layout: an L, a zigzag, a doubled-back dual line, a U-shaped loop, a compact corner, a wide run, a
 serpentine, a long dock and a switchback, each with two conveyor lines that turn a corner, its own
-station placement, placed objects and two to four AMRs. Floors carry pallets, bins, charging posts
+station placement, placed objects and four to six AMRs. Floors carry pallets, bins, charging posts
 and safety barriers that robots route around, in the example plants and in the builder.
 Scenario, seed, controllers, speed, conveyor construction (slat, roller, trough, panel), infeed
 (pallet, hopper, cart), storage (pallet, rack, bin), floor treatment and plant orientation, the site
 (yard, harbour, workshop, loading dock, rail spur or depot), and the AMR and claw design change too. A seven-page quick-start guide opens on first visit and any time from **Guide**.
 
 **Floor builder** opens a 20x12 grid where you paint both conveyor paths (straight or turning), the
-seven station cells, shelf cells, obstacles and two to four AMR starts. The floor is validated as you
+seven station cells, shelf cells, obstacles and two to six AMR starts. The floor is validated as you
 paint, and **Start session on this floor** runs it like any other session: the episode records the
 layout document, so it replays and verifies bit-exactly later.
 
-The floor shows the belts, the claw gantry, both AMRs and every box by status. Panels cover
+The floor shows the belts, the claw gantry, every AMR and every box by status. Panels cover
 run controls, session setup, agents, metrics, the event log and disruption injection; Replay
 adds a scrubber, bit-exact verification and counterfactual labels.
 
@@ -115,7 +115,7 @@ recording and **2,742 ticks/s** with Parquet recording for a 600-tick nominal ep
 
 ## Limitations
 
-- Release 0.1 runs 2 to 4 AMRs and one claw. A second claw would need a second conveyor hand-off (backlog B-004); belt lines are capped at two, at most five cells each, and AMRs above the first two share the takeaway role under fixed roles.
+- Release 0.1 runs 2 to 6 AMRs and one claw; the example runs use 4 to 6. A second claw would need a second conveyor hand-off (backlog B-004); belt lines are capped at two, at most five cells each, and AMRs above the first two share the takeaway role under fixed roles.
 - The native C++20 core is not built. The backend is `py`; `--backend native` reports that the
   module is unavailable instead of pretending. See `work/DECISIONS.md` (D-011).
 - Linux is the supported deployment target in the specifications; this build was developed and

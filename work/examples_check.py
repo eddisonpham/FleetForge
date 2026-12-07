@@ -14,15 +14,15 @@ CONNECTED = (
     ".trim().toLowerCase() === 'online'"
 )
 EXPECTED = {
-    "first-shift": ("plant_l_shape", 3),
-    "belt-blues": ("plant_wide", 3),
-    "claw-drill": ("plant_zigzag", 4),
-    "robot-downtime": ("plant_dual_line", 3),
-    "peak-week": ("plant_loop", 4),
-    "recovery-run": ("plant_compact", 2),
-    "night-crew": ("plant_serpentine", 4),
-    "dock-rush": ("plant_dock", 3),
-    "corner-jam": ("plant_switchback", 2),
+    "first-shift": ("plant_l_shape", 5),
+    "belt-blues": ("plant_wide", 4),
+    "claw-drill": ("plant_zigzag", 5),
+    "robot-downtime": ("plant_dual_line", 6),
+    "peak-week": ("plant_loop", 6),
+    "recovery-run": ("plant_compact", 4),
+    "night-crew": ("plant_serpentine", 6),
+    "dock-rush": ("plant_dock", 5),
+    "corner-jam": ("plant_switchback", 4),
 }
 CHECKS: list[str] = []
 HASHES: dict[str, str] = {}

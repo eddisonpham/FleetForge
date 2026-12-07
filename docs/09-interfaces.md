@@ -74,13 +74,13 @@ The vector is a derived view. The canonical state and the state hash are defined
 | Item | Specification |
 | --- | --- |
 | Construction | From a scenario name or object plus optional overrides, an optional `observation_level` override, and an optional `backend` |
-| possible_agents | amr_0, amr_1, claw_0, in that order |
+| possible_agents | amr_0 .. amr_{n-1}, then claw_0, where n is the layout fleet size (2..6) |
 | Observation space per agent | Box of int32, shape (34,) for AMRs and (28,) for the claw, low -1, high 1,000,000 |
 | Action space per agent | Discrete(7) for AMRs, Discrete(3) for the claw |
 | reset(seed, options) | `seed`, if given, sets all four scenario seeds to it; `options` may carry `scenario_overrides`. Returns observations and infos |
 | step(actions) | Returns observations, rewards (float, milli-reward divided by 1000), terminations (always false), truncations (true for every agent at the horizon), and infos. After truncation the active agent list is empty |
 | infos | Per agent: `action_mask` (int8 array), `executed_action`, `action_valid`, `reward_components` (list of milli values), `events_started` and `events_ended` (event ids) |
-| state() | The privileged vector as an int32 array; `state_space` is a Box of shape (53,) |
+| state() | The privileged vector as an int32 array; `state_space` is a Box of shape (53 + 4 per AMR beyond the first two,) |
 | Rendering | None (`render_mode` is None). The viewer is the visualization |
 | Seeding | Same scenario and seed gives identical rollouts |
 

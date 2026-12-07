@@ -1,0 +1,6 @@
+STEP 28: Ten-cell systems and 4-6 AMR example fleets: PASS
+Delivered:   Every example run now uses a full ten-cell conveyor system (two five-cell lines, each turning) and four to six AMRs: L 5, zigzag 5, dual line 6, loop 6, compact 4, wide 4, serpentine 6, dock 5, switchback 4. The fleet cap is now six, the builder offers six AMR-start tools, and the guide no longer describes a fixed three-agent floor.
+Evidence:    `uv run pytest` 285 passed in 50.20s, 14 goldens unchanged (new six-AMR determinism test, 69-int privileged state; cap test now rejects seven); `work/examples_check.py` 66/66 with zero console errors (nine plants, all ten belt cells, turning lines, listed fleets of 5-7 agents, 9 distinct floors); `work/builder_check.py` 23/23 with 22 tools; `work/walkthrough.py` 18/18; `work/check_envs.py` nine distinct canvases; `npx tsc --noEmit`, `npx vitest run` 22 passed, `ruff`, `ruff format --check` and `mypy` clean.
+Decisions:   D-028 full ten-cell systems and 4-6 AMR example fleets; fleet cap raised to six with the existing privileged tail.
+Risks/debt: Belt lines remain capped at two (B-005); the claw remains one (B-004). Extra AMRs above the first two still share the takeaway role under fixed roles. Themes are reused across nine runs.
+Next:        B-005: three or more independent conveyor lines.

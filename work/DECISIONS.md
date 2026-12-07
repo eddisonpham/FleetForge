@@ -244,3 +244,12 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 - Reason: More systems without a second world model.
 - Impact: `scenario/plants.py`, `frontend/src/ui/showcase.ts`, showcase/theme tests, both browser e2e tests, `work/examples_check.py`.
 - Reversible: yes
+
+### D-028: Example runs use the full conveyor budget and larger fleets; fleet cap raised to six
+- Step: 28
+- Context: The owner clarified the earlier requests: they wanted more agents and more complex conveyor systems inside the example runs, not only more entities in the editor. The runs then had 7..10 belt cells and 2..4 AMRs, and the fleet cap was 4 (D-022).
+- Decision: Every example plant now uses two five-cell lines (ten cells, each line turning at least once) with distinctive geometry: L, zigzag, doubled-back dual line, U-loop, compact S, wide S, serpentine, low dock and switchback. Example fleets are four to six AMRs (L 5, zigzag 5, dual line 6, loop 6, compact 4, wide 4, serpentine 6, dock 5, switchback 4). The layout fleet cap rises from 4 to 6; the privileged tail already stores four integers per AMR beyond the first two, so no base-schema change was needed (state length 53 + 4 per extra AMR; six AMRs = 69). The builder offers six AMR-start tools and the tutorial no longer claims a fixed three-agent floor.
+- Alternatives considered: keeping the cap at four and only adding robots elsewhere (rejected: the clarification is about the example runs); shipping more than six (deferred: three lines and larger fleets belong to B-005 and later).
+- Reason: Leaves every example visibly denser in both robots and conveyor cells without changing the base state layout or the goldens (the default layout keeps two AMRs).
+- Impact: `catalogue/entities.py` (MAX_AMR_COUNT), `scenario/plants.py`, `frontend/src/ui/builder.ts`, `frontend/src/ui/tutorial-model.ts`, `tests/unit/test_fleet.py`, `tests/unit/test_plants.py`, both e2e tests, `work/examples_check.py`, `work/builder_check.py`, docs/09, README.
+- Reversible: yes
