@@ -18,7 +18,7 @@ const METRIC_LABELS = [
   "robot bumps",
   "invalid moves",
   "demand",
-  "active surprises",
+  "active events",
   "exit: supply",
   "exit: transport",
   "exit: transfer",
@@ -122,7 +122,7 @@ export function renderAgents(
 function emptyAgents(): HTMLElement {
   const box = document.createElement("div");
   box.className = "agent-empty";
-  box.textContent = "No line running yet. Pick a demo above, or start a session.";
+  box.textContent = "No session running. Select an example run or start a session.";
   return box;
 }
 
@@ -146,7 +146,7 @@ export function renderEventLog(events: EventRecord[]): void {
   if (events.length === 0) {
     const empty = document.createElement("li");
     empty.className = "event-empty";
-    empty.textContent = "Nothing has happened yet. Start a shift to see events.";
+    empty.textContent = "No events yet. Start a session to populate the log.";
     list.replaceChildren(empty);
     return;
   }

@@ -1,46 +1,46 @@
 /** Human wording for ids that appear in the simulation payloads. */
 
 const SCENARIOS: Record<string, string> = {
-  nominal: "Calm shift",
-  single_conveyor: "Conveyor trouble",
-  single_claw: "Claw drill",
-  single_demand: "Demand wave",
-  single_amr: "One robot down",
-  single_sensor: "Blind sensor",
-  compound_conveyor_claw: "Belts and claw",
-  compound_amr_demand: "Robot outage rush",
-  shifted_severe: "Peak week",
-  recovery_scripted: "Recovery run",
+  nominal: "Nominal",
+  single_conveyor: "Conveyor faults",
+  single_claw: "Claw faults",
+  single_demand: "Demand surge",
+  single_amr: "AMR outage",
+  single_sensor: "Sensor dropout",
+  compound_conveyor_claw: "Conveyor and claw faults",
+  compound_amr_demand: "AMR outage and demand",
+  shifted_severe: "Severe shift",
+  recovery_scripted: "Recovery drill",
 };
 
 const CONTROLLERS: Record<string, string> = {
   idle: "idle",
-  random_valid: "wander",
-  fixed_roles: "crew",
+  random_valid: "random valid",
+  fixed_roles: "fixed roles",
   greedy_nearest: "nearest first",
-  recovery_aware: "cautious",
-  human: "you",
+  recovery_aware: "recovery aware",
+  human: "manual",
 };
 
 const EVENTS: Record<string, string> = {
-  belt_slowdown: "belt slows down",
+  belt_slowdown: "belt slowdown",
   belt_jam: "belt jam",
-  claw_grasp_failure: "claw misses",
-  claw_payload_drop: "box slips",
-  amr_unavailable: "robot offline",
+  claw_grasp_failure: "claw grasp failure",
+  claw_payload_drop: "payload drop",
+  amr_unavailable: "AMR unavailable",
   demand_surge: "demand surge",
-  sensor_dropout: "sensor glitch",
+  sensor_dropout: "sensor dropout",
 };
 
 const TIERS: Record<string, string> = {
-  nominal: "calm",
-  single: "one fault",
-  compound: "mixed faults",
+  nominal: "nominal",
+  single: "single fault",
+  compound: "compound",
   scripted: "scripted",
   shifted: "shifted",
 };
 
-const CLAW_PHASES = ["waiting", "gripping", "holding", "moving", "letting go"];
+const CLAW_PHASES = ["idle", "acquiring", "holding", "transferring", "releasing"];
 
 export function humanize(id: string): string {
   const known = SCENARIOS[id];

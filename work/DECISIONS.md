@@ -113,10 +113,10 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 ### D-014: Viewer refresh deviates from docs/10 layout and palette
 - Step: 15 (viewer refresh)
 - Context: docs/10 fixes a dark control-deck palette and a top bar holding scenario, seeds, observation level, backend and controllers. The product owner asked for a soft, bright, gamified LEGO look, first-time-user organisation, a paged tutorial, no version or technical chrome on screen, and preset demonstrations.
-- Decision: Replace the dark palette with the brick-yard theme (cream surfaces, pastel baseplates, six scene themes), move seed/level/controllers under a **Fine-tune** disclosure, replace the plain scenario list with six demo cards, add a seven-page tutorial modal, and remove version/backend/seeds text from the chrome.
+- Decision: Replace the dark palette with a clean light theme (white surfaces, neutral borders, one blue accent, six soft 3D scene palettes), move seed/level/controllers under an **Advanced** disclosure, replace the plain scenario list with six example-run cards, add a seven-page quick-start guide, and remove version/backend/seeds text from the chrome. A later pass removed chunky/toy styling at the product owner's request so the viewer reads as a production data tool.
 - Alternatives considered: Keep docs/10 chrome and only recolor it (does not meet the usability request).
 - Reason: The request is explicit and the simulator behaviour, state, masks and observations are unchanged; only presentation and navigation change.
-- Impact: frontend/*, tests/e2e/test_viewer.py assertions on copy and tutorial. `docs/10` still describes the original layout; this entry is the deviation record.
+- Impact: frontend/*, tests/e2e/test_viewer.py assertions on copy and guide, tests/e2e/test_viewer_layout.py and tests/integration/test_api_walkthrough.py. `docs/10` still describes the original layout; this entry is the deviation record.
 - Reversible: yes
 
 ### D-015: Native toolchain is available; D-011's environment reason is superseded

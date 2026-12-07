@@ -57,7 +57,8 @@ def test_viewer_end_to_end(live_server: tuple[str, Path], tmp_path: Path) -> Non
     console: list[str] = []
     errors: list[str] = []
     try:
-        browser = sync_playwright().start().chromium.launch()
+        playwright = sync_playwright().start()
+        browser = playwright.chromium.launch()
     except Exception as exc:  # pragma: no cover - environment dependent
         pytest.skip(f"no chromium available: {exc}")
     try:
@@ -71,7 +72,7 @@ def test_viewer_end_to_end(live_server: tuple[str, Path], tmp_path: Path) -> Non
         assert "v0.1" not in page.content()
 
         page.wait_for_selector("#tutorial:not([hidden])")
-        assert "Factory guide" in page.inner_text("#tutorial")
+        assert "Quick start" in page.inner_text("#tutorial")
         page.click("#tutorial-next")
         page.click("#tutorial-next")
         page.click("#tutorial-skip")
@@ -149,3 +150,4 @@ def test_viewer_end_to_end(live_server: tuple[str, Path], tmp_path: Path) -> Non
         assert not severe, severe
     finally:
         browser.close()
+        playwright.stop()

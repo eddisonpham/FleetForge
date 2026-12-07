@@ -114,17 +114,14 @@ export function setupTutorial(): void {
   header.className = "tut-head";
   const brand = document.createElement("div");
   brand.className = "tut-brand";
-  const brick = document.createElement("span");
-  brick.className = "tut-brick";
-  brick.setAttribute("aria-hidden", "true");
   const heading = document.createElement("div");
   const kicker = document.createElement("span");
   kicker.className = "tut-kicker";
-  kicker.textContent = "How to play";
+  kicker.textContent = "Guide";
   const title = document.createElement("h1");
-  title.textContent = "Factory guide";
+  title.textContent = "Quick start";
   heading.append(kicker, title);
-  brand.append(brick, heading);
+  brand.append(heading);
 
   const close = document.createElement("button");
   close.type = "button";

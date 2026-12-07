@@ -1,4 +1,4 @@
-export type Tone = "yellow" | "blue" | "mint" | "pink" | "grape" | "cream";
+export type Tone = "blue" | "slate" | "teal" | "amber" | "violet" | "rose";
 
 export interface TutorialPoint {
   tone: Tone;
@@ -15,101 +15,101 @@ export interface TutorialPage {
 
 export const TUTORIAL_PAGES: TutorialPage[] = [
   {
-    title: "Welcome to the brick yard",
+    title: "Overview",
     lead:
-      "FleetForge is a tiny toy factory. A claw sorts colourful boxes and two robots " +
-      "carry them to the shelf — and you can watch, pause, or take the wheel.",
+      "FleetForge is a deterministic material-handling simulator. A gantry claw sorts " +
+      "boxes and two AMRs deliver them to the shelf; disruptions are seeded and reproducible.",
     points: [
-      {
-        tone: "yellow",
-        title: "Every demo is a real run",
-        text: "The cards at the top start an actual simulation, not a video. Same rules, same seeds, every time.",
-      },
       {
         tone: "blue",
-        title: "Three little workers",
-        text: "A claw on a gantry and two AMRs (autonomous mobile robots) move every box on the floor.",
+        title: "Real simulations",
+        text: "Every example run starts an actual session. The same scenario, seeds and actions always produce the same state hashes.",
       },
       {
-        tone: "pink",
-        title: "Surprises are part of the job",
-        text: "Belts jam, robots go offline, demand spikes. You can drop a surprise yourself at any time.",
+        tone: "teal",
+        title: "Three agents",
+        text: "One claw station and two autonomous mobile robots share the floor and act together each tick.",
+      },
+      {
+        tone: "amber",
+        title: "Controlled disruptions",
+        text: "Belt faults, claw faults, AMR outages, demand surges and sensor dropouts are generated from the event seed.",
       },
     ],
-    tip: "Use the Next button or the arrow keys to flip through these pages. You can reopen this guide from How to play.",
+    tip: "Use Next or the arrow keys to page through this guide. Reopen it any time from Guide.",
   },
   {
-    title: "Meet the floor",
+    title: "Floor layout",
     lead:
-      "Everything happens on one small baseplate. Yellow is where boxes arrive, the shelf on the right is where they should end up.",
+      "The facility is a fixed 20 by 12 grid. Yellow marks where boxes enter; the shelf on the right is the delivery target.",
     points: [
-      { tone: "yellow", title: "Infeed", text: "New boxes appear here and wait for the claw." },
-      { tone: "blue", title: "Two belts", text: "Boxes ride the belts into the claw's reach. Belts jam and slow down." },
-      { tone: "pink", title: "Gantry claw", text: "Picks a box, holds it, and moves it to the staging pad." },
-      { tone: "mint", title: "Staging", text: "Sorted boxes wait here for a robot to pick them up." },
-      { tone: "grape", title: "Shelf", text: "Robots drop finished boxes here. This is your score." },
+      { tone: "blue", title: "Infeed buffer", text: "New boxes are admitted here, up to a capacity of six." },
+      { tone: "teal", title: "Conveyors A and B", text: "Two five-slot segments carry boxes into the claw's reach. Their speed can be degraded." },
+      { tone: "slate", title: "Claw station", text: "The gantry claw picks a box from belt B and transfers it to staging." },
+      { tone: "amber", title: "Staging", text: "Sorted boxes wait here for an AMR, up to a capacity of two." },
+      { tone: "violet", title: "Shelf", text: "Processed boxes dropped here count as delivered." },
     ],
-    tip: "Cream blocks around the edge are just scenery — the colourful set changes with each demo.",
+    tip: "The coloured blocks outside the grid are scene dressing for the selected example run; they do not affect the simulation.",
   },
   {
-    title: "Follow a box",
+    title: "Box lifecycle",
     lead:
-      "A box is raw when it arrives. The claw decides whether it needs processing before it can be delivered.",
+      "Boxes arrive unprocessed. The claw turns them into processed boxes, and only processed boxes may be delivered.",
     points: [
-      { tone: "yellow", title: "1 · Arrive", text: "A new box lands on the infeed pad and counts as an arrival." },
-      { tone: "blue", title: "2 · Ride", text: "The belts carry it toward the claw, one slot at a time." },
-      { tone: "pink", title: "3 · Sort", text: "The claw grips, transfers and releases. Raw boxes are turned around here." },
-      { tone: "mint", title: "4 · Stage", text: "The box waits on staging until a robot is free to collect it." },
-      { tone: "grape", title: "5 · Deliver", text: "A robot picks it up and drops it on the shelf. Delivered +1." },
+      { tone: "blue", title: "1. Arrival", text: "A seeded draw admits a box to the infeed and increments the arrivals counter." },
+      { tone: "teal", title: "2. Transport", text: "Belts advance by a permille accumulator; A hands off to B when the receiving slot is free." },
+      { tone: "slate", title: "3. Transfer", text: "The claw acquires the box, holds it and releases it to staging. Here it becomes processed." },
+      { tone: "amber", title: "4. Takeaway", text: "An AMR picks the box at staging and delivers it to the shelf drop cell." },
+      { tone: "violet", title: "5. Delivery", text: "Delivered, dropped, rejected and blocked-move counters appear in the Metrics panel." },
     ],
-    tip: "The Scoreboard shows waiting boxes, delivered boxes, drops and rejections in plain language.",
+    tip: "Exit counters measure boxes that leave each stage: supply, transport, transfer and takeaway.",
   },
   {
-    title: "Your control room",
+    title: "Running a session",
     lead:
-      "The right-hand panel runs the shift. Start with a demo, then press Play and watch the line settle into a rhythm.",
+      "The right-hand rail holds the run controls and session setup. Start from an example run or configure a scenario directly.",
     points: [
-      { tone: "yellow", title: "Play, Pause, Step", text: "Play runs the clock. Pause freezes it. Step advances exactly one tick." },
-      { tone: "blue", title: "Speed", text: "From one tick per second for study, up to thirty for a fast sweep." },
-      { tone: "mint", title: "Reset and Save", text: "Reset starts the same seed again. Save writes the run so you can replay it." },
-      { tone: "pink", title: "Live and Replay", text: "The two tabs switch between driving the line and inspecting saved runs." },
+      { tone: "blue", title: "Play, Pause, Step", text: "Run the clock continuously, hold it, or advance exactly one tick." },
+      { tone: "teal", title: "Speed", text: "From one tick per second for inspection up to thirty for a fast sweep." },
+      { tone: "slate", title: "Reset and save", text: "Reset returns to tick 0 with the same seeds. Save episode writes the recording." },
+      { tone: "amber", title: "Live and Replay", text: "Switch between the running session and stored episodes." },
     ],
-    tip: "Fine-tune (inside Set up a run) holds the scenario, seed, robot eyes and controllers.",
+    tip: "Advanced exposes the seed, observation level and per-agent controllers.",
   },
   {
-    title: "Surprises on the line",
+    title: "Disruptions",
     lead:
-      "Disruptions are generated from the scenario seed, so a run can be reproduced exactly. The coloured bars under the floor are the shift timeline.",
+      "Disruptions are part of the scenario, not the controller input. Agents see symptoms; the overlaid event state is privileged.",
     points: [
-      { tone: "pink", title: "What can go wrong", text: "Belt jams, slow belts, claw misses, slipped boxes, offline robots, demand surges and sensor glitches." },
-      { tone: "yellow", title: "Drop one yourself", text: "Pick a type, a target, how long it lasts, then press Inject. It lands on the current tick." },
-      { tone: "blue", title: "Hidden faults", text: "Robots only see symptoms. Toggle Show hidden faults to peek at the ground truth." },
+      { tone: "rose", title: "Event types", text: "Belt slowdown, belt jam, claw grasp failure, payload drop, AMR unavailable, demand surge and sensor dropout." },
+      { tone: "amber", title: "Manual injection", text: "Choose a type, target, duration and optional severity, then inject at the current tick." },
+      { tone: "blue", title: "Hidden faults", text: "Agents only receive permitted observations. Show hidden faults reveals ground truth for inspection." },
     ],
-    tip: "Every event lands in What happened with its onset tick, duration, severity and source.",
+    tip: "Every event appears in the event log with its onset, duration, severity and source.",
   },
   {
-    title: "Take the wheel",
+    title: "Human control",
     lead:
-      "Any robot can be driven by you. Click its card in the Robots panel — the card lights up and a ring appears on the floor.",
+      "Any agent can be controlled manually. Select its card in the Agents panel; the card is highlighted and a marker appears on the floor.",
     points: [
-      { tone: "yellow", title: "Move", text: "W A S D or the arrow keys move one cell. Space waits." },
-      { tone: "mint", title: "Handle boxes", text: "E picks up, R drops or releases. The action grid on the card shows what is legal right now." },
-      { tone: "blue", title: "Switch robots", text: "Tab cycles through the robots you control. Click a card again to hand it back to the crew." },
-      { tone: "pink", title: "Wait mode", text: "When you take a robot, the line pauses for you until you act. Press Play again to keep it moving." },
+      { tone: "blue", title: "Move", text: "W A S D or the arrow keys move one cell. Space waits." },
+      { tone: "teal", title: "Box handling", text: "E picks, R drops or releases. Invalid actions stay visible in the counters." },
+      { tone: "slate", title: "Switch agents", text: "Tab cycles the agents you control. Select a card again to return it to its controller." },
+      { tone: "amber", title: "Wait mode", text: "A manually controlled agent pauses the session until an action is sent." },
     ],
-    tip: "Your moves appear in the event log with a YOU tag, so you can see exactly what you changed.",
+    tip: "Human actions are recorded in the event log with source YOU.",
   },
   {
-    title: "Replay it, prove it",
+    title: "Replay and verification",
     lead:
-      "Saved runs can be scrubbed frame by frame. Replay also proves that the simulation is deterministic.",
+      "Saved episodes can be scrubbed frame by frame and replayed from the recorded actions.",
     points: [
-      { tone: "yellow", title: "Load a run", text: "Switch to Replay, choose a saved run and press Load. Drag the slider or use the arrows." },
-      { tone: "mint", title: "Verify", text: "Verify replay re-runs the whole history and compares every state hash. A green result means bit-exact." },
-      { tone: "blue", title: "Counterfactual", text: "Remove one event and see where the run diverges, plus the stage deficit and latency it caused." },
-      { tone: "pink", title: "Then build on it", text: "Every run is also available to the Python API for agents, training and analysis." },
+      { tone: "blue", title: "Load an episode", text: "Switch to Replay, pick an episode and press Load. Drag the slider or use the arrows." },
+      { tone: "teal", title: "Verify", text: "Verify replay re-runs the history and compares every state hash. A match confirms bit-exact replay." },
+      { tone: "amber", title: "Counterfactual", text: "Remove one event to see the first divergence tick and the resulting stage deficit and latency." },
+      { tone: "slate", title: "Programmatic access", text: "The same recordings are available through the Python API for analysis and training." },
     ],
-    tip: "Replays use the same recorded actions, so the result is identical on every machine.",
+    tip: "Replay uses the recorded action stream, so a verified episode reproduces identically on every machine.",
   },
 ];
 

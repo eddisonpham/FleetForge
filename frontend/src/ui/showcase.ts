@@ -13,16 +13,16 @@ export interface DemoPreset {
 }
 
 /**
- * Six ready-made shifts. They share the same physical floor (the world is
- * fixed by spec) but differ in scenario, controllers, seed and the LEGO set
- * dressing around the baseplate, so each demo reads as its own little scene.
+ * Six ready-made sessions. They share the same physical floor (the layout is
+ * fixed by spec) but differ in scenario, controllers, seed and the scene theme,
+ * so each one reads as a distinct operating condition.
  */
 export const DEMOS: DemoPreset[] = [
   {
     id: "first-shift",
-    title: "First Shift",
-    blurb: "A calm line with no surprises. Learn where the boxes go.",
-    badge: "Start here",
+    title: "Nominal baseline",
+    blurb: "Calm line with no generated disruptions. Good first run.",
+    badge: "Baseline",
     scenario: "nominal",
     seed: 7,
     controllers: { amr_0: "fixed_roles", amr_1: "fixed_roles", claw_0: "fixed_roles" },
@@ -31,9 +31,9 @@ export const DEMOS: DemoPreset[] = [
   },
   {
     id: "belt-blues",
-    title: "Belt Blues",
-    blurb: "Conveyors jam and slow down while the crew keeps sorting.",
-    badge: "Easy",
+    title: "Conveyor faults",
+    blurb: "Belt slowdowns and jams on either conveyor segment.",
+    badge: "Single fault",
     scenario: "single_conveyor",
     seed: 11,
     controllers: { amr_0: "fixed_roles", amr_1: "greedy_nearest", claw_0: "fixed_roles" },
@@ -42,9 +42,9 @@ export const DEMOS: DemoPreset[] = [
   },
   {
     id: "claw-drill",
-    title: "Claw Drill",
-    blurb: "The claw keeps missing its grip. Can the robots keep up?",
-    badge: "Getting busy",
+    title: "Claw faults",
+    blurb: "Grasp failures and payload drops at the claw station.",
+    badge: "Single fault",
     scenario: "single_claw",
     seed: 3,
     controllers: { amr_0: "recovery_aware", amr_1: "recovery_aware", claw_0: "recovery_aware" },
@@ -53,9 +53,9 @@ export const DEMOS: DemoPreset[] = [
   },
   {
     id: "robot-downtime",
-    title: "Robot Downtime",
-    blurb: "A robot goes offline while a demand surge piles up boxes.",
-    badge: "Getting busy",
+    title: "AMR outage and demand",
+    blurb: "One robot offline while a demand surge builds the queue.",
+    badge: "Compound",
     scenario: "compound_amr_demand",
     seed: 21,
     controllers: { amr_0: "recovery_aware", amr_1: "recovery_aware", claw_0: "greedy_nearest" },
@@ -64,9 +64,9 @@ export const DEMOS: DemoPreset[] = [
   },
   {
     id: "peak-week",
-    title: "Peak Week",
-    blurb: "Demand spikes, sensors glitch, everything happens at once.",
-    badge: "Tough",
+    title: "Severe shift",
+    blurb: "Demand surges, sensor dropouts and belt faults together.",
+    badge: "Stress",
     scenario: "shifted_severe",
     seed: 5,
     controllers: { amr_0: "recovery_aware", amr_1: "recovery_aware", claw_0: "recovery_aware" },
@@ -75,9 +75,9 @@ export const DEMOS: DemoPreset[] = [
   },
   {
     id: "recovery-run",
-    title: "Recovery Run",
-    blurb: "A scripted fault storm rolls through, then slowly clears.",
-    badge: "Tough",
+    title: "Recovery drill",
+    blurb: "Scripted fault storm that clears over the second half.",
+    badge: "Recovery",
     scenario: "recovery_scripted",
     seed: 42,
     controllers: { amr_0: "recovery_aware", amr_1: "recovery_aware", claw_0: "recovery_aware" },
@@ -102,13 +102,15 @@ export function renderDemos(
       card.dataset.demo = demo.id;
       card.dataset.tone = demo.theme;
 
-      const icon = document.createElement("span");
-      icon.className = "brick-icon";
-      icon.setAttribute("aria-hidden", "true");
-
+      const meta = document.createElement("span");
+      meta.className = "demo-meta";
+      const dot = document.createElement("span");
+      dot.className = "demo-dot";
+      dot.setAttribute("aria-hidden", "true");
       const badge = document.createElement("span");
       badge.className = "demo-badge";
       badge.textContent = demo.badge;
+      meta.append(dot, badge);
 
       const title = document.createElement("span");
       title.className = "demo-title";
@@ -118,7 +120,7 @@ export function renderDemos(
       blurb.className = "demo-blurb";
       blurb.textContent = demo.blurb;
 
-      card.append(icon, badge, title, blurb);
+      card.append(meta, title, blurb);
       card.addEventListener("click", () => onPick(demo));
       return card;
     }),

@@ -19,7 +19,7 @@ describe("tutorial pages", () => {
       for (const point of page.points) {
         expect(point.title.length).toBeGreaterThan(0);
         expect(point.text.length).toBeGreaterThan(0);
-        expect(["yellow", "blue", "mint", "pink", "grape", "cream"]).toContain(point.tone);
+        expect(["blue", "slate", "teal", "amber", "violet", "rose"]).toContain(point.tone);
       }
     }
   });

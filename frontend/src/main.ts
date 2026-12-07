@@ -102,24 +102,24 @@ async function boot(): Promise<void> {
     app.socket?.send({ type: "play" });
     app.running = true;
     setRunState("running");
-    setStatusNote("Running. The line is live.");
+    setStatusNote("Running.");
   });
   byId("pause").addEventListener("click", () => {
     app.socket?.send({ type: "pause" });
     app.running = false;
     setRunState("paused");
-    setStatusNote("Paused. Step through a tick or press Play.");
+    setStatusNote("Paused.");
   });
   byId("step").addEventListener("click", () => {
     app.socket?.send({ type: "step" });
-    setStatusNote("Stepped one tick.");
+    setStatusNote("Advanced one tick.");
   });
   byId("reset").addEventListener("click", () => {
     app.socket?.send({ type: "reset", seeds: seedPayload() });
     app.running = false;
     setRunState("paused");
     resetTimeline();
-    setStatusNote("Back to the start of the shift.");
+    setStatusNote("Reset to tick 0.");
   });
   byId("save").addEventListener("click", () => void onSave());
   byId("speed").addEventListener("change", () => {
@@ -166,7 +166,7 @@ async function boot(): Promise<void> {
   renderPlaceholderMetrics();
   render();
   setRunState("idle");
-  setStatusNote("Ready. Pick a demo above, or start a session.");
+  setStatusNote("Ready. Select an example run or start a session.");
   void bootstrapEmptyFrame();
   maybeOpenTutorial();
 }
@@ -190,7 +190,6 @@ function ensureScene(detail: ScenarioDetail): FactoryScene {
 
 function applyTheme(theme: ThemeId): void {
   app.theme = theme;
-  document.body.dataset.theme = theme;
   app.scene?.setTheme(theme);
 }
 
@@ -226,7 +225,7 @@ async function applyScenarioDetail(): Promise<void> {
       select.value = controllers.includes(preferred) ? preferred : "fixed_roles";
     }
     setStatusNote(
-      `${humanize(name)} · ${tierLabel(detail.scenario.tier)} · ${detail.scenario.horizon} ticks`,
+      `${humanize(name)} · ${detail.scenario.horizon} ticks`,
     );
   } catch (error) {
     toast(String(error));
@@ -286,7 +285,7 @@ async function startSession(fromDemo = false): Promise<void> {
     await app.socket.connect(response.session_id);
     app.socket.send({ type: "set_speed", speed });
     setRunState("paused");
-    setStatusNote("Line is ready. Press Play to start the shift.");
+    setStatusNote("Session ready. Press Play to begin.");
     if (!fromDemo) {
       activeDemo = null;
       markActiveDemo(byId<HTMLDivElement>("demo-cards"), null);
@@ -302,7 +301,7 @@ function applyHello(hello: Hello): void {
   const scenario = hello.scenario;
   byId<HTMLDivElement>("tick-readout").textContent = "T+0000";
   byId<HTMLSpanElement>("fault-note").textContent =
-    `${humanize(scenario.name)} · ${tierLabel(scenario.tier)} · ${scenario.horizon} ticks`;
+    `${humanize(scenario.name)} · ${scenario.horizon} ticks`;
   render();
 }
 
@@ -328,7 +327,7 @@ function handleMessage(message: Record<string, unknown>): void {
     app.events.set(event.event_id, event);
     app.scene?.setActiveEvents(activeEvents(), showFaults());
     render();
-    toast(`Dropped ${event.type.replace(/_/g, " ")} on ${event.target}`, "info");
+    toast(`Injected ${eventName(event.type)} on ${event.target}`, "info");
     return;
   }
   if (kind === "event_rejected") {
@@ -340,7 +339,7 @@ function handleMessage(message: Record<string, unknown>): void {
     return;
   }
   if (kind === "saved") {
-    toast("Run saved — open Replay to watch it again", "info");
+    toast("Episode saved.", "info");
     void refreshEpisodes();
     return;
   }
@@ -351,7 +350,7 @@ function handleMessage(message: Record<string, unknown>): void {
   if (kind === "ended") {
     app.running = false;
     setRunState("finished");
-    setStatusNote(`Shift complete at T+${String(message.tick)}. Save the run to replay it.`);
+    setStatusNote(`Episode complete at T+${String(message.tick)}. Save it to replay.`);
   }
 }
 
@@ -526,7 +525,7 @@ async function setMode(mode: "live" | "replay"): Promise<void> {
     await refreshEpisodes();
     setStatusNote("Replay mode. Load a saved run to scrub and verify it.");
   } else {
-    setStatusNote("Live mode. Press Play to run the line.");
+    setStatusNote("Live mode. Press Play to run the session.");
   }
 }
 
@@ -654,7 +653,7 @@ async function verifyEpisode(): Promise<void> {
       : `Mismatch at tick ${fmt(result.first_mismatch_tick as number)}`;
     byId<HTMLDivElement>("replay-status").textContent =
       `${detail} · validation ${report.ok ? "ok" : `${report.errors.length} error(s)`}`;
-    toast(matched ? "Bit-exact replay confirmed" : detail, matched ? "info" : "error");
+    toast(matched ? "Bit-exact replay verified" : detail, matched ? "info" : "error");
   } catch (error) {
     toast(String(error));
   }

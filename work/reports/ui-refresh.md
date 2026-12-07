@@ -1,37 +1,40 @@
 # Viewer refresh report (post step 22)
 
-Requested changes: softer, brighter LEGO-style look; clearer organisation for first-time
-users; paged tutorial panel; no version or technical chrome; preset demonstrations at
-different complexity levels with different set dressing.
+Requested changes: a clean, production-ready interface with a subtle block-inspired look; clear
+first-time organisation; paged guide; no version or technical chrome; example runs at different
+complexity levels; no overlapping panels; blackbox coverage of the UI and API.
 
 ## Delivered
 
-- New brick-yard theme: cream surfaces, pastel baseplates, chunky studded bricks, soft
-  shadows, rounded panels, six scene palettes (sunny, harbour, mint, coral, twilight, lemon).
-- Six demo cards: First Shift, Belt Blues, Claw Drill, Robot Downtime, Peak Week, Recovery Run.
-  Each starts a real session with its own scenario, seed, controllers, speed and LEGO props.
-- Seven-page tutorial modal with dots, back/next, keyboard arrows, scrollable pages, opens on
-  first visit and from **How to play**.
-- Reorganised layout: demo strip, stage, controls, setup with **Fine-tune**, robots, scoreboard,
-  timeline/event log, injection, replay.
-- Removed `v0.1`, seeds, observation level, backend name and raw action grids from the chrome;
-  technical options live under Fine-tune.
-- Friendly labels for scenarios, tiers, controllers, events, box states and metrics; info
-  toasts are no longer red.
-- Fixed box colours so boxes cannot disappear against matching pads; 3D props no longer clip
-  at the canvas edge; robots panel fits all three compact cards.
+- Clean light theme: white surfaces, neutral borders, single blue accent, subtle shadows,
+  no chunky or toy styling. The 3D floor keeps soft block geometry and six scene palettes.
+- Six example runs: Nominal baseline, Conveyor faults, Claw faults, AMR outage and demand,
+  Severe shift, Recovery drill. Each starts a real session with its own scenario, seed,
+  controllers, speed and scene theme.
+- Seven-page **Quick start** guide with dots, back/next, arrow keys, scrolling and first-visit
+  auto-open; reopen from **Guide**.
+- Layout: example runs, stage, run controls, session setup (Advanced disclosure), agents,
+  metrics, event log, injection, replay. No version, seed, backend or raw action chrome.
+- Professional labels throughout (scenarios, tiers, controllers, events, counters).
+- Fixed the reported overlap by replacing the constrained rail grid with a flex column and
+  scroll container; panels no longer overlap at 1600x1000 or below.
+- Box colours adjusted so boxes remain visible on matching pads; props no longer clip at the
+  canvas edge.
 
 ## Evidence
 
-- `npx tsc --noEmit` — clean
-- `npx vitest run` — 17 passed (keyboard, state, tutorial pagination, demo presets)
-- `npm run build` — 518 kB JS, 20 kB CSS
-- `uv run pytest tests/e2e -q` — 1 passed (tutorial paging, demo cards, injection, control,
-  save, replay, verify, counterfactual)
-- Visual review: work/screenshots/{overview,live,tutorial,tutorial-page,theme-coral}.png
+- `npx tsc --noEmit` clean; `npx vitest run` 17 passed; `npm run build` succeeded.
+- `uv run pytest` 264 passed, including:
+  - `tests/e2e/test_viewer.py` full browser journey;
+  - `tests/e2e/test_viewer_layout.py` geometry check for rail panels, agent cards, metrics
+    count and replay panel, plus console error capture;
+  - `tests/integration/test_api_walkthrough.py` blackbox walkthrough of health, all ten
+    scenarios, session creation, socket commands, human control, injection, save, episode
+    detail/frames/validate/replay/counterfactual and error paths.
+- `ruff`, `ruff format --check` and `mypy` clean.
+- Visual review: `work/screenshots/{overview,live,tutorial}.png`.
 
 ## Limitations
 
 - `docs/10` still describes the original dark layout; D-014 records the deviation.
-- The native C++ core is still not implemented (D-015 records that the toolchain is now known
-  to work, superseding D-011's environment reason).
+- The native C++ core is not implemented yet (D-015 records the working toolchain).
