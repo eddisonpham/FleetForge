@@ -27,10 +27,11 @@ const CONTROLLERS = new Set([
 const THEMES = new Set(["sunny", "sky", "mint", "coral", "grape", "lemon"]);
 
 describe("demo presets", () => {
-  it("ships six unique demos across different scenarios", () => {
-    expect(DEMOS).toHaveLength(6);
-    expect(new Set(DEMOS.map((demo) => demo.id)).size).toBe(6);
-    expect(new Set(DEMOS.map((demo) => demo.scenario)).size).toBe(6);
+  it("ships nine unique demos across different scenarios and plants", () => {
+    expect(DEMOS).toHaveLength(9);
+    expect(new Set(DEMOS.map((demo) => demo.id)).size).toBe(9);
+    expect(new Set(DEMOS.map((demo) => demo.scenario)).size).toBeGreaterThanOrEqual(7);
+    expect(new Set(DEMOS.map((demo) => demo.layout)).size).toBe(9);
   });
 
   it("only references scenarios, controllers and themes that exist", () => {
@@ -42,7 +43,12 @@ describe("demo presets", () => {
       for (const controller of Object.values(demo.controllers)) {
         expect(CONTROLLERS.has(controller)).toBe(true);
       }
-      expect(Object.keys(demo.controllers).sort()).toEqual(["amr_0", "amr_1", "claw_0"]);
+      const agents = Object.keys(demo.controllers);
+      expect(agents).toEqual(expect.arrayContaining(["amr_0", "amr_1", "claw_0"]));
+      for (const agent of agents) {
+        expect(agent).toMatch(/^(amr_[0-3]|claw_0)$/);
+      }
+      expect(demo.layout).toMatch(/^plant_/);
     }
   });
 

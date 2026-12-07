@@ -20,6 +20,9 @@ EXPECTED = {
     "robot-downtime": ("plant_dual_line", 3),
     "peak-week": ("plant_loop", 4),
     "recovery-run": ("plant_compact", 2),
+    "night-crew": ("plant_serpentine", 4),
+    "dock-rush": ("plant_dock", 3),
+    "corner-jam": ("plant_switchback", 2),
 }
 CHECKS: list[str] = []
 HASHES: dict[str, str] = {}
@@ -85,6 +88,11 @@ def main() -> None:
             page.click("#pause")
             check(f"{demo_id}: simulation advances", tick(page) > 0, tick(page))
             check(
+                f"{demo_id}: floor has placed objects",
+                len(layout.get("props", [])) > 0,
+                layout.get("props"),
+            )
+            check(
                 f"{demo_id}: agent panel lists every robot",
                 page.locator(".agent-card").count() == amr_count + 1,
             )
@@ -94,8 +102,8 @@ def main() -> None:
 
         browser.close()
 
-    check("all six example plants", len(EXPECTED) == len(CHECKS) // 6)
-    check("six distinct floors on screen", len(set(HASHES.values())) == 6, HASHES)
+    check("all example plants", len(EXPECTED) == len(CHECKS) // 7)
+    check(f"{len(EXPECTED)} distinct floors on screen", len(set(HASHES.values())) == len(EXPECTED), HASHES)
     check("no console errors", not errors, errors)
     print(f"\n{len(CHECKS)} checks passed")
 

@@ -35,6 +35,7 @@ from fleetforge.errors import ScenarioError
 
 Cell = tuple[int, int]
 MAX_BELT_PATH = 5
+PROP_KINDS = ("pallet", "bin", "charger", "barrier")
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +65,7 @@ class LayoutSpec:
     shelf: tuple[Cell, ...]
     obstacles: tuple[Cell, ...]
     amr_starts: tuple[Cell, ...]
+    props: tuple[tuple[str, Cell], ...] = ()
 
     def blocked(self) -> frozenset[Cell]:
         """Cells an AMR may never enter."""
@@ -75,6 +77,7 @@ class LayoutSpec:
                 self.staging,
                 *self.shelf,
                 *self.obstacles,
+                *(cell for _, cell in self.props),
             }
         )
 
@@ -154,6 +157,7 @@ def validate_layout(layout: LayoutSpec) -> None:
                 f"duplicate belt id {belt.id!r}", path="layout.belts", rule="belt-id"
             )
     _check_stations(layout, seen)
+    _check_props(layout, seen)
     _check_amr_starts(layout)
 
 
@@ -254,6 +258,27 @@ def _check_stations(layout: LayoutSpec, seen: set[Cell]) -> None:
         )
 
 
+def _check_props(layout: LayoutSpec, seen: set[Cell]) -> None:
+    for kind, cell in layout.props:
+        if kind not in PROP_KINDS:
+            raise ScenarioError(
+                f"unknown prop {kind!r} (known: {', '.join(PROP_KINDS)})",
+                path="layout.props",
+                rule="prop-kind",
+            )
+        if not layout.in_grid(*cell):
+            raise ScenarioError(
+                f"{kind} cell {cell} is outside the grid", path="layout.props", rule="in-grid"
+            )
+        if cell in seen:
+            raise ScenarioError(
+                f"{kind} cell {cell} overlaps another element",
+                path="layout.props",
+                rule="overlap",
+            )
+        seen.add(cell)
+
+
 def _check_amr_starts(layout: LayoutSpec) -> None:
     if not 2 <= len(layout.amr_starts) <= MAX_AMR_COUNT:
         raise ScenarioError(
@@ -297,6 +322,7 @@ def layout_to_dict(layout: LayoutSpec) -> dict[str, Any]:
             for belt in layout.belts
         ],
         "amr_starts": [list(cell) for cell in layout.amr_starts],
+        "props": [{"kind": kind, "cell": list(cell)} for kind, cell in layout.props],
     }
 
 
@@ -349,6 +375,9 @@ def layout_from_dict(data: dict[str, Any]) -> LayoutSpec:
         shelf=_cells(cells["shelf"], "layout.shelf"),
         obstacles=_cells(cells["obstacles"], "layout.obstacles"),
         amr_starts=_cells(starts, "layout.amr_starts"),
+        props=tuple(
+            (str(row["kind"]), _cell(row["cell"], "layout.props")) for row in data.get("props", [])
+        ),
     )
     validate_layout(layout)
     return layout
@@ -380,6 +409,7 @@ __all__ = [
     "DEFAULT_LAYOUT",
     "LAYOUTS",
     "MAX_BELT_PATH",
+    "PROP_KINDS",
     "BeltSpec",
     "LayoutSpec",
     "layout_for",

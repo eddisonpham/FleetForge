@@ -264,6 +264,30 @@ export class FactoryScene {
       this.staticGroup.add(stud(wx, 0.68, wz, theme.rim));
     }
 
+    for (const prop of this.layout.props ?? []) {
+      const [wx, wz] = this.cell(prop.cell[0], prop.cell[1]);
+      if (prop.kind === "pallet") {
+        this.staticGroup.add(block([0.84, 0.14, 0.84], 0x9c7b52, [wx, 0.07, wz]));
+        for (const dx of [-0.18, 0.18]) {
+          this.staticGroup.add(block([0.34, 0.3, 0.34], 0xc9a06a, [wx + dx, 0.29, wz]));
+        }
+      } else if (prop.kind === "bin") {
+        this.staticGroup.add(block([0.64, 0.5, 0.64], 0x4f7f8f, [wx, 0.25, wz]));
+        this.staticGroup.add(block([0.7, 0.08, 0.7], 0x6fa3b3, [wx, 0.54, wz]));
+        this.staticGroup.add(stud(wx, 0.6, wz, theme.rim));
+      } else if (prop.kind === "charger") {
+        this.staticGroup.add(block([0.3, 0.92, 0.3], 0x3d4147, [wx, 0.46, wz]));
+        this.staticGroup.add(block([0.34, 0.2, 0.34], 0x6fd3a1, [wx, 0.8, wz]));
+        this.staticGroup.add(block([0.5, 0.05, 0.16], 0x2c2f33, [wx + 0.24, 0.62, wz]));
+      } else {
+        this.staticGroup.add(block([0.8, 0.12, 0.2], 0xf1eee7, [wx, 0.06, wz]));
+        this.staticGroup.add(block([0.84, 0.16, 0.12], 0xb8483c, [wx, 0.58, wz]));
+        this.staticGroup.add(block([0.18, 0.16, 0.12], 0xf1eee7, [wx, 0.58, wz]));
+        this.staticGroup.add(block([0.08, 0.5, 0.08], 0x7d8288, [wx - 0.32, 0.3, wz]));
+        this.staticGroup.add(block([0.08, 0.5, 0.08], 0x7d8288, [wx + 0.32, 0.3, wz]));
+      }
+    }
+
     const shelfRows = cells.shelf.map(([, y]) => y);
     const shelfCols = cells.shelf.map(([x]) => x);
     const rackDepth = Math.max(...shelfRows) - Math.min(...shelfRows) + 1;

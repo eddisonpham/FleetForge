@@ -95,7 +95,7 @@ def test_viewer_layout_is_clean_and_populated(live_server: str, tmp_path: Path) 
 
         page.click("#open-demos")
         page.wait_for_selector("#demo-drawer.open")
-        assert page.locator(".demo-card").count() == 6
+        assert page.locator(".demo-card").count() == 9
         for index in range(6):
             card = page.locator(".demo-card").nth(index)
             assert card.locator(".demo-title").inner_text().strip()

@@ -59,6 +59,7 @@ export interface Layout {
   constants: Record<string, number>;
   belts?: { id: string; path: [number, number][]; receives_from: string | null }[];
   amr_starts?: [number, number][];
+  props?: { kind: string; cell: [number, number] }[];
 }
 
 export interface EventRecord {

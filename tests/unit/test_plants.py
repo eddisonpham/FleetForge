@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from fleetforge.scenario.layouts import LAYOUTS, layout_for, validate_layout
+from dataclasses import replace
+
+import pytest
+
+from fleetforge.errors import ScenarioError
+from fleetforge.scenario.layouts import LAYOUTS, layout_for, layout_to_dict, validate_layout
 from fleetforge.scenario.plants import PLANT_LAYOUTS
 
 
@@ -19,6 +24,9 @@ def test_plants_are_registered_and_valid() -> None:
         "plant_loop",
         "plant_compact",
         "plant_wide",
+        "plant_serpentine",
+        "plant_dock",
+        "plant_switchback",
     }
     for name, layout in PLANT_LAYOUTS.items():
         validate_layout(layout)
@@ -26,11 +34,32 @@ def test_plants_are_registered_and_valid() -> None:
         assert has_turn(layout.belts[0].path) or has_turn(layout.belts[1].path), name
 
 
+def test_props_survive_serialization_and_are_physical() -> None:
+    layout = PLANT_LAYOUTS["plant_dock"]
+    payload = layout_to_dict(layout)
+    assert payload["props"][0] == {"kind": "pallet", "cell": [14, 10]}
+    for _, cell in layout.props:
+        assert not layout.standable(*cell)
+
+
+def test_props_must_be_known_and_free() -> None:
+    layout = PLANT_LAYOUTS["plant_compact"]
+    with pytest.raises(ScenarioError, match="unknown prop"):
+        validate_layout(
+            replace(layout, props=(("forklift", (14, 10)),)),
+        )
+    with pytest.raises(ScenarioError, match="overlaps"):
+        validate_layout(
+            replace(layout, props=(("pallet", layout.belts[0].path[0]),)),
+        )
+
+
 def test_plants_are_distinct_and_use_more_than_the_default_fleet() -> None:
     signatures = {
-        tuple(belt.path for belt in layout.belts) + (layout.amr_starts,)
+        tuple(belt.path for belt in layout.belts) + (layout.amr_starts, layout.props)
         for layout in PLANT_LAYOUTS.values()
     }
     assert len(signatures) == len(PLANT_LAYOUTS)
     fleets = {len(layout.amr_starts) for layout in PLANT_LAYOUTS.values()}
     assert fleets == {2, 3, 4}
+    assert all(layout.props for layout in PLANT_LAYOUTS.values())

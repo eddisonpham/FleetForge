@@ -10,9 +10,11 @@ type SingleKey =
   | "staging"
   | "staging_pick"
   | "shelf_drop";
+type PropKind = "pallet" | "bin" | "charger" | "barrier";
 type Tool =
   | BeltKey
   | SingleKey
+  | PropKind
   | "shelf"
   | "obstacle"
   | "amr_0"
@@ -26,6 +28,7 @@ export interface Draft {
   singles: Record<SingleKey, Cell | null>;
   shelf: Cell[];
   obstacles: Cell[];
+  props: { kind: PropKind; cell: Cell }[];
   starts: [Cell | null, Cell | null, Cell | null, Cell | null];
 }
 
@@ -54,6 +57,10 @@ const TOOLS: { id: Tool; label: string; tone: string }[] = [
   { id: "shelf_drop", label: "Shelf drop", tone: "shelf" },
   { id: "shelf", label: "Shelf cell", tone: "shelf" },
   { id: "obstacle", label: "Obstacle", tone: "obstacle" },
+  { id: "pallet", label: "Pallet", tone: "pallet" },
+  { id: "bin", label: "Bin", tone: "bin" },
+  { id: "charger", label: "Charger", tone: "charger" },
+  { id: "barrier", label: "Barrier", tone: "barrier" },
   { id: "amr_0", label: "AMR 1 start", tone: "amr" },
   { id: "amr_1", label: "AMR 2 start", tone: "amr" },
   { id: "amr_2", label: "AMR 3 start", tone: "amr" },
@@ -75,6 +82,7 @@ export function blankDraft(): Draft {
     },
     shelf: [],
     obstacles: [],
+    props: [],
     starts: [null, null, null, null],
   };
 }
@@ -104,6 +112,14 @@ export function defaultDraft(): Draft {
   draft.obstacles = [
     [8, 2],
     [9, 2],
+  ];
+  draft.props = [
+    { kind: "pallet", cell: [14, 5] },
+    { kind: "pallet", cell: [14, 4] },
+    { kind: "bin", cell: [15, 5] },
+    { kind: "charger", cell: [2, 10] },
+    { kind: "barrier", cell: [8, 9] },
+    { kind: "barrier", cell: [9, 9] },
   ];
   draft.starts = [
     [2, 8],
@@ -137,6 +153,7 @@ function occupied(draft: Draft): Map<string, string> {
   }
   draft.shelf.forEach((cell) => map.set(key(cell), "shelf"));
   draft.obstacles.forEach((cell) => map.set(key(cell), "obstacle"));
+  draft.props.forEach((prop) => map.set(key(prop.cell), prop.kind));
   draft.starts.forEach((cell, index) => {
     if (cell) map.set(key(cell), `amr_${index}`);
   });
@@ -154,6 +171,7 @@ function removeAt(draft: Draft, cell: Cell): void {
   }
   draft.shelf = draft.shelf.filter((item) => !same(item, cell));
   draft.obstacles = draft.obstacles.filter((item) => !same(item, cell));
+  draft.props = draft.props.filter((prop) => !same(prop.cell, cell));
   draft.starts = draft.starts.map((item) => (item && same(item, cell) ? null : item)) as [
     Cell | null,
     Cell | null,
@@ -165,6 +183,17 @@ function removeAt(draft: Draft, cell: Cell): void {
 function apply(draft: Draft, tool: Tool, cell: Cell): void {
   if (tool === "erase") {
     removeAt(draft, cell);
+    return;
+  }
+  if (tool === "pallet" || tool === "bin" || tool === "charger" || tool === "barrier") {
+    const index = draft.props.findIndex(
+      (prop) => same(prop.cell, cell) && prop.kind === tool,
+    );
+    if (index >= 0) {
+      draft.props.splice(index, 1);
+      return;
+    }
+    if (!occupied(draft).has(key(cell))) draft.props.push({ kind: tool, cell });
     return;
   }
   if (tool === "shelf" || tool === "obstacle") {
@@ -223,6 +252,7 @@ export function draftToLayout(draft: Draft): Layout {
       shelf: draft.shelf,
       obstacles: draft.obstacles,
     },
+    props: draft.props.map((prop) => ({ kind: prop.kind, cell: prop.cell })),
     constants: {},
     belts: [
       { id: "belt_a", path: beltA, receives_from: null },
@@ -295,6 +325,15 @@ function cellsOfDraft(draft: Draft): Map<string, { label: string; tone: string }
   }
   draft.shelf.forEach((cell) => map.set(key(cell), { label: "", tone: "shelf" }));
   draft.obstacles.forEach((cell) => map.set(key(cell), { label: "", tone: "obstacle" }));
+  const propLabels: Record<PropKind, string> = {
+    pallet: "P",
+    bin: "B",
+    charger: "C",
+    barrier: "F",
+  };
+  draft.props.forEach((prop) =>
+    map.set(key(prop.cell), { label: propLabels[prop.kind], tone: prop.kind }),
+  );
   draft.starts.forEach((cell, index) => {
     if (cell) map.set(key(cell), { label: `R${index + 1}`, tone: "amr" });
   });

@@ -1,10 +1,10 @@
 # STATUS
 
-Last updated: 2026-12-07, six simulated example plants (step 26) on top of the variable fleet (step 25)
+Last updated: 2026-12-07, nine example systems and placed objects (step 27) on top of the six plants (step 26)
 
 ## Current position
-- Current step: 26 Six simulated example plants with turning conveyors — complete (D-024, D-025). Steps 22 to 25 remain complete.
-- Tree state: green (`ruff check src tests`, `mypy`, 282 Python tests, 22 viewer tests, `work/walkthrough.py` 18/18, `work/builder_check.py` 23/23, `work/examples_check.py` 39/39, six distinct example canvases). Viewer: six example runs that each simulate a different plant layout (L, zigzag, dual line, loop, compact, wide; two turning conveyor lines, 2-4 AMRs) and also build a different plant (slat/roller/trough/panel conveyors, pallet/hopper/cart infeed, pallet/rack/bin storage, floor treatment, 0/90/180/270 orientation, per-run AMR and claw), plus a 20x12 floor builder that paints both belt paths, the seven stations, shelf cells, obstacles and two to four AMR starts and runs a real session on the result.
+- Current step: 27 Nine example systems and physical placed objects — complete (D-026, D-027). Steps 22 to 26 remain complete.
+- Tree state: green (`ruff check src tests`, `mypy`, 284 Python tests, 22 viewer tests, `work/walkthrough.py` 18/18, `work/builder_check.py` 23/23, `work/examples_check.py` 66/66, nine distinct example canvases). Viewer: nine example runs that each simulate a different plant layout (L, zigzag, dual line, loop, compact, wide, serpentine, dock, switchback; two turning conveyor lines, 2-4 AMRs) plus physical pallets, bins, chargers and barriers (slat/roller/trough/panel conveyors, pallet/hopper/cart infeed, pallet/rack/bin storage, floor treatment, 0/90/180/270 orientation, per-run AMR and claw), plus a 20x12 floor builder that paints both belt paths, the seven stations, shelf cells, obstacles, pallets, bins, chargers, barriers and two to four AMR starts and runs a real session on the result.
 - Native core: toolchain now confirmed working (MSVC 2022 Build Tools, Windows SDK 10.0.26100,
   CMake 4.1.3, Ninja 1.13.2) after the D-011 check missed the Visual Studio installation.
   D-015 supersedes that environment reason; no native sources exist yet, so the backend is py.
@@ -39,15 +39,16 @@ Last updated: 2026-12-07, six simulated example plants (step 26) on top of the v
 | 24 | Custom-layout sessions and floor builder | PASS | work/reports/step-24.md |
 | 25 | Variable fleet size (2-4 AMRs) | PASS | work/reports/step-25.md |
 | 26 | Six simulated example plants | PASS | work/reports/step-26.md |
+| 27 | Nine example systems and placed objects | PASS | work/reports/step-27.md |
 
 ## Last gate results
 - `uv run ruff check src tests` — All checks passed
 - `uv run ruff format --check src tests` — 94 files already formatted
 - `uv run mypy` — Success: no issues found in 72 source files
-- `uv run pytest` — 282 passed in 46.39s (includes the Playwright e2e, layout/fleet/plant tests, the custom-layout round trip and a four-AMR record/replay); all 14 goldens reproduce unchanged
+- `uv run pytest` — 284 passed in 46.74s (includes the Playwright e2e, layout/fleet/plant/prop tests, the custom-layout round trip and a four-AMR record/replay); all 14 goldens reproduce unchanged
 - `cd frontend && npx vitest run` — 22 passed; `npx tsc --noEmit` clean; `npm run build` and `scripts/copy_frontend.py` clean
 - `work/builder_check.py` — 23/23 browser checks: builder opens with 240 cells and 16 tools, empty floor blocks start, painted obstacles and a hand-painted L-shaped belt reach the server intact, both floors run, four AMR starts produce five agents and five agent cards, the episode saves; no console errors
-- `work/examples_check.py` — 39/39: each of the six example runs starts its own named plant, shows two conveyor lines with a corner, lists every robot, advances the simulation and paints a distinct floor; no console errors
+- `work/examples_check.py` — 66/66: each of the nine example runs starts its own named plant, shows two conveyor lines with a corner, lists every robot, advances the simulation, carries placed objects and paints a distinct floor; no console errors
 - `work/check_envs.py` — six example runs render six distinct canvases, no page errors, twice in a row on one server (no 409 after the session-close fix)
 - `work/walkthrough.py` — 18/18 end-to-end viewer and API checks, zero console errors; found and fixed the 100vh clipping that hid the agents panel with replay open
 - `uv run fleetforge bench` — 7,782 ticks/s (no recording); 2,742 ticks/s recording

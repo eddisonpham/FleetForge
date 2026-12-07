@@ -4,21 +4,8 @@ import { getTheme } from "../src/scene/palette";
 import { DEMOS } from "../src/ui/showcase";
 
 describe("example runs", () => {
-  it("builds every run from a different plant configuration", () => {
-    const signatures = DEMOS.map((demo) => {
-      const theme = getTheme(demo.theme);
-      return [
-        theme.environment,
-        theme.beltStyle,
-        theme.stationStyle,
-        theme.shelfStyle,
-        theme.floor,
-        theme.rotation,
-        theme.agentStyle,
-        theme.clawStyle,
-      ].join("|");
-    });
-    expect(new Set(signatures).size).toBe(DEMOS.length);
+  it("runs every example on a different simulated plant", () => {
+    expect(new Set(DEMOS.map((demo) => demo.layout)).size).toBe(DEMOS.length);
   });
 
   it("varies conveyor, orientation and vehicle style across runs", () => {
@@ -26,5 +13,6 @@ describe("example runs", () => {
     expect(new Set(themes.map((theme) => theme.beltStyle)).size).toBeGreaterThanOrEqual(3);
     expect(new Set(themes.map((theme) => theme.rotation)).size).toBeGreaterThanOrEqual(3);
     expect(new Set(themes.map((theme) => theme.agentStyle)).size).toBe(3);
+    expect(new Set(DEMOS.map((demo) => demo.theme)).size).toBe(6);
   });
 });

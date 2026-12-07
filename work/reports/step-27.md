@@ -1,0 +1,6 @@
+STEP 27: Nine example systems and placed objects: PASS
+Delivered:   Three new example systems (serpentine with four AMRs, long dock with a double turn, tight switchback with two AMRs), nine runs in total, one plant each. Floors now carry physical objects — pallets, bins, charging posts and safety barriers — in the examples and as four new builder tools; AMRs route around every prop.
+Evidence:    `uv run pytest` 284 passed in 46.74s, 14 goldens unchanged (new tests: prop serialization, prop kinds and overlaps, nine distinct plants); `work/examples_check.py` 66/66 with zero console errors (nine named plants, 2-4 AMRs, two turning lines, placed objects present, 9 distinct floors); `work/builder_check.py` 23/23 with 20 tools; `work/walkthrough.py` 18/18; `work/check_envs.py` nine distinct canvases; `npx tsc --noEmit`, `npx vitest run` 22 passed, `ruff`, `ruff format --check` and `mypy` clean.
+Decisions:   D-026 placed objects are physical blocked layout entities (pallet, bin, charger, barrier); D-027 three new plant systems and nine example runs.
+Risks/debt: Two conveyor lines remain the structural cap (D-025); B-005 covers a higher line count. Props do not move or change state; they are static routes and scenery, not animated equipment. Themes are reused across nine runs (six exist).
+Next:        B-005: three or more independent conveyor lines.

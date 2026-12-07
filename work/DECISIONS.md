@@ -226,3 +226,21 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 - Reason: Every belt in the frame must be one the simulator moves boxes along.
 - Impact: `scenario/layouts.py` still allows one or two belts; docs/04 limits unchanged; B-005 tracks the redesign.
 - Reversible: yes
+
+### D-026: Placed objects are physical layout entities
+- Step: 27
+- Context: The owner asked for more entities in the environment. The layout already had shelf banks and obstacles, but no small objects, and the builder offered no way to place any.
+- Decision: A layout carries `props`, a list of `(kind, cell)` pairs with four kinds: `pallet`, `bin`, `charger`, `barrier`. Every prop cell is blocked exactly like an obstacle, so AMRs route around it and starts cannot sit on it; props are validated (known kind, in grid, no overlap), serialized in the layout document, painted by the builder, rendered in the scene, and included in the registered layout id. Unknown kinds are rejected.
+- Alternatives considered: decorative props excluded from `blocked()` (rejected: objects robots drive through look broken); a fifth state field for object counts (rejected: props do not change over time, so they belong to the static layout, not the state schema).
+- Reason: More entities are visible, physical and replayable without a state-schema change and without touching the goldens (the default layout has no props).
+- Impact: `scenario/layouts.py`, `scenario/plants.py`, `frontend/src/ui/builder.ts`, `frontend/src/scene/renderer.ts`, `frontend/src/model/types.ts`, `frontend/tests/builder.test.ts`, `tests/unit/test_plants.py`, `docs/09`.
+- Reversible: yes
+
+### D-027: Nine example runs, one plant system each
+- Step: 27
+- Context: Six example runs covered the disruption tiers but not enough systems; the owner asked for more example run systems.
+- Decision: Add `plant_serpentine` (four AMRs, S-shaped line), `plant_dock` (long inbound run, double turn) and `plant_switchback` (two tight turns, two AMRs), and three runs using them (`night-crew` on a demand surge, `dock-rush` on a sensor dropout, `corner-jam` on a conveyor fault). Every run still has exactly one plant, and the nine plant ids are distinct. Themes are reused because there are six themes and nine runs; the plant, not the theme, is what makes a run different.
+- Alternatives considered: extending the theme palette to nine (rejected: cosmetic, no new system); leaving six runs (rejected by the request).
+- Reason: More systems without a second world model.
+- Impact: `scenario/plants.py`, `frontend/src/ui/showcase.ts`, showcase/theme tests, both browser e2e tests, `work/examples_check.py`.
+- Reversible: yes

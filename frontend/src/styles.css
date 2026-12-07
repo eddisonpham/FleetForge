@@ -1569,6 +1569,24 @@ summary:focus-visible {
   --tone: #c98d7e;
   background: #c98d7e;
 }
+.tone-pallet {
+  --tone: #b08a5e;
+  background: #b08a5e;
+}
+.tone-bin {
+  --tone: #5f8f9e;
+  background: #5f8f9e;
+  color: #eef7fa;
+}
+.tone-charger {
+  --tone: #4f8f74;
+  background: #4f8f74;
+}
+.tone-barrier {
+  --tone: #b8483c;
+  background: #b8483c;
+  color: #fdf3f1;
+}
 .amr {
   --tone: #2f9e8f;
   background: #2f9e8f;

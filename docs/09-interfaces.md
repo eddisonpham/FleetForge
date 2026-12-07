@@ -145,7 +145,7 @@ FastAPI application served by uvicorn on 127.0.0.1 by default. JSON everywhere. 
 | --- | --- |
 | GET /api/scenarios | Presets: name, tier, description, hash |
 | GET /api/scenarios/{name} | The resolved scenario as JSON, plus the static layout (grid size, cell types, special cells, obstacles) and the constants the viewer needs |
-| POST /api/sessions | Body: scenario, overrides, controllers per agent (any registry id or `human`), observation level, seeds, `backend` (default `auto`), `human_wait` (default true). Returns session_id, the hello payload, and the first frame |
+| POST /api/sessions | Body: scenario, overrides, controllers per agent (any registry id or `human`), observation level, seeds, `backend` (default `auto`), `human_wait` (default true), and optional `layout`: a built-in plant id or a layout document. Documents carry grid, cells (including shelf and obstacles), 2..4 `amr_starts`, belt paths (1..2 lines), and `props` (pallet, bin, charger or barrier cells). Returns session_id, the hello payload, and the first frame |
 | GET /api/sessions/{id} | Status: tick, running, speed, human-controlled agents |
 | DELETE /api/sessions/{id} | Close |
 | POST /api/sessions/{id}/save | Write the episode now (valid at any tick; truncates the record at that tick). Returns episode_id |
