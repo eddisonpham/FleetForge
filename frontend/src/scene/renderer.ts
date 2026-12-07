@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 import { boxesFromState, deliveredStack } from "../model/layout";
 import { decodeState } from "../model/state";
@@ -11,6 +12,7 @@ const DELIVERED_SLOTS = 12;
 
 const STUD_GEO = new THREE.CylinderGeometry(0.1, 0.1, 0.08, 10);
 const WHEEL_GEO = new THREE.CylinderGeometry(0.12, 0.12, 0.1, 12);
+const BOX_GEO = new RoundedBoxGeometry(BOX_SIZE, BOX_SIZE, BOX_SIZE, 2, 0.04);
 
 function material(color: number, options: THREE.MeshLambertMaterialParameters = {}) {
   return new THREE.MeshLambertMaterial({ color, ...options });
@@ -22,6 +24,20 @@ function block(
   position: [number, number, number],
 ): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material(color));
+  mesh.position.set(...position);
+  return mesh;
+}
+
+function rounded(
+  size: [number, number, number],
+  color: number,
+  position: [number, number, number],
+  radius = 0.05,
+): THREE.Mesh {
+  const mesh = new THREE.Mesh(
+    new RoundedBoxGeometry(size[0], size[1], size[2], 2, Math.min(radius, size[0] / 3)),
+    material(color),
+  );
   mesh.position.set(...position);
   return mesh;
 }
@@ -191,80 +207,8 @@ export class FactoryScene {
     const cells = this.layout.cells;
     const theme = this.theme;
 
-    const addBelt = (x: number, y: number, store: THREE.MeshLambertMaterial[]) => {
-      const [wx, wz] = this.cell(x, y);
-      const surface = material(theme.belt);
-      store.push(surface);
-
-      if (theme.beltStyle === "roller") {
-        const bed = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.12, 0.9), surface);
-        bed.position.set(wx, 0.12, wz);
-        this.staticGroup.add(bed);
-        for (const dz of [-0.46, 0.46]) {
-          this.staticGroup.add(block([0.98, 0.2, 0.1], theme.rail, [wx, 0.1, wz + dz]));
-        }
-        for (let offset = -0.34; offset <= 0.35; offset += 0.17) {
-          const roller = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.075, 0.075, 0.84, 10),
-            material(0xb7bdc2),
-          );
-          roller.rotation.z = Math.PI / 2;
-          roller.position.set(wx, 0.21, wz + offset);
-          this.staticGroup.add(roller);
-        }
-        for (const dx of [-0.4, 0.4]) {
-          for (const dz of [-0.34, 0.34]) {
-            this.staticGroup.add(block([0.06, 0.16, 0.06], theme.rail, [wx + dx, 0.02, wz + dz]));
-          }
-        }
-        return;
-      }
-
-      if (theme.beltStyle === "trough") {
-        const bed = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.14, 0.9), surface);
-        bed.position.set(wx, 0.09, wz);
-        this.staticGroup.add(bed);
-        for (const dz of [-0.46, 0.46]) {
-          this.staticGroup.add(block([0.96, 0.26, 0.08], theme.rail, [wx, 0.14, wz + dz]));
-        }
-        for (const dx of [-0.28, 0.28]) {
-          const cleat = new THREE.Mesh(
-            new THREE.BoxGeometry(0.1, 0.06, 0.62),
-            material(theme.beltInlay),
-          );
-          cleat.position.set(wx + dx, 0.17, wz);
-          this.staticGroup.add(cleat);
-        }
-        return;
-      }
-
-      if (theme.beltStyle === "panel") {
-        const panel = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.18, 0.98), surface);
-        panel.position.set(wx, 0.09, wz);
-        this.staticGroup.add(panel);
-        for (const dz of [-0.24, 0.24]) {
-          this.staticGroup.add(block([0.86, 0.05, 0.08], theme.beltInlay, [wx, 0.2, wz + dz]));
-        }
-        for (const dz of [-0.46, 0.46]) {
-          this.staticGroup.add(block([0.98, 0.06, 0.1], theme.rail, [wx, 0.19, wz + dz]));
-        }
-        return;
-      }
-
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.2, 0.94), surface);
-      slab.position.set(wx, 0.1, wz);
-      this.staticGroup.add(slab);
-      const inlay = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.05, 0.2), material(theme.beltInlay));
-      inlay.position.set(wx, 0.21, wz);
-      this.staticGroup.add(inlay);
-      for (const dz of [-0.42, 0.42]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, 0.1), material(theme.rail));
-        rail.position.set(wx, 0.16, wz + dz);
-        this.staticGroup.add(rail);
-      }
-    };
-    for (const [x, y] of cells.belt_a) addBelt(x, y, this.beltAMaterials);
-    for (const [x, y] of cells.belt_b) addBelt(x, y, this.beltBMaterials);
+    this.buildBeltRun(cells.belt_a, this.beltAMaterials);
+    this.buildBeltRun(cells.belt_b, this.beltBMaterials);
 
     const pad = (
       x: number,
@@ -309,13 +253,125 @@ export class FactoryScene {
       this.staticGroup.add(stud(wx, 0.68, wz, theme.rim));
     }
 
-    const shelfWall = (x: number, y: number, size: [number, number, number]) => {
-      const [wx, wz] = this.cell(x, y);
-      this.staticGroup.add(block(size, theme.shelf, [wx, 0.86, wz]));
-      this.staticGroup.add(block([size[0] + 0.06, 0.1, size[2] + 0.06], theme.rim, [wx, 1.44, wz]));
-    };
-    shelfWall(cells.shelf[0][0], cells.shelf[0][1], [0.14, 1.24, 5.3]);
-    shelfWall(cells.shelf[cells.shelf.length - 1][0] + 1, cells.shelf[0][1], [0.14, 1.24, 5.3]);
+    const shelfRows = cells.shelf.map(([, y]) => y);
+    const shelfCols = cells.shelf.map(([x]) => x);
+    const rackDepth = Math.max(...shelfRows) - Math.min(...shelfRows) + 1;
+    const rackZ = (Math.min(...shelfRows) + Math.max(...shelfRows)) / 2 + this.offsetZ;
+    const rackXs = [
+      this.cell(Math.min(...shelfCols) - 1, 0)[0],
+      this.cell(Math.max(...shelfCols) + 1, 0)[0],
+    ];
+    for (const wx of rackXs) {
+      for (const dz of [-rackDepth / 2 + 0.2, rackDepth / 2 - 0.2]) {
+        for (const dx of [-0.26, 0.26]) {
+          this.staticGroup.add(block([0.07, 1.9, 0.07], PALETTE.steel, [wx + dx, 0.95, rackZ + dz]));
+        }
+      }
+      for (const level of [0.62, 1.12, 1.62]) {
+        const deck = new THREE.Mesh(
+          new RoundedBoxGeometry(0.58, 0.06, rackDepth - 0.3, 2, 0.02),
+          material(theme.shelf),
+        );
+        deck.position.set(wx, level, rackZ);
+        this.staticGroup.add(deck);
+      }
+      this.staticGroup.add(block([0.66, 0.07, rackDepth - 0.2], PALETTE.steel, [wx, 1.93, rackZ]));
+    }
+  }
+
+  /** One continuous conveyor run instead of a chain of separate blocks. */
+  private buildBeltRun(cells: [number, number][], store: THREE.MeshLambertMaterial[]): void {
+    if (cells.length === 0) return;
+    const theme = this.theme;
+    const row = cells[0][1];
+    const x0 = Math.min(...cells.map(([x]) => x));
+    const x1 = Math.max(...cells.map(([x]) => x));
+    const [wx0, wz] = this.cell(x0, row);
+    const [wx1] = this.cell(x1, row);
+    const cx = (wx0 + wx1) / 2;
+    const length = wx1 - wx0 + 0.96;
+    const surface = material(theme.belt);
+    store.push(surface);
+    const steel = material(0x9aa0a6);
+    const foot = material(0x7d8288);
+
+    const roller = theme.beltStyle === "roller";
+    const bed = new THREE.Mesh(
+      new RoundedBoxGeometry(length, roller ? 0.1 : 0.18, 0.92, 2, 0.03),
+      surface,
+    );
+    bed.position.set(cx, roller ? 0.07 : 0.11, wz);
+    this.staticGroup.add(bed);
+
+    for (const dz of [-0.5, 0.5]) {
+      const side = new THREE.Mesh(new RoundedBoxGeometry(length, 0.17, 0.09, 2, 0.025), steel);
+      side.position.set(cx, 0.19, wz + dz);
+      this.staticGroup.add(side);
+    }
+
+    for (const dx of [-length / 2, length / 2]) {
+      const cap = new THREE.Mesh(new RoundedBoxGeometry(0.09, 0.34, 0.98, 2, 0.025), material(0x8d9399));
+      cap.position.set(cx + dx, 0.19, wz);
+      this.staticGroup.add(cap);
+    }
+
+    for (let x = wx0 + 0.5; x <= wx1 - 0.4; x += 2.1) {
+      for (const dz of [-0.34, 0.34]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.2, 8), foot);
+        leg.position.set(x, 0.0, wz + dz);
+        this.staticGroup.add(leg);
+        const shoe = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.04, 12), foot);
+        shoe.position.set(x, -0.09, wz + dz);
+        this.staticGroup.add(shoe);
+      }
+    }
+
+    if (theme.beltStyle === "roller") {
+      for (let x = wx0 + 0.35; x <= wx1 - 0.2; x += 0.3) {
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 14), steel);
+        drum.rotation.z = Math.PI / 2;
+        drum.position.set(x, 0.18, wz);
+        this.staticGroup.add(drum);
+      }
+      return;
+    }
+
+    if (theme.beltStyle === "trough") {
+      for (const dz of [-0.33, 0.33]) {
+        const wall = new THREE.Mesh(new RoundedBoxGeometry(length, 0.26, 0.1, 2, 0.03), material(theme.rail));
+        wall.position.set(cx, 0.24, wz + dz);
+        this.staticGroup.add(wall);
+      }
+      for (let x = wx0 + 0.6; x <= wx1 - 0.4; x += 1.1) {
+        const cleat = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.05, 0.5, 2, 0.02), material(theme.beltInlay));
+        cleat.position.set(x, 0.215, wz);
+        this.staticGroup.add(cleat);
+      }
+      return;
+    }
+
+    if (theme.beltStyle === "panel") {
+      for (const dz of [-0.38, 0.38]) {
+        const stripe = new THREE.Mesh(new RoundedBoxGeometry(length - 0.3, 0.05, 0.06, 2, 0.02), material(theme.beltInlay));
+        stripe.position.set(cx, 0.212, wz + dz);
+        this.staticGroup.add(stripe);
+      }
+      for (let x = wx0 + 0.8; x <= wx1 - 0.4; x += 1.6) {
+        const cleat = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.04, 0.82, 2, 0.02), material(theme.rail));
+        cleat.position.set(x, 0.212, wz);
+        this.staticGroup.add(cleat);
+      }
+      return;
+    }
+
+    const lane = new THREE.Mesh(new RoundedBoxGeometry(length - 0.2, 0.04, 0.26, 2, 0.02), material(theme.beltInlay));
+    lane.position.set(cx, 0.205, wz);
+    this.staticGroup.add(lane);
+    for (let x = wx0 + 0.55; x <= wx1 - 0.4; x += 0.95) {
+      const cleat = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.035, 0.72, 2, 0.015), material(theme.beltInlay));
+      cleat.position.set(x, 0.21, wz);
+      this.staticGroup.add(cleat);
+    }
   }
 
   private buildStationArchitecture(cells: Layout["cells"]): void {
@@ -424,8 +480,9 @@ export class FactoryScene {
   }
 
   private buildProps(): void {
-    const sx = this.layout.grid.width / 2 + 0.82;
-    const sz = this.layout.grid.height / 2 + 0.82;
+    const [plateW, plateH] = this.theme.plate;
+    const sx = plateW / 2 + 2.4;
+    const sz = plateH / 2 + 2.4;
     const spots: [number, number][] = [
       [-sx, -sz],
       [sx, -sz],
@@ -450,7 +507,7 @@ export class FactoryScene {
 
     if (kind === "crates") {
       const size = 0.46;
-      group.add(block([size, size, size], color, [0, size / 2, 0]));
+      group.add(rounded([size, size, size], color, [0, size / 2, 0], 0.06));
       group.add(stud(0, size + 0.01, 0, PALETTE.claw));
       if (tall) {
         group.add(block([0.34, 0.34, 0.34], 0xfff7e6, [0.02, size + 0.18, 0.02]));
@@ -627,7 +684,7 @@ export class FactoryScene {
     for (let index = 0; index < DELIVERED_SLOTS; index += 1) {
       const pose = anchor[index] ?? { x: cells.shelf[0][0], y: cells.shelf[0][1], z: 0.6 };
       const [wx, wz] = this.cell(pose.x, pose.y);
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), material(PALETTE.boxDelivered));
+      const mesh = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.3, 0.3, 2, 0.035), material(PALETTE.boxDelivered));
       mesh.position.set(wx, 0.62, wz);
       mesh.visible = false;
       this.dynamicGroup.add(mesh);
@@ -828,7 +885,7 @@ export class FactoryScene {
         mesh = this.boxMeshes.get(first)!;
         this.boxMeshes.delete(first);
       } else {
-        mesh = new THREE.Mesh(new THREE.BoxGeometry(BOX_SIZE, BOX_SIZE, BOX_SIZE), material(0xffffff));
+        mesh = new THREE.Mesh(BOX_GEO, material(0xffffff));
         this.dynamicGroup.add(mesh);
       }
     }

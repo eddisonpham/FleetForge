@@ -43,7 +43,18 @@ conveyor platform was identical in every run and the agents never changed.
   belt, pallets, track, wagons, silos), depot (tiled sand floor, roller belt, cart infeed, tanks,
   office, van).
 
+## 3D polish (same pass)
+
+- Conveyors are built as one continuous run per belt line instead of a chain of separate cell
+  blocks: single rounded bed, continuous side rails, end caps, cylindrical legs with feet, and
+  style detail (cleat lane, exposed roller drums, trough walls, panel stripes).
+- Cargo boxes and delivered boxes use rounded geometry, so they no longer read as raw cubes.
+- Site props moved from the working grid edge onto the apron ring, so they stop cluttering the
+  floor and overlapping machinery.
+- Staging walls became proper three-level racks with steel uprights and rounded decks.
+
 ## Limits
 
+- `uv run pytest` after the polish: 265 passed in 42.14s (adds the idle-session prune test).
 - All variation is presentation only. The simulated cells, dynamics, masks, observations and
   state hashes are unchanged, per D-016 and D-017; layouts remain fixed by docs/04.

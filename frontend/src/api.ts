@@ -67,6 +67,12 @@ export function closeSession(sessionId: string): Promise<{ closed: boolean }> {
   return request(`/api/sessions/${sessionId}`, { method: "DELETE" });
 }
 
+export function closeSessionOnUnload(sessionId: string): void {
+  void fetch(`/api/sessions/${sessionId}`, { method: "DELETE", keepalive: true }).catch(
+    () => undefined,
+  );
+}
+
 export function saveSession(sessionId: string): Promise<{ episode_id: string }> {
   return request(`/api/sessions/${sessionId}/save`, { method: "POST" });
 }

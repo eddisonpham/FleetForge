@@ -1,5 +1,6 @@
 import {
   closeSession,
+  closeSessionOnUnload,
   createSession,
   fetchEpisode,
   fetchEpisodes,
@@ -161,6 +162,9 @@ async function boot(): Promise<void> {
   setupDemoDrawer();
 
   window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("pagehide", () => {
+    if (app.sessionId) closeSessionOnUnload(app.sessionId);
+  });
   window.setInterval(() => {
     if (app.mode === "live" && app.hello) updateTickReadout();
   }, 120);

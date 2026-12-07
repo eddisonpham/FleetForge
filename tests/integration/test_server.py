@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from fleetforge.recording import read_episode
 from fleetforge.server.app import create_app
+from fleetforge.server.protocol import SessionRequest
 from fleetforge.server.sessions import SessionManager
 
 
@@ -192,3 +193,18 @@ def test_session_manager_limits(tmp_path: Path) -> None:
     manager = SessionManager(tmp_path)
     assert manager.runs_dir == tmp_path
     assert json.dumps({"ok": True})
+
+
+def test_idle_sessions_are_pruned_before_the_cap(tmp_path: Path) -> None:
+    """T-SRV-7: the 30-minute idle rule frees slots instead of wedging at 8."""
+    manager = SessionManager(tmp_path)
+    for _ in range(8):
+        manager.create(SessionRequest(scenario="nominal"))
+    assert len(manager.sessions) == 8
+    for session in manager.sessions.values():
+        session.last_active -= 2 * 30 * 60
+    fresh = manager.create(SessionRequest(scenario="nominal"))
+    assert fresh.session_id in manager.sessions
+    assert len(manager.sessions) == 1
+    for session in list(manager.sessions.values()):
+        session.close()
