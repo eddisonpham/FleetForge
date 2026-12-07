@@ -8,8 +8,9 @@ import numpy as np
 from gymnasium import spaces
 from pettingzoo import ParallelEnv
 
-from fleetforge.catalogue.entities import AGENTS
+from fleetforge.catalogue.entities import agent_names
 from fleetforge.observation.layout import observation_length
+from fleetforge.scenario.layouts import layout_for
 from fleetforge.scenario.models import Scenario, Seeds
 from fleetforge.scenario.presets import load_scenario
 from fleetforge.sim.simulator import Simulator
@@ -43,7 +44,9 @@ class FleetForgeParallelEnv(ParallelEnv):  # type: ignore[misc]
         self._base = base
         self._backend = backend
         self.render_mode = render_mode
-        self.possible_agents = list(AGENTS)
+        layout = layout_for(base.layout)
+        self.possible_agents = list(agent_names(len(layout.amr_starts)))
+        state_length = STATE_LENGTH + 4 * (len(layout.amr_starts) - 2)
         self.agents: list[str] = []
         self._sim = Simulator(base, backend)
         self.observation_spaces = {
@@ -59,7 +62,7 @@ class FleetForgeParallelEnv(ParallelEnv):  # type: ignore[misc]
             agent: spaces.Discrete(3 if agent == "claw_0" else 7) for agent in self.possible_agents
         }
         self.state_space = spaces.Box(
-            low=-1_000_000, high=1_000_000, shape=(STATE_LENGTH,), dtype=np.int32
+            low=-1_000_000, high=1_000_000, shape=(state_length,), dtype=np.int32
         )
         self.reset()
 

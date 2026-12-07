@@ -17,7 +17,7 @@ class FixedRoles(Controller):
             return self._claw_action(mask)
         position = (obs[1], obs[2])
         carrying = obs[3] != 0
-        if self.agent_id == "amr_0":
+        if self.agent_id == "amr_0":  # the lead AMR supplies the belt
             pickup_goal, drop_goal = "infeed_pick", "belt_load"
         else:
             pickup_goal, drop_goal = "staging_pick", "shelf_drop"

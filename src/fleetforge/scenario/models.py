@@ -126,11 +126,13 @@ class Scenario(StrictModel):
         )
         return hashlib.sha256(payload.encode("ascii")).hexdigest()
 
-    def controllers_for_agents(self) -> dict[str, str]:
-        """Controller id per agent, defaulting to ``fixed_roles``."""
-        base = {"amr_0": "fixed_roles", "amr_1": "fixed_roles", "claw_0": "fixed_roles"}
-        if self.controllers:
-            base.update(self.controllers)
+    def controllers_for_agents(self, amr_count: int = 2) -> dict[str, str]:
+        """Controller id for every agent of a fleet, defaulting to ``fixed_roles``."""
+        names = tuple(f"amr_{index}" for index in range(amr_count)) + ("claw_0",)
+        base = dict.fromkeys(names, "fixed_roles")
+        for name, value in (self.controllers or {}).items():
+            if name in base:
+                base[name] = value
         return base
 
 

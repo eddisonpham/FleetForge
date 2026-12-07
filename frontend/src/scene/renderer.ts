@@ -566,10 +566,11 @@ export class FactoryScene {
 
   private buildAmrs(): void {
     const style = this.theme.agentStyle;
-    for (let index = 0; index < 2; index += 1) {
+    const count = this.layout.amr_starts?.length ?? 2;
+    for (let index = 0; index < count; index += 1) {
       const group = new THREE.Group();
       const bodyMat = material(0xf6f4ec);
-      const stripeMat = material(this.theme.amr[index]);
+      const stripeMat = material(this.theme.amr[index % this.theme.amr.length]);
       this.amrBodies.push(bodyMat);
       this.amrStripes.push(stripeMat);
 

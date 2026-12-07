@@ -6,10 +6,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from fleetforge.catalogue.entities import AGENTS
+from fleetforge.catalogue.entities import agent_names
 from fleetforge.recording.reader import read_episode
 from fleetforge.recording.reconstruct import events_from_rows
-from fleetforge.scenario.layouts import register_episode_layout
+from fleetforge.scenario.layouts import layout_for, register_episode_layout
 from fleetforge.scenario.presets import load_scenario
 from fleetforge.sim.simulator import Simulator
 
@@ -51,6 +51,7 @@ def replay_exact(path: Path | str) -> ReplayResult:
     steps: dict[int, dict[str, dict[str, Any]]] = {}
     for row in episode.agent_steps:
         steps.setdefault(int(row["tick"]), {})[str(row["agent"])] = row
+    names = agent_names(len(layout_for(scenario.layout).amr_starts))
     ticks = int(episode.manifest["ticks"])
     for tick in range(ticks + 1):
         expected = trajectory.get(tick)
@@ -61,11 +62,11 @@ def replay_exact(path: Path | str) -> ReplayResult:
         if tick == ticks:
             break
         current = sim.observations()
-        for agent in AGENTS:
+        for agent in names:
             recorded = steps[tick][agent]["obs"]
             if list(current[agent]) != list(recorded):
                 return ReplayResult(False, episode_id, tick, tick, f"obs[{agent}]")
-        actions = {agent: int(steps[tick][agent]["action"]) for agent in AGENTS}
+        actions = {agent: int(steps[tick][agent]["action"]) for agent in names}
         sim.step(actions)
     return ReplayResult(True, episode_id, ticks)
 

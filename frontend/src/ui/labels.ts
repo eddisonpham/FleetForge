@@ -89,8 +89,7 @@ export function maskGlyphs(agent: string): string[] {
 }
 
 export function agentLabel(agent: string): string {
-  if (agent === "amr_0") return "AMR 1";
-  if (agent === "amr_1") return "AMR 2";
+  if (agent.startsWith("amr_")) return `AMR ${Number(agent.split("_")[1]) + 1}`;
   if (agent === "claw_0") return "Claw";
   return agent;
 }

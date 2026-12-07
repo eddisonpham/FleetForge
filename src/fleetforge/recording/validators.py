@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 
 from fleetforge.catalogue.entities import (
-    AGENTS,
     EVENT_ELIGIBLE_TARGETS,
     EVENT_TYPE_NAMES,
     TARGET_NAMES,
@@ -129,6 +128,11 @@ def _v2(episode: Any) -> list[tuple[str, str, int, str]]:
     return problems
 
 
+def _per_tick(episode: Any) -> int:
+    """Agent rows recorded per tick: one per AMR plus the claw (D-022)."""
+    return len(episode.layout.amr_starts) + 1
+
+
 def _v3(episode: Any) -> list[tuple[str, str, int, str]]:
     problems = []
     rows = episode.trajectory
@@ -136,21 +140,26 @@ def _v3(episode: Any) -> list[tuple[str, str, int, str]]:
     if ticks != list(range(len(ticks))):
         problems.append(("V3", "trajectory.parquet", -1, "ticks are not contiguous from 0"))
     agents = episode.agent_steps
-    if len(agents) != 3 * max(len(ticks) - 1, 0):
-        problems.append(("V3", "agent_steps.parquet", -1, "expected three rows per tick"))
+    names = tuple(f"amr_{index}" for index in range(len(episode.layout.amr_starts))) + ("claw_0",)
+    per_tick = len(names)
+    if len(agents) != per_tick * max(len(ticks) - 1, 0):
+        problems.append(("V3", "agent_steps.parquet", -1, f"expected {per_tick} rows per tick"))
     for index, row in enumerate(agents):
-        if row["agent"] not in AGENTS:
+        if row["agent"] not in names:
             problems.append(("V3", "agent_steps.parquet", index, f"bad agent {row['agent']}"))
-        if int(row["tick"]) != index // 3:
+        if int(row["tick"]) != index // per_tick:
             problems.append(("V3", "agent_steps.parquet", index, "ticks out of order"))
     return problems
 
 
 def _v4(episode: Any) -> list[tuple[str, str, int, str]]:
     problems = []
+    expected_state = 53 + 4 * (len(episode.layout.amr_starts) - 2)
     for index, row in enumerate(episode.trajectory):
-        if len(row["state"]) != 53:
-            problems.append(("V4", "trajectory.parquet", index, "state length is not 53"))
+        if len(row["state"]) != expected_state:
+            problems.append(
+                ("V4", "trajectory.parquet", index, f"state length is not {expected_state}")
+            )
     for index, row in enumerate(episode.agent_steps):
         length = 28 if row["agent"] == "claw_0" else 34
         if len(row["obs"]) != length or len(row["next_obs"]) != length:
@@ -204,7 +213,7 @@ def _v6(episode: Any) -> list[tuple[str, str, int, str]]:
 def _v7(episode: Any) -> list[tuple[str, str, int, str]]:
     problems = []
     rows = episode.agent_steps
-    last = len(rows) - 3
+    last = len(rows) - _per_tick(episode)
     full = bool(episode.manifest.get("truncated", False))
     for index, row in enumerate(rows):
         if row["terminated"]:
@@ -221,10 +230,11 @@ def _v7(episode: Any) -> list[tuple[str, str, int, str]]:
 def _v8(episode: Any) -> list[tuple[str, str, int, str]]:
     problems = []
     rows = episode.agent_steps
-    for index in range(0, max(len(rows) - 3, 0), 3):
-        for offset in range(3):
+    per_tick = _per_tick(episode)
+    for index in range(0, max(len(rows) - per_tick, 0), per_tick):
+        for offset in range(per_tick):
             current = rows[index + offset]
-            following = rows[index + 3 + offset]
+            following = rows[index + per_tick + offset]
             if current["next_obs"] != following["obs"]:
                 problems.append(
                     ("V8", "agent_steps.parquet", index + offset, "next_obs != next obs")

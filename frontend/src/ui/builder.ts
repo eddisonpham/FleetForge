@@ -17,6 +17,8 @@ type Tool =
   | "obstacle"
   | "amr_0"
   | "amr_1"
+  | "amr_2"
+  | "amr_3"
   | "erase";
 
 export interface Draft {
@@ -24,7 +26,7 @@ export interface Draft {
   singles: Record<SingleKey, Cell | null>;
   shelf: Cell[];
   obstacles: Cell[];
-  starts: [Cell | null, Cell | null];
+  starts: [Cell | null, Cell | null, Cell | null, Cell | null];
 }
 
 const WIDTH = 20;
@@ -54,6 +56,8 @@ const TOOLS: { id: Tool; label: string; tone: string }[] = [
   { id: "obstacle", label: "Obstacle", tone: "obstacle" },
   { id: "amr_0", label: "AMR 1 start", tone: "amr" },
   { id: "amr_1", label: "AMR 2 start", tone: "amr" },
+  { id: "amr_2", label: "AMR 3 start", tone: "amr" },
+  { id: "amr_3", label: "AMR 4 start", tone: "amr" },
   { id: "erase", label: "Erase", tone: "erase" },
 ];
 
@@ -71,7 +75,7 @@ export function blankDraft(): Draft {
     },
     shelf: [],
     obstacles: [],
-    starts: [null, null],
+    starts: [null, null, null, null],
   };
 }
 
@@ -96,6 +100,8 @@ export function defaultDraft(): Draft {
   draft.starts = [
     [2, 7],
     [16, 7],
+    null,
+    null,
   ];
   return draft;
 }
@@ -143,6 +149,8 @@ function removeAt(draft: Draft, cell: Cell): void {
   draft.starts = draft.starts.map((item) => (item && same(item, cell) ? null : item)) as [
     Cell | null,
     Cell | null,
+    Cell | null,
+    Cell | null,
   ];
 }
 
@@ -166,8 +174,8 @@ function apply(draft: Draft, tool: Tool, cell: Cell): void {
   if (!movable) return;
   if (owner !== undefined) removeAt(draft, cell);
 
-  if (tool === "amr_0" || tool === "amr_1") {
-    const index = tool === "amr_0" ? 0 : 1;
+  if (tool === "amr_0" || tool === "amr_1" || tool === "amr_2" || tool === "amr_3") {
+    const index = Number(tool.split("_")[1]);
     draft.starts[index] = cell;
     return;
   }
@@ -212,7 +220,7 @@ export function draftToLayout(draft: Draft): Layout {
       { id: "belt_a", path: beltA, receives_from: null },
       { id: "belt_b", path: beltB, receives_from: "belt_a" },
     ],
-    amr_starts: draft.starts as Cell[],
+    amr_starts: draft.starts.filter((cell): cell is Cell => cell !== null),
   };
 }
 
@@ -225,7 +233,7 @@ export function validateDraft(draft: Draft): string[] {
   for (const name of SINGLES) {
     if (!draft.singles[name]) problems.push(`Place ${name.replaceAll("_", " ")}.`);
   }
-  if (!draft.starts[0] || !draft.starts[1]) problems.push("Place both AMR starts.");
+  if (!draft.starts[0] || !draft.starts[1]) problems.push("Place the first two AMR starts.");
   if (beltA.length > 5 || beltB.length > 5) problems.push("A belt line holds at most 5 cells.");
   if (beltA.length > 0 && beltB.length > 0 && !adjacent(beltA[beltA.length - 1], beltB[0])) {
     problems.push("Belt B must start on a cell next to the last Belt A cell.");
@@ -234,6 +242,18 @@ export function validateDraft(draft: Draft): string[] {
     if (!adjacent(draft.singles.belt_load, beltA[0])) {
       problems.push("Belt load must sit next to the first Belt A cell.");
     }
+  }
+  const blocked = occupied(draft);
+  draft.starts.forEach((cell, index) => {
+    if (!cell) return;
+    const owner = blocked.get(key(cell));
+    if (owner !== undefined && owner !== `amr_${index}`) {
+      problems.push(`AMR ${index + 1} start sits on ${owner.replaceAll("_", " ")}.`);
+    }
+  });
+  if (new Set(draft.starts.filter(Boolean).map((cell) => key(cell as Cell))).size !==
+      draft.starts.filter(Boolean).length) {
+    problems.push("AMR starts must be on distinct cells.");
   }
   const seen = new Set<string>();
   for (const [cell, owner] of occupied(draft)) {

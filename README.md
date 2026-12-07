@@ -84,7 +84,7 @@ depot), and the AMR and claw design. All of it is visual: the simulated cells ar
 every run. A seven-page quick-start guide opens on first visit and any time from **Guide**.
 
 **Floor builder** opens a 20x12 grid where you paint both conveyor paths (straight or turning), the
-seven station cells, shelf cells, obstacles and both AMR starts. The floor is validated as you
+seven station cells, shelf cells, obstacles and two to four AMR starts. The floor is validated as you
 paint, and **Start session on this floor** runs it like any other session: the episode records the
 layout document, so it replays and verifies bit-exactly later.
 
@@ -113,7 +113,7 @@ recording and **2,742 ticks/s** with Parquet recording for a 600-tick nominal ep
 
 ## Limitations
 
-- Release 0.1 is single-topology: two AMRs, one claw, two belt lines of at most five cells each. A custom floor can be painted in the viewer, but the working topology is fixed.
+- Release 0.1 runs 2 to 4 AMRs and one claw. A second claw would need a second conveyor hand-off (backlog B-004); belt lines are capped at two, at most five cells each, and AMRs above the first two share the takeaway role under fixed roles.
 - The native C++20 core is not built. The backend is `py`; `--backend native` reports that the
   module is unavailable instead of pretending. See `work/DECISIONS.md` (D-011).
 - Linux is the supported deployment target in the specifications; this build was developed and

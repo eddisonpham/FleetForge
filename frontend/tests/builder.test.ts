@@ -12,6 +12,11 @@ describe("floor builder draft", () => {
     expect(layout.belts?.[1].receives_from).toBe("belt_a");
     expect(layout.cells.shelf.length).toBeGreaterThan(0);
     expect(layout.amr_starts).toHaveLength(2);
+
+    draft.starts[2] = [2, 9];
+    draft.starts[3] = [16, 9];
+    expect(validateDraft(draft)).toEqual([]);
+    expect(draftToLayout(draft).amr_starts).toHaveLength(4);
   });
 
   it("reports every missing element on an empty floor", () => {

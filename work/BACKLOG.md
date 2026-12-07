@@ -19,3 +19,9 @@ Out-of-scope ideas, deferred work and discovered debt. Nothing here is built dur
 - Description: Drag-and-drop entity placement and scenario versioning.
 - Roadmap match: 0.5 Builder
 - Size: L
+
+### B-004: Second claw with its own conveyor hand-off
+- Found at: step 25 (variable fleet)
+- Description: A second claw needs a second independent line, staging cell and shelf drop, plus per-claw pick/transfer timers and a choice of which hand-off an AMR serves. Blocks a true variable claw count (D-023).
+- Roadmap match: 0.5 Builder
+- Size: L

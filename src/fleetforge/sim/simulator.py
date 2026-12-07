@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from fleetforge.catalogue.entities import AGENTS
+from fleetforge.catalogue.entities import agent_names
 from fleetforge.disruptions.effects import refresh
 from fleetforge.disruptions.injection import inject as inject_event
 from fleetforge.disruptions.schedule import generate_schedule
@@ -95,7 +95,8 @@ class Simulator:
             raise SimulationError(
                 f"episode truncated at tick {self.scenario.horizon}; call reset() to run again"
             )
-        unknown = set(actions) - set(AGENTS)
+        names = agent_names(len(self._world.amrs))
+        unknown = set(actions) - set(names)
         if unknown:
             raise SimulationError(f"unknown agent(s) in actions: {', '.join(sorted(unknown))}")
         outcome = apply_tick(self._world, self.scenario, self.scenario.seeds.world, actions)
@@ -105,10 +106,10 @@ class Simulator:
         return StepResult(
             observations=dict(self._observations),
             masks=self.masks(),
-            rewards=dict(zip(AGENTS, outcome.rewards, strict=True)),
-            components=dict(zip(AGENTS, outcome.components, strict=True)),
-            executed=dict(zip(AGENTS, outcome.executed, strict=True)),
-            valid=dict(zip(AGENTS, outcome.valid, strict=True)),
+            rewards=dict(zip(names, outcome.rewards, strict=True)),
+            components=dict(zip(names, outcome.components, strict=True)),
+            executed=dict(zip(names, outcome.executed, strict=True)),
+            valid=dict(zip(names, outcome.valid, strict=True)),
             truncated=outcome.truncated,
             started=started,
             ended=ended,
@@ -130,7 +131,7 @@ class Simulator:
         return compute_masks(self._world)
 
     def privileged_state(self) -> list[int]:
-        """The 53-integer ground-truth vector."""
+        """The ground-truth vector: 53 base fields plus four per extra AMR (D-022)."""
         return privileged_vector(self._world)
 
     def state_hash(self) -> str:

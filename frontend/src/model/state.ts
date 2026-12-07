@@ -17,8 +17,11 @@ const COUNTER_NAMES: (keyof Counters)[] = [
 ];
 
 export function decodeState(state: number[]): SimState {
-  if (!Array.isArray(state) || state.length !== STATE_LENGTH) {
-    throw new Error(`state vector must have ${STATE_LENGTH} entries, got ${state?.length}`);
+  const extra = Array.isArray(state) ? state.length - STATE_LENGTH : -1;
+  if (extra < 0 || extra % 4 !== 0) {
+    throw new Error(
+      `state vector must have ${STATE_LENGTH} + 4 per extra AMR entries, got ${state?.length}`,
+    );
   }
   const counters = {} as Counters;
   COUNTER_NAMES.forEach((name, index) => {
@@ -43,6 +46,15 @@ export function decodeState(state: number[]): SimState {
     amrs: [
       { x: state[39], y: state[40], carrying: state[41], processed: state[42] },
       { x: state[43], y: state[44], carrying: state[45], processed: state[46] },
+      ...Array.from({ length: extra / 4 }, (_, index) => {
+        const base = STATE_LENGTH + index * 4;
+        return {
+          x: state[base],
+          y: state[base + 1],
+          carrying: state[base + 2],
+          processed: state[base + 3],
+        };
+      }),
     ],
     graspFail: state[47],
     payloadDrop: state[48],

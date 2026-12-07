@@ -190,3 +190,21 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 - Reason: One fixed wire contract for viewer, recorder, replay and validators.
 - Impact: `world/privileged.py`, `tests/integration/test_server.py` (asserts a 53-integer frame on a custom floor).
 - Reversible: yes
+
+### D-022: Fleet size is a layout property (2 to 4 AMRs); the claw stays one
+- Step: 25
+- Context: `AMR_COUNT` was a catalogue constant and the observation, mask, recorder, viewer and replay code assumed exactly two AMRs. The owner asked for runs with more agents.
+- Decision: A layout's `amr_starts` now accepts 2..4 distinct standable cells (`MAX_AMR_COUNT = 4`) and the world builds one AMR per start. Every consumer derives the agent list from the layout (`agent_names(count)`): tick order, masks, rewards, simulator results, runner, PettingZoo agents and state space, server hello/frames/control, recorder rows, replay and validators. The documented observation layouts stay fixed at 34/28: AMRs 0 and 1 observe each other, every extra AMR observes AMR 0 in its peer slots, and the claw sees AMRs 0 and 1. The privileged vector keeps its 53 base fields and appends four integers (x, y, carrying, processed) per extra AMR after `active_event_count`, so the prefix never shifts; the viewer decodes the extra rows from the tail. The builder paints up to four starts.
+- Alternatives considered: widening the observation vectors per fleet size (rejected: changes every documented index and every controller); keeping a fixed two-agent simulation with extra visual agents (rejected: dishonest).
+- Reason: More agents without breaking the observation contract, the controller index contract or the default goldens: the default floor still produces 53 integers and the same hashes.
+- Impact: `catalogue/entities.py`, `scenario/layouts.py`, `scenario/models.py`, `scenario/validation.py`, `dynamics/tick.py`, `dynamics/masks.py`, `sim/simulator.py`, `observation/builders.py`, `world/privileged.py`, `controllers/base.py`, `runner.py`, `envs/pettingzoo_env.py`, `server/sessions.py`, `recording/writer.py`, `recording/validators.py`, `replay/exact.py`, `replay/counterfactual.py`, `frontend/src/model/state.ts`, `frontend/src/ui/{builder,panels,labels}.ts`, `frontend/src/scene/renderer.ts`, tests.
+- Reversible: yes (drop starts above two and trim the tail)
+
+### D-023: One claw per plant; a second claw needs a second hand-off
+- Step: 25
+- Context: The owner asked for variable AMR and claw counts. The world has one claw station that picks the end of the last conveyor and releases to the single staging cell and shelf drop.
+- Decision: Claw count stays at one. A runtime with two claws has nothing for the second claw to pick from: the plant has one conveyor hand-off, one staging area and one shelf drop, and the two-line limit means no independent second feed exists.
+- Alternatives considered: duplicate the claw agent against the same belt (rejected: both claws would contend for one slot and one staging cell, which is not a plant); redesign the layout model around per-line staging (tracked as B-004).
+- Reason: Adding a claw requires new layout geometry and dynamics, not a count parameter. Making the count configurable without that would produce a second agent that can never act.
+- Impact: server hello still lists one `claw_0`; disruptions still target `claw`. Second-claw work is backlog B-004.
+- Reversible: yes

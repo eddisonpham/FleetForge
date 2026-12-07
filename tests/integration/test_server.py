@@ -271,3 +271,42 @@ def test_idle_sessions_are_pruned_before_the_cap(tmp_path: Path) -> None:
     assert len(manager.sessions) == 1
     for session in list(manager.sessions.values()):
         session.close()
+
+
+def test_four_amr_layout_runs_and_records(client: TestClient, tmp_path: Path) -> None:
+    """A layout with four AMR starts runs, records and replays (D-022)."""
+    layout = _custom_layout()
+    layout["amr_starts"] = [[1, 2], [7, 5], [1, 5], [7, 1]]
+    created = client.post(
+        "/api/sessions",
+        json={"scenario": "nominal", "overrides": {"horizon": 120}, "layout": layout},
+    )
+    assert created.status_code == 200, created.text
+    session = created.json()
+    assert session["hello"]["agents"] == ["amr_0", "amr_1", "amr_2", "amr_3", "claw_0"]
+    assert len(session["hello"]["layout"]["amr_starts"]) == 4
+    session_id = session["session_id"]
+    with client.websocket_connect(f"/ws/sessions/{session_id}") as socket:
+        socket.receive_json()
+        socket.receive_json()
+        socket.send_json({"type": "set_speed", "speed": 30})
+        socket.send_json({"type": "play"})
+        frame = _wait_for_frame(socket, 5)
+        assert len(frame["state"]) == 61, len(frame["state"])
+        socket.send_json({"type": "pause"})
+    assert session["hello"]["controllers"]["amr_3"] == "fixed_roles"
+    episode_id = client.post(f"/api/sessions/{session_id}/save").json()["episode_id"]
+    episode = read_episode(tmp_path / episode_id)
+    assert len(episode.layout.amr_starts) == 4
+    assert {row["agent"] for row in episode.agent_steps} == {
+        "amr_0",
+        "amr_1",
+        "amr_2",
+        "amr_3",
+        "claw_0",
+    }
+    replay = client.post(f"/api/episodes/{episode_id}/replay")
+    assert replay.status_code == 200 and replay.json()["ok"] is True
+    validated = client.post(f"/api/episodes/{episode_id}/validate", json={"deep": True})
+    assert validated.json()["ok"] is True, validated.json()
+    client.delete(f"/api/sessions/{session_id}")

@@ -38,7 +38,7 @@ def privileged_vector(world: World) -> list[int]:
     vector.append(world.claw.held_box)
     vector.append(len(world.staging))
     vector.extend(staging)
-    for amr in world.amrs:
+    for amr in world.amrs[:2]:
         carrying_processed = 0
         if amr.carrying >= 0:
             carrying_processed = world.boxes[amr.carrying].processed
@@ -49,6 +49,10 @@ def privileged_vector(world: World) -> list[int]:
     vector.append(world.overlays.demand_mult)
     vector.append(world.overlays.sensor_mask)
     vector.append(len(world.active_events))
+    # Extension beyond the 53 base fields: four integers per extra AMR (D-022).
+    for amr in world.amrs[2:]:
+        processed = world.boxes[amr.carrying].processed if amr.carrying >= 0 else 0
+        vector.extend([amr.x, amr.y, amr.carrying, processed])
     return vector
 
 

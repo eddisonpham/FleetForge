@@ -24,6 +24,7 @@ from fleetforge.catalogue.entities import (
     INFEED_BUFFER,
     INFEED_PICK,
     LAYOUT_ID,
+    MAX_AMR_COUNT,
     OBSTACLES,
     SHELF_CELLS,
     SHELF_DROP,
@@ -254,8 +255,10 @@ def _check_stations(layout: LayoutSpec, seen: set[Cell]) -> None:
 
 
 def _check_amr_starts(layout: LayoutSpec) -> None:
-    if len(layout.amr_starts) < 2:
-        raise ScenarioError("two AMR start cells are required", path="layout.amr_starts")
+    if not 2 <= len(layout.amr_starts) <= MAX_AMR_COUNT:
+        raise ScenarioError(
+            f"2..{MAX_AMR_COUNT} AMR start cells are required", path="layout.amr_starts"
+        )
     if len(set(layout.amr_starts)) != len(layout.amr_starts):
         raise ScenarioError("AMR start cells must be distinct", path="layout.amr_starts")
     for cell in layout.amr_starts:

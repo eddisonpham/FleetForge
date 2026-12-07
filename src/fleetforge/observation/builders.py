@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from fleetforge.catalogue.entities import (
-    AGENTS,
     CLAW_HOLDING,
     CLAW_RELEASING,
     CLAW_TRANSFERRING,
+    agent_names,
+    amr_index,
 )
 from fleetforge.observation.history import (
     SNAP_AMR0_CARRYING,
@@ -74,7 +75,7 @@ def build_observations(
     """Observation vector for every agent at the current tick and scenario level."""
     return {
         agent: build_observation(world, scenario, agent, history, sensor_seed, active_events)
-        for agent in AGENTS
+        for agent in agent_names(len(world.amrs))
     }
 
 
@@ -97,7 +98,7 @@ def build_observation(
         vector.extend(_oracle_block(active_events, level))
         assert len(vector) == CLAW_OBS_LENGTH
         return vector
-    index = 0 if agent == "amr_0" else 1
+    index = amr_index(agent)
     vector = _amr_local(world, scenario, index)
     vector.extend(_amr_remote(world, history, level, index, sensor_seed, tick))
     vector.extend(_oracle_block(active_events, level))
@@ -132,7 +133,8 @@ def _amr_local(world: World, scenario: Scenario, index: int) -> list[int]:
 def _amr_remote(
     world: World, history: History, level: int, index: int, sensor_seed: int, tick: int
 ) -> list[int]:
-    peer = 1 - index
+    # AMRs 0 and 1 observe each other; extra AMRs observe the lead supplier (D-022).
+    peer = 1 - index if index < 2 else 0
     snapshot = history.delayed(tick) if level == 2 else history.at(tick)
     values = [
         snapshot[SNAP_AMR0_X + peer * 3],

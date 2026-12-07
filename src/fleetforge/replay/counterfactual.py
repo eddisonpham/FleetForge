@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from fleetforge.catalogue.entities import AGENTS
+from fleetforge.catalogue.entities import agent_names
 from fleetforge.controllers.registry import make_controllers
 from fleetforge.disruptions.labels import compute_labels, final_deltas
 from fleetforge.recording.reader import read_episode
@@ -132,27 +132,27 @@ def _simulate(
     actions: dict[int, dict[str, int]] | None,
     controller_id: str | None = None,
 ) -> RunTrace:
+    layout = layout_for(scenario.layout)
+    names = agent_names(len(layout.amr_starts))
     sim = Simulator(scenario)
     sim.load_schedule(events)
     controllers = None
     if actions is None:
         assert controller_id is not None
-        controllers = make_controllers(
-            AGENTS, controller_id, scenario.seeds.controller, layout_for(scenario.layout)
-        )
+        controllers = make_controllers(names, controller_id, scenario.seeds.controller, layout)
     trace = RunTrace()
     trace.hashes.append(physical_hash(sim.world, sim.events))
     _append_exits(trace, sim)
     for tick in range(scenario.horizon):
         if actions is not None:
-            joint = actions.get(tick, dict.fromkeys(AGENTS, 0))
+            joint = actions.get(tick, dict.fromkeys(names, 0))
         else:
             assert controllers is not None
             observations = sim.observations()
             masks = sim.masks()
             joint = {
                 agent: controllers[agent].act(observations[agent], masks[agent], tick)
-                for agent in AGENTS
+                for agent in names
             }
         result = sim.step(joint)
         trace.hashes.append(physical_hash(sim.world, sim.events))

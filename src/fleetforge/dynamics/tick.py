@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from fleetforge.catalogue.entities import AGENTS
+from fleetforge.catalogue.entities import agent_names
 from fleetforge.dynamics.amr import resolve_amr
 from fleetforge.dynamics.belts import advance_belts
 from fleetforge.dynamics.claw import update_claw
@@ -34,15 +34,17 @@ class StepOutcome:
 def sanitize(world: World, actions: dict[str, int]) -> tuple[list[int], list[bool], list[bool]]:
     """Force invalid and unavailable actions to NOOP; report mask validity and penalties."""
     current = masks(world)
+    names = agent_names(len(world.amrs))
     executed: list[int] = []
     valid: list[bool] = []
     penalized: list[bool] = []
-    for index, agent in enumerate(AGENTS):
+    for agent in names:
         action = int(actions.get(agent, NOOP))
         mask = current[agent]
         in_range = 0 <= action < len(mask)
         action_valid = in_range and mask[action]
-        unavailable = agent != "claw_0" and bool((world.overlays.amr_unavail >> index) & 1)
+        index = int(agent.split("_", 1)[1]) if agent != "claw_0" else -1
+        unavailable = index >= 0 and bool((world.overlays.amr_unavail >> index) & 1)
         chosen = action if in_range and action_valid else NOOP
         if unavailable:
             chosen = NOOP
@@ -62,12 +64,13 @@ def apply_tick(
     executed, valid, penalized = sanitize(world, actions)
     world.counters.bump("invalid_actions", sum(1 for flag in penalized if flag))
 
-    harness = {"amr_0": executed[0], "amr_1": executed[1], "claw_0": executed[2]}
+    names = agent_names(len(world.amrs))
+    harness = dict(zip(names, executed, strict=True))
 
     apply_demand(world, scenario, world_seed)
     update_claw(world, harness["claw_0"], world_seed)
-    resolve_amr(world, 0, harness["amr_0"])
-    resolve_amr(world, 1, harness["amr_1"])
+    for index in range(len(world.amrs)):
+        resolve_amr(world, index, harness[f"amr_{index}"])
     advance_belts(world)
 
     components = reward_components(world, before, penalized)

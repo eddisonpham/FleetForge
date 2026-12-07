@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
-from fleetforge.catalogue.entities import AGENTS
+from fleetforge.catalogue.entities import agent_names
 from fleetforge.controllers.registry import make_controllers
 from fleetforge.scenario.layouts import layout_for
 from fleetforge.scenario.models import Scenario
@@ -70,15 +70,21 @@ def run_episode(
     compute_digest: bool = True,
 ) -> EpisodeResult:
     """Run one episode to the horizon with the given controllers."""
-    assignment = controllers or scenario.controllers or "fixed_roles"
-    controller_map = make_controllers(
-        AGENTS, assignment, scenario.seeds.controller, layout_for(scenario.layout)
-    )
-    controller_ids = {agent: controller_map[agent].id for agent in AGENTS}
+    layout = layout_for(scenario.layout)
+    names = agent_names(len(layout.amr_starts))
+    supplied: dict[str, str] | str = controllers or scenario.controllers or "fixed_roles"
+    if isinstance(supplied, dict):
+        assignment: dict[str, str] | str = {
+            agent: supplied.get(agent, "fixed_roles") for agent in names
+        }
+    else:
+        assignment = supplied
+    controller_map = make_controllers(names, assignment, scenario.seeds.controller, layout)
+    controller_ids = {agent: controller_map[agent].id for agent in names}
     simulator = Simulator(scenario, backend)
     simulator.reset()
     if recorder is not None:
-        sources = {agent: controller_map[agent].source for agent in AGENTS}
+        sources = {agent: controller_map[agent].source for agent in names}
         recorder.begin(scenario, simulator, controller_ids, sources)
     seeds = (
         scenario.seeds.world,
@@ -87,16 +93,16 @@ def run_episode(
         scenario.seeds.controller,
     )
     digest = chain_start(scenario.hash(), seeds) if compute_digest else ""
-    rewards = dict.fromkeys(AGENTS, 0)
+    rewards = dict.fromkeys(names, 0)
     while simulator.tick < scenario.horizon:
         observations = simulator.observations()
         masks = simulator.masks()
         actions = {
             agent: controller_map[agent].act(observations[agent], masks[agent], simulator.tick)
-            for agent in AGENTS
+            for agent in names
         }
         result = simulator.step(actions)
-        for agent in AGENTS:
+        for agent in names:
             rewards[agent] += result.rewards[agent]
         if recorder is not None:
             recorder.record_step(simulator, observations, masks, actions, result)

@@ -67,7 +67,7 @@ def main() -> None:
         page.click("#open-builder")
         check("builder opens", page.is_visible("#builder"))
         check("grid has 20x12 cells", page.locator(".bcell").count() == 240)
-        check("palette lists every tool", page.locator(".tool").count() == 14)
+        check("palette lists every tool", page.locator(".tool").count() == 16)
         check("default floor is runnable", not page.locator("#builder-start").is_disabled())
 
         page.click("#builder-reset")
@@ -144,12 +144,31 @@ def main() -> None:
         check("turning floor runs", tick(page) > 0)
         page.click("#pause")
 
+        # Four-AMR fleet painted in the builder.
+        page.click("#open-builder")
+        page.click("#builder-default")
+        pick(page, "amr_2")
+        click_cell(page, 2, 9)
+        pick(page, "amr_3")
+        click_cell(page, 16, 9)
+        check("four AMR starts validate", not page.locator("#builder-start").is_disabled())
+        body = start_floor(page)
+        layout = body["hello"]["layout"]
+        check("four AMR starts reach the server", len(layout["amr_starts"]) == 4)
+        check("hello lists five agents", len(body["hello"]["agents"]) == 5)
+        page.wait_for_function(CONNECTED)
+        page.click("#play")
+        page.wait_for_timeout(4000)
+        check("four-AMR floor runs", tick(page) > 0)
+        check("agent panel shows five agents", page.locator(".agent-card").count() == 5)
+        page.click("#pause")
+
         with page.expect_response(
             lambda r: r.url.endswith("/save") and r.request.method == "POST",
             timeout=15000,
         ) as saved:
             page.click("#save")
-        check("turning floor episode saves", saved.value.ok)
+        check("episode saves", saved.value.ok)
 
         browser.close()
 

@@ -69,7 +69,7 @@ class Controller:
         self.agent_id = agent_id
         self.static_map = static_map
         self.seed = seed
-        self.agent_index = {"amr_0": 0, "amr_1": 1, "claw_0": 2}[agent_id]
+        self.agent_index = int(agent_id.split("_", 1)[1]) if agent_id != "claw_0" else -1
 
     def act(self, obs: list[int], mask: list[bool], tick: int) -> int:
         raise NotImplementedError

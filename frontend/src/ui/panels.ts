@@ -1,5 +1,4 @@
 import type { EventRecord, Frame, Hello, SimState } from "../model/types";
-import { AGENT_IDS } from "../model/types";
 import { byId } from "./dom";
 import {
   agentLabel,
@@ -84,7 +83,7 @@ export function renderAgents(
     return;
   }
   container.replaceChildren(
-    ...AGENT_IDS.map((agent) => {
+    ...hello.agents.map((agent) => {
       const card = document.createElement("div");
       card.className = "agent-card";
       card.dataset.agent = agent;
@@ -94,7 +93,7 @@ export function renderAgents(
       const name = document.createElement("span");
       name.className = "agent-name";
       name.textContent = agentLabel(agent);
-      name.dataset.kind = agent.startsWith("claw") ? "claw" : agent === "amr_0" ? "amr0" : "amr1";
+      name.dataset.kind = agent.startsWith("claw") ? "claw" : "amr";
 
       const status = document.createElement("span");
       status.className = "agent-tag";
@@ -133,7 +132,7 @@ function describe(agent: string, state: SimState, frame: Frame | null): string {
     const note = action?.valid === false ? " · move blocked" : "";
     return `${clawPhaseLabel(state.clawPhase)} · ${held}${note}`;
   }
-  const index = agent === "amr_0" ? 0 : 1;
+  const index = agent.startsWith("amr_") ? Number(agent.split("_")[1]) : 0;
   const amr = state.amrs[index];
   const cargo = amr.carrying >= 0 ? `box ${amr.carrying}${amr.processed ? " · ready" : " · raw"}` : "empty";
   return `(${amr.x}, ${amr.y}) · ${cargo}`;

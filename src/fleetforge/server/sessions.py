@@ -12,7 +12,7 @@ from typing import Any
 
 from fastapi import WebSocket
 
-from fleetforge.catalogue.entities import AGENTS
+from fleetforge.catalogue.entities import agent_names
 from fleetforge.controllers.registry import SOURCES, make_controllers
 from fleetforge.errors import FleetForgeError, InjectionError
 from fleetforge.recording import Recorder, runs_directory
@@ -60,6 +60,10 @@ class Session:
             self.scenario, self.simulator, self.controllers_spec, self.controller_sources()
         )
 
+    def agent_names(self) -> tuple[str, ...]:
+        """Agent ids for this session's fleet (layout order, then the claw)."""
+        return agent_names(len(layout_for(self.scenario.layout).amr_starts))
+
     def controller_sources(self) -> dict[str, str]:
         return {
             agent: SOURCES.get(controller_id, "scripted")
@@ -80,7 +84,7 @@ class Session:
                 "seeds": self.scenario.seeds.model_dump(),
                 "hash": self.scenario.hash(),
             },
-            "agents": list(AGENTS),
+            "agents": list(self.agent_names()),
             "controllers": dict(self.controllers_spec),
             "human_agents": sorted(self.human_agents),
             "speed": self.speed,
@@ -110,7 +114,7 @@ class Session:
             "events_new": [],
             "actions": {},
             "rewards": {},
-            "masks": {agent: masks[agent] for agent in AGENTS},
+            "masks": {agent: masks[agent] for agent in self.agent_names()},
             "done": self.simulator.tick >= self.scenario.horizon,
         }
 
@@ -146,7 +150,7 @@ class Session:
             observations = self.simulator.observations()
             masks = self.simulator.masks()
             actions: dict[str, int] = {}
-            for agent in AGENTS:
+            for agent in self.agent_names():
                 if agent in self.human_agents:
                     actions[agent] = self.pending.pop(agent, 0)
                 else:
@@ -173,7 +177,7 @@ class Session:
                         "valid": bool(result.valid[agent]),
                         "source": self.controllers_spec[agent],
                     }
-                    for agent in AGENTS
+                    for agent in self.agent_names()
                 },
                 "rewards": dict(result.rewards),
                 "masks": {agent: result.masks[agent] for agent in self.human_agents},
@@ -217,7 +221,7 @@ class Session:
             await self.send_error("bad_command", f"unknown command {kind!r}")
 
     async def take_control(self, agent: str) -> None:
-        if agent not in AGENTS:
+        if agent not in self.agent_names():
             await self.send_error("bad_agent", agent)
             return
         self.human_agents.add(agent)
@@ -340,7 +344,8 @@ class SessionManager:
             scenario = build_scenario(
                 {**scenario.model_dump(mode="json"), "layout": register_layout(custom)}
             )
-        assignment = scenario.controllers_for_agents()
+        layout = layout_for(scenario.layout)
+        assignment = scenario.controllers_for_agents(len(layout.amr_starts))
         if request.controllers:
             assignment.update(request.controllers)
         session = Session(
@@ -352,7 +357,10 @@ class SessionManager:
             runs_dir=self.runs_dir,
         )
         session.controllers = make_controllers(
-            AGENTS, assignment, scenario.seeds.controller, layout_for(scenario.layout)
+            agent_names(len(layout.amr_starts)),
+            assignment,
+            scenario.seeds.controller,
+            layout,
         )
         self.sessions[session.session_id] = session
         return session

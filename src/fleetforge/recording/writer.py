@@ -12,7 +12,7 @@ from typing import Any
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from fleetforge.catalogue.entities import AGENTS, CONTROLLER_SOURCES
+from fleetforge.catalogue.entities import CONTROLLER_SOURCES, agent_names
 from fleetforge.disruptions.injection import sort_events
 from fleetforge.recording.schema import (
     AGENT_STEPS_SCHEMA,
@@ -70,6 +70,7 @@ class Recorder:
         }
         self.state_rows = {}
         self.agent_rows = []
+        self.agents = agent_names(len(simulator.world.amrs))
         self.observe_state(simulator)
 
     def observe_state(self, simulator: Simulator) -> None:
@@ -90,7 +91,7 @@ class Recorder:
         result: StepResult,
     ) -> None:
         tick = simulator.tick - 1
-        for agent in AGENTS:
+        for agent in self.agents:
             controller_id = self.controller_ids.get(agent, "fixed_roles")
             source = self.controller_sources.get(agent, "scripted")
             if source == "human":
@@ -185,7 +186,7 @@ class Recorder:
                 "id": self.controller_ids.get(agent, "fixed_roles"),
                 "source": self.controller_sources.get(agent, "scripted"),
             }
-            for agent in AGENTS
+            for agent in self.agents
         }
         return {
             "schema_version": SCHEMA_VERSION,

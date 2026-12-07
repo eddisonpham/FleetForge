@@ -45,8 +45,23 @@ BLOCKED_CELLS: Final = frozenset(
 )
 
 # --- Agents (docs/05 section 1) -------------------------------------------
+MAX_AMR_COUNT: Final = 4
 AGENTS: Final = ("amr_0", "amr_1", "claw_0")
 AMR_AGENTS: Final = ("amr_0", "amr_1")
+
+
+def agent_names(amr_count: int = AMR_COUNT) -> tuple[str, ...]:
+    """Agent ids for a fleet of ``amr_count`` AMRs plus the claw, in fixed order."""
+    return (*(f"amr_{index}" for index in range(amr_count)), "claw_0")
+
+
+def amr_index(agent: str) -> int:
+    """Index of an ``amr_N`` id, or -1 for the claw."""
+    if not agent.startswith("amr_"):
+        return -1
+    return int(agent.split("_", 1)[1])
+
+
 CONTROLLER_SOURCES: Final[dict[str, str]] = {
     "fixed_roles": "scripted",
     "greedy_nearest": "heuristic",
