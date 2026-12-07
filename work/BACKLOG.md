@@ -49,3 +49,9 @@ Out-of-scope ideas, deferred work and discovered debt. Nothing here is built dur
 - Description: Every plant has one infeed cell, one belt entry, one staging cell and one shelf drop, so at most two AMRs can work at once; the other four park. The example fleets of 4-6 AMRs therefore look idle. Fixing it means more than one independent work cell per plant, i.e. B-005 (three or more conveyor lines, each with its own stations).
 - Roadmap match: 0.5 Builder
 - Size: L
+
+### B-009: Recording spends more time validating than simulating
+- Found at: step 30 (profiler tool, `scripts/profile_sim.py`)
+- Description: 600 nominal ticks run at 11,316 ticks/s headless and 2,852 ticks/s with recording. The profile splits the recording run into `finish` 0.102 s (of which `validate_shallow` 0.080 s re-reads the written episode), the tick itself 0.066 s, and 1,202 `state_hash` calls at 0.056 s because the runner and the recorder each hash every tick. Recording could roughly double by passing the runner's hash into `record_step` and by making the shallow re-validation optional for benchmark runs.
+- Roadmap match: 0.4 Throughput at scale
+- Size: S
