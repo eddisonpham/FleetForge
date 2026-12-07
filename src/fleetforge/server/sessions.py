@@ -339,7 +339,10 @@ class SessionManager:
         if request.seeds:
             overrides["seeds"] = request.seeds
         scenario = load_scenario(request.scenario, overrides or None)
-        if request.layout is not None:
+        if isinstance(request.layout, str):
+            layout = layout_for(request.layout)
+            scenario = build_scenario({**scenario.model_dump(mode="json"), "layout": layout.id})
+        elif request.layout is not None:
             custom = layout_from_dict(request.layout)
             scenario = build_scenario(
                 {**scenario.model_dump(mode="json"), "layout": register_layout(custom)}

@@ -25,3 +25,9 @@ Out-of-scope ideas, deferred work and discovered debt. Nothing here is built dur
 - Description: A second claw needs a second independent line, staging cell and shelf drop, plus per-claw pick/transfer timers and a choice of which hand-off an AMR serves. Blocks a true variable claw count (D-023).
 - Roadmap match: 0.5 Builder
 - Size: L
+
+### B-005: Three or more independent conveyor lines
+- Found at: step 26 (more conveyor belts)
+- Description: Replace the two-belt world state with a list of lines, per-line slots in the privileged vector, per-line observation fields, a hand-off graph and viewer decoding. Needed before any plant can show more than two simulated belts.
+- Roadmap match: 0.5 Builder
+- Size: L

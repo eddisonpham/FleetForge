@@ -25,7 +25,7 @@ class SessionRequest(BaseModel):
     controllers: dict[str, str] | None = None
     observation_level: int | None = None
     seeds: dict[str, int] | None = None
-    layout: dict[str, Any] | None = None
+    layout: dict[str, Any] | str | None = None
     backend: str = "auto"
     human_wait: bool = True
 

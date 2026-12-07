@@ -389,3 +389,8 @@ __all__ = [
     "register_layout",
     "validate_layout",
 ]
+
+
+from fleetforge.scenario.plants import PLANT_LAYOUTS  # noqa: E402
+
+LAYOUTS.update(PLANT_LAYOUTS)

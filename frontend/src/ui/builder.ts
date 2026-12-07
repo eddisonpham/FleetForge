@@ -81,26 +81,34 @@ export function blankDraft(): Draft {
 
 export function defaultDraft(): Draft {
   const draft = blankDraft();
-  draft.belts.belt_a = [4, 5, 6, 7, 8].map((x) => [x, 5] as Cell);
-  draft.belts.belt_b = [9, 10, 11, 12, 13].map((x) => [x, 5] as Cell);
+  draft.belts.belt_a = [
+    [4, 5],
+    [5, 5],
+    [6, 5],
+    [6, 6],
+    [6, 7],
+  ];
+  draft.belts.belt_b = [
+    [6, 8],
+    [7, 8],
+    [8, 8],
+  ];
   draft.singles.infeed_buffer = [1, 5];
   draft.singles.infeed_pick = [2, 5];
   draft.singles.belt_load = [3, 5];
-  draft.singles.claw_base = [14, 5];
-  draft.singles.staging = [15, 5];
-  draft.singles.staging_pick = [16, 5];
-  draft.singles.shelf_drop = [17, 5];
+  draft.singles.claw_base = [9, 8];
+  draft.singles.staging = [10, 8];
+  draft.singles.staging_pick = [11, 8];
+  draft.singles.shelf_drop = [12, 8];
   draft.shelf = [18, 19].flatMap((x) => [3, 4, 5, 6, 7, 8].map((y) => [x, y] as Cell));
   draft.obstacles = [
-    [7, 8],
-    [8, 8],
-    [11, 2],
-    [12, 2],
+    [8, 2],
+    [9, 2],
   ];
   draft.starts = [
-    [2, 7],
+    [2, 8],
+    [10, 10],
     [16, 7],
-    null,
     null,
   ];
   return draft;

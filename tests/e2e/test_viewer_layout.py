@@ -133,9 +133,9 @@ def test_viewer_layout_is_clean_and_populated(live_server: str, tmp_path: Path) 
             assert page.locator("#metrics dt").nth(index).inner_text().strip()
             assert page.locator("#metrics dd").nth(index).inner_text().strip()
 
-        assert page.locator(".agent-card").count() == 3
+        assert page.locator(".agent-card").count() == 4
         robots_panel = _box(page, ".robots")
-        for index in range(3):
+        for index in range(4):
             card = page.locator(".agent-card").nth(index)
             assert _within(_box(page, f".agent-card:nth-of-type({index + 1})"), robots_panel), index
 

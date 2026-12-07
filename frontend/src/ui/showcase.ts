@@ -10,12 +10,13 @@ export interface DemoPreset {
   controllers: Record<string, string>;
   speed: number;
   theme: ThemeId;
+  layout: string;
 }
 
 /**
- * Six ready-made sessions. They share the same physical floor (the layout is
- * fixed by spec) but differ in scenario, controllers, seed and the scene theme,
- * so each one reads as a distinct operating condition.
+ * Six ready-made sessions. Each one runs its own simulated plant layout
+ * (turning two-line conveyors with 2-4 AMRs) in addition to its scenario,
+ * controllers, seed and theme.
  */
 export const DEMOS: DemoPreset[] = [
   {
@@ -28,6 +29,7 @@ export const DEMOS: DemoPreset[] = [
     controllers: { amr_0: "fixed_roles", amr_1: "fixed_roles", claw_0: "fixed_roles" },
     speed: 5,
     theme: "sunny",
+    layout: "plant_l_shape",
   },
   {
     id: "belt-blues",
@@ -39,6 +41,7 @@ export const DEMOS: DemoPreset[] = [
     controllers: { amr_0: "fixed_roles", amr_1: "greedy_nearest", claw_0: "fixed_roles" },
     speed: 5,
     theme: "sky",
+    layout: "plant_wide",
   },
   {
     id: "claw-drill",
@@ -50,6 +53,7 @@ export const DEMOS: DemoPreset[] = [
     controllers: { amr_0: "recovery_aware", amr_1: "recovery_aware", claw_0: "recovery_aware" },
     speed: 10,
     theme: "mint",
+    layout: "plant_zigzag",
   },
   {
     id: "robot-downtime",
@@ -61,6 +65,7 @@ export const DEMOS: DemoPreset[] = [
     controllers: { amr_0: "recovery_aware", amr_1: "recovery_aware", claw_0: "greedy_nearest" },
     speed: 10,
     theme: "coral",
+    layout: "plant_dual_line",
   },
   {
     id: "peak-week",
@@ -72,6 +77,7 @@ export const DEMOS: DemoPreset[] = [
     controllers: { amr_0: "recovery_aware", amr_1: "recovery_aware", claw_0: "recovery_aware" },
     speed: 10,
     theme: "grape",
+    layout: "plant_loop",
   },
   {
     id: "recovery-run",
@@ -83,6 +89,7 @@ export const DEMOS: DemoPreset[] = [
     controllers: { amr_0: "recovery_aware", amr_1: "recovery_aware", claw_0: "recovery_aware" },
     speed: 10,
     theme: "lemon",
+    layout: "plant_compact",
   },
 ];
 

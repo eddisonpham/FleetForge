@@ -76,12 +76,12 @@ chain digest. `fleetforge replay` proves it per episode; `tests/golden/` holds c
 ## Viewer
 
 The viewer is a clean light control room around an isometric Three.js floor. **Example runs**
-opens a side panel with six sessions from nominal to severe; each switches scenario, seed,
-controllers, speed and how the plant is built around the fixed working floor: conveyor construction
-(slat, roller, trough, panel), infeed (pallet, hopper, cart), storage (pallet, rack, bin), floor
-treatment and plant orientation, the site (yard, harbour, workshop, loading dock, rail spur or
-depot), and the AMR and claw design. All of it is visual: the simulated cells are identical in
-every run. A seven-page quick-start guide opens on first visit and any time from **Guide**.
+opens a side panel with six sessions from nominal to severe. Each run simulates its own plant
+layout: an L, a zigzag, a doubled-back dual line, a U-shaped loop, a compact corner and a wide run,
+each with two conveyor lines that turn a corner, its own station placement and two to four AMRs.
+Scenario, seed, controllers, speed, conveyor construction (slat, roller, trough, panel), infeed
+(pallet, hopper, cart), storage (pallet, rack, bin), floor treatment and plant orientation, the site
+(yard, harbour, workshop, loading dock, rail spur or depot), and the AMR and claw design change too. A seven-page quick-start guide opens on first visit and any time from **Guide**.
 
 **Floor builder** opens a 20x12 grid where you paint both conveyor paths (straight or turning), the
 seven station cells, shelf cells, obstacles and two to four AMR starts. The floor is validated as you

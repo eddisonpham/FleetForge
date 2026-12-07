@@ -208,3 +208,21 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 - Reason: Adding a claw requires new layout geometry and dynamics, not a count parameter. Making the count configurable without that would produce a second agent that can never act.
 - Impact: server hello still lists one `claw_0`; disruptions still target `claw`. Second-claw work is backlog B-004.
 - Reversible: yes
+
+### D-024: Example runs simulate their own plant layouts
+- Step: 26
+- Context: The six example runs only re-dressed one fixed floor (D-016/D-017), so every run showed the same straight conveyor and two robots even after layouts and variable fleets existed. The owner reviewed that and rejected it: "still only the single linear conveyor".
+- Decision: Six named layouts live in `scenario/plants.py` (`plant_l_shape`, `plant_zigzag`, `plant_dual_line`, `plant_loop`, `plant_compact`, `plant_wide`). Each has a two-line conveyor with at least one corner, 7..10 belt cells, its own station placement and 2..4 AMRs. The session request accepts a built-in layout id as a string as well as a document. The example-run presets carry a layout id, so picking a run starts a real session on that plant; the scene, recorder, replay and validation all use it. The floor builder's default floor is now an L-shaped two-line plant with three AMRs.
+- Alternatives considered: keeping the presentation-only plants (rejected by the owner twice); one giant layout with a "complexity" flag (rejected: the runs must differ in the simulated floor, not the paint).
+- Reason: Distinct plants are visible, simulated and replayable without touching the state schema.
+- Impact: `scenario/plants.py` (new), `scenario/layouts.py` (registration), `server/protocol.py`, `server/sessions.py`, `frontend/src/ui/showcase.ts`, `frontend/src/main.ts`, `frontend/src/ui/builder.ts`, tests.
+- Reversible: yes
+
+### D-025: Two conveyor lines is the structural cap of release 0.1
+- Step: 26
+- Context: The owner asked for more conveyor belts. The world, the 53-field privileged vector, the observations (`belt_a_count`/`belt_b_count`), the viewer and the claws are written around exactly two lines. The plant itself has one hand-off into one claw.
+- Decision: Keep two lines, but let them turn and differ per plant (seven to ten cells across both lines). A third independent line needs a world-state replacement (a belt list, per-line slots and observations) and a layout that gives each line a destination, which is a schema change rather than a parameter; it is logged as B-005.
+- Alternatives considered: pretending a third line with a visual-only belt (rejected); duplicating belt A/B as extra decorative lines (rejected: not simulated).
+- Reason: Every belt in the frame must be one the simulator moves boxes along.
+- Impact: `scenario/layouts.py` still allows one or two belts; docs/04 limits unchanged; B-005 tracks the redesign.
+- Reversible: yes

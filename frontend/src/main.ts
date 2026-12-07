@@ -259,7 +259,7 @@ async function applyDemo(demo: DemoPreset): Promise<void> {
       select.value = wanted;
     }
   }
-  await startSession(true);
+  await startSession(true, demo.layout);
   closeDemoDrawer();
 }
 
@@ -301,7 +301,7 @@ function seedPayload(): Record<string, number> {
   return { world: seed, events: seed, sensor: seed, controller: seed };
 }
 
-async function startSession(fromDemo = false, layout?: Layout): Promise<void> {
+async function startSession(fromDemo = false, layout?: Layout | string): Promise<void> {
   app.socket?.close();
   if (app.sessionId) {
     const previous = app.sessionId;

@@ -11,7 +11,7 @@ describe("floor builder draft", () => {
     expect(layout.belts?.[0].path).toHaveLength(5);
     expect(layout.belts?.[1].receives_from).toBe("belt_a");
     expect(layout.cells.shelf.length).toBeGreaterThan(0);
-    expect(layout.amr_starts).toHaveLength(2);
+    expect(layout.amr_starts).toHaveLength(3);
 
     draft.starts[2] = [2, 9];
     draft.starts[3] = [16, 9];
