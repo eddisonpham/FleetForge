@@ -63,6 +63,10 @@ export function createSession(body: Record<string, unknown>): Promise<SessionRes
   return request("/api/sessions", { method: "POST", body: JSON.stringify(body) });
 }
 
+export function closeSession(sessionId: string): Promise<{ closed: boolean }> {
+  return request(`/api/sessions/${sessionId}`, { method: "DELETE" });
+}
+
 export function saveSession(sessionId: string): Promise<{ episode_id: string }> {
   return request(`/api/sessions/${sessionId}/save`, { method: "POST" });
 }

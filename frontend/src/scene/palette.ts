@@ -1,6 +1,8 @@
 /**
  * Scene themes. The simulated floor plan is fixed by the world spec, so themes
- * vary the plant around it: site apron, architecture, props, vehicles, camera.
+ * vary how the plant is built and dressed: conveyor construction, station and
+ * shelf architecture, floor treatment, plant orientation, site props, vehicles
+ * and camera. None of this feeds the simulation.
  */
 
 export type ThemeId = "sunny" | "sky" | "mint" | "coral" | "grape" | "lemon";
@@ -8,6 +10,10 @@ export type PropKind = "crates" | "barrels" | "cones" | "planters" | "lamps" | "
 export type EnvironmentId = "yard" | "harbour" | "workshop" | "docks" | "rail" | "depot";
 export type AgentStyle = "flatbed" | "tugger" | "forklift";
 export type ClawStyle = "gantry" | "jib" | "pillar";
+export type BeltStyle = "slat" | "roller" | "trough" | "panel";
+export type StationStyle = "pad" | "hopper" | "pallet" | "cart";
+export type ShelfStyle = "bin" | "pallet" | "rack";
+export type FloorStyle = "plain" | "aisle" | "tiles" | "patch";
 
 export interface SceneTheme {
   id: ThemeId;
@@ -19,6 +25,7 @@ export interface SceneTheme {
   plate: [number, number];
   viewHeight: number;
   camera: [number, number, number];
+  rotation: number;
   baseplate: number;
   stud: number;
   rim: number;
@@ -32,6 +39,10 @@ export interface SceneTheme {
   amr: [number, number];
   agentStyle: AgentStyle;
   clawStyle: ClawStyle;
+  beltStyle: BeltStyle;
+  stationStyle: StationStyle;
+  shelfStyle: ShelfStyle;
+  floor: FloorStyle;
   props: PropKind[];
 }
 
@@ -46,6 +57,7 @@ export const THEMES: Record<ThemeId, SceneTheme> = {
     plate: [24, 16],
     viewHeight: 18.6,
     camera: [25, 24, 27],
+    rotation: 0,
     baseplate: 0xc3dcc3,
     stud: 0xd2e7d2,
     rim: 0xf7f5ee,
@@ -59,6 +71,10 @@ export const THEMES: Record<ThemeId, SceneTheme> = {
     amr: [0x2f9e8f, 0x6f77b8],
     agentStyle: "flatbed",
     clawStyle: "gantry",
+    beltStyle: "slat",
+    stationStyle: "pallet",
+    shelfStyle: "pallet",
+    floor: "plain",
     props: ["crates", "planters", "cones"],
   },
   sky: {
@@ -71,6 +87,7 @@ export const THEMES: Record<ThemeId, SceneTheme> = {
     plate: [26, 16],
     viewHeight: 19.4,
     camera: [29, 23, 21],
+    rotation: 90,
     baseplate: 0xbfd3dd,
     stud: 0xd0e1e9,
     rim: 0xf7f5ee,
@@ -84,6 +101,10 @@ export const THEMES: Record<ThemeId, SceneTheme> = {
     amr: [0x2c93a6, 0x7279b4],
     agentStyle: "tugger",
     clawStyle: "jib",
+    beltStyle: "roller",
+    stationStyle: "hopper",
+    shelfStyle: "rack",
+    floor: "aisle",
     props: ["barrels", "crates", "lamps"],
   },
   mint: {
@@ -96,6 +117,7 @@ export const THEMES: Record<ThemeId, SceneTheme> = {
     plate: [24, 16],
     viewHeight: 19.0,
     camera: [22, 26, 25],
+    rotation: 180,
     baseplate: 0xc2dccc,
     stud: 0xd3e9db,
     rim: 0xf8f6ef,
@@ -109,6 +131,10 @@ export const THEMES: Record<ThemeId, SceneTheme> = {
     amr: [0x2e9f83, 0x7079bd],
     agentStyle: "forklift",
     clawStyle: "gantry",
+    beltStyle: "panel",
+    stationStyle: "cart",
+    shelfStyle: "bin",
+    floor: "tiles",
     props: ["planters", "crates", "cones"],
   },
   coral: {
@@ -121,6 +147,7 @@ export const THEMES: Record<ThemeId, SceneTheme> = {
     plate: [26, 18],
     viewHeight: 20.0,
     camera: [28, 24, 27],
+    rotation: 270,
     baseplate: 0xd9cfc4,
     stud: 0xe7ddd2,
     rim: 0xf8f4ec,
@@ -134,6 +161,10 @@ export const THEMES: Record<ThemeId, SceneTheme> = {
     amr: [0x2e968b, 0x6f76b5],
     agentStyle: "tugger",
     clawStyle: "pillar",
+    beltStyle: "trough",
+    stationStyle: "hopper",
+    shelfStyle: "rack",
+    floor: "patch",
     props: ["crates", "barrels", "lamps"],
   },
   grape: {
@@ -146,6 +177,7 @@ export const THEMES: Record<ThemeId, SceneTheme> = {
     plate: [26, 16],
     viewHeight: 19.4,
     camera: [24, 27, 23],
+    rotation: 90,
     baseplate: 0xc6c6d6,
     stud: 0xd6d6e4,
     rim: 0xf7f4ec,
@@ -159,6 +191,10 @@ export const THEMES: Record<ThemeId, SceneTheme> = {
     amr: [0x2f9897, 0x7570ba],
     agentStyle: "flatbed",
     clawStyle: "jib",
+    beltStyle: "trough",
+    stationStyle: "pallet",
+    shelfStyle: "bin",
+    floor: "aisle",
     props: ["lamps", "planters", "barrels"],
   },
   lemon: {
@@ -171,6 +207,7 @@ export const THEMES: Record<ThemeId, SceneTheme> = {
     plate: [24, 16],
     viewHeight: 18.8,
     camera: [26, 23, 28],
+    rotation: 180,
     baseplate: 0xd8d5b7,
     stud: 0xe6e3c8,
     rim: 0xf8f6ee,
@@ -184,6 +221,10 @@ export const THEMES: Record<ThemeId, SceneTheme> = {
     amr: [0x2d9a8a, 0x7277b6],
     agentStyle: "forklift",
     clawStyle: "pillar",
+    beltStyle: "roller",
+    stationStyle: "cart",
+    shelfStyle: "pallet",
+    floor: "tiles",
     props: ["drums", "cones", "crates"],
   },
 };

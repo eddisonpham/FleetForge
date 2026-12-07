@@ -49,7 +49,7 @@ export const TUTORIAL_PAGES: TutorialPage[] = [
       { tone: "amber", title: "Staging", text: "Sorted boxes wait here for an AMR, up to a capacity of two." },
       { tone: "violet", title: "Shelf", text: "Processed boxes dropped here count as delivered." },
     ],
-    tip: "Each example run also changes the plant around the floor: yard, harbour, workshop, loading dock, rail spur or depot. This is visual-only and never affects the simulation.",
+    tip: "Each example run builds a different plant: slat, roller, trough or panel conveyors, hopper, pallet or cart infeed, bin, pallet or rack storage, its own floor markings and orientation, plus yard, harbour, workshop, dock, rail or depot site. Visual-only: the simulated cells never move.",
   },
   {
     title: "Box lifecycle",

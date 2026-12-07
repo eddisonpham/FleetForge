@@ -104,6 +104,7 @@ export class FactoryScene {
   // -- construction ------------------------------------------------------
   private buildWorld(): void {
     this.staticGroup.clear();
+    this.world.rotation.y = (this.theme.rotation * Math.PI) / 180;
     this.beltAMaterials = [];
     this.beltBMaterials = [];
     this.clawMaterials = [];
@@ -145,6 +146,41 @@ export class FactoryScene {
     });
     studs.instanceMatrix.needsUpdate = true;
     this.staticGroup.add(studs);
+    this.buildFloorDetail();
+  }
+
+  private buildFloorDetail(): void {
+    const theme = this.theme;
+    const [plateW, plateH] = theme.plate;
+    if (theme.floor === "aisle") {
+      for (const dz of [-plateH / 2 + 2.1, plateH / 2 - 2.1]) {
+        this.staticGroup.add(block([plateW - 1.4, 0.04, 0.9], theme.apronLine, [0, 0.01, dz]));
+      }
+      for (const dx of [-plateW / 2 + 2.1, plateW / 2 - 2.1]) {
+        this.staticGroup.add(block([0.9, 0.04, plateH - 1.4], theme.apronLine, [dx, 0.01, 0]));
+      }
+      return;
+    }
+    if (theme.floor === "tiles") {
+      for (let x = -plateW / 2 + 2; x < plateW / 2; x += 2.4) {
+        this.staticGroup.add(block([0.05, 0.03, plateH - 1], 0xffffff, [x, 0.012, 0]));
+      }
+      for (let z = -plateH / 2 + 2; z < plateH / 2; z += 2.4) {
+        this.staticGroup.add(block([plateW - 1, 0.03, 0.05], 0xffffff, [0, 0.012, z]));
+      }
+      return;
+    }
+    if (theme.floor === "patch") {
+      const patches: [number, number, number, number][] = [
+        [-plateW / 2 + 5, -plateH / 2 + 4.5, 5.4, 3.2],
+        [plateW / 2 - 6.2, -plateH / 2 + 5.2, 4.6, 2.6],
+        [plateW / 2 - 5.4, plateH / 2 - 4.4, 3.8, 2.4],
+        [-plateW / 2 + 4.2, plateH / 2 - 3.8, 4.2, 2.2],
+      ];
+      for (const [x, z, w, d] of patches) {
+        this.staticGroup.add(block([w, 0.03, d], 0xd9d3c6, [x, 0.012, z]));
+      }
+    }
   }
 
   private cell(x: number, y: number): [number, number] {
@@ -157,16 +193,70 @@ export class FactoryScene {
 
     const addBelt = (x: number, y: number, store: THREE.MeshLambertMaterial[]) => {
       const [wx, wz] = this.cell(x, y);
-      const slabMat = material(theme.belt);
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.2, 0.94), slabMat);
+      const surface = material(theme.belt);
+      store.push(surface);
+
+      if (theme.beltStyle === "roller") {
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.12, 0.9), surface);
+        bed.position.set(wx, 0.12, wz);
+        this.staticGroup.add(bed);
+        for (const dz of [-0.46, 0.46]) {
+          this.staticGroup.add(block([0.98, 0.2, 0.1], theme.rail, [wx, 0.1, wz + dz]));
+        }
+        for (let offset = -0.34; offset <= 0.35; offset += 0.17) {
+          const roller = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.075, 0.075, 0.84, 10),
+            material(0xb7bdc2),
+          );
+          roller.rotation.z = Math.PI / 2;
+          roller.position.set(wx, 0.21, wz + offset);
+          this.staticGroup.add(roller);
+        }
+        for (const dx of [-0.4, 0.4]) {
+          for (const dz of [-0.34, 0.34]) {
+            this.staticGroup.add(block([0.06, 0.16, 0.06], theme.rail, [wx + dx, 0.02, wz + dz]));
+          }
+        }
+        return;
+      }
+
+      if (theme.beltStyle === "trough") {
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.14, 0.9), surface);
+        bed.position.set(wx, 0.09, wz);
+        this.staticGroup.add(bed);
+        for (const dz of [-0.46, 0.46]) {
+          this.staticGroup.add(block([0.96, 0.26, 0.08], theme.rail, [wx, 0.14, wz + dz]));
+        }
+        for (const dx of [-0.28, 0.28]) {
+          const cleat = new THREE.Mesh(
+            new THREE.BoxGeometry(0.1, 0.06, 0.62),
+            material(theme.beltInlay),
+          );
+          cleat.position.set(wx + dx, 0.17, wz);
+          this.staticGroup.add(cleat);
+        }
+        return;
+      }
+
+      if (theme.beltStyle === "panel") {
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.18, 0.98), surface);
+        panel.position.set(wx, 0.09, wz);
+        this.staticGroup.add(panel);
+        for (const dz of [-0.24, 0.24]) {
+          this.staticGroup.add(block([0.86, 0.05, 0.08], theme.beltInlay, [wx, 0.2, wz + dz]));
+        }
+        for (const dz of [-0.46, 0.46]) {
+          this.staticGroup.add(block([0.98, 0.06, 0.1], theme.rail, [wx, 0.19, wz + dz]));
+        }
+        return;
+      }
+
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.2, 0.94), surface);
       slab.position.set(wx, 0.1, wz);
       this.staticGroup.add(slab);
-      store.push(slabMat);
-
       const inlay = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.05, 0.2), material(theme.beltInlay));
       inlay.position.set(wx, 0.21, wz);
       this.staticGroup.add(inlay);
-
       for (const dz of [-0.42, 0.42]) {
         const rail = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, 0.1), material(theme.rail));
         rail.position.set(wx, 0.16, wz + dz);
@@ -203,6 +293,7 @@ export class FactoryScene {
     pad(cells.claw_base[0], cells.claw_base[1], theme.rim, 0.2);
     pad(cells.staging[0], cells.staging[1], theme.staging, 0.26, this.stagingMaterials);
     pad(cells.shelf_drop[0], cells.shelf_drop[1], theme.rim, 0.2);
+    this.buildStationArchitecture(cells);
 
     for (const [x, y] of cells.shelf) {
       const [wx, wz] = this.cell(x, y);
@@ -227,12 +318,66 @@ export class FactoryScene {
     shelfWall(cells.shelf[cells.shelf.length - 1][0] + 1, cells.shelf[0][1], [0.14, 1.24, 5.3]);
   }
 
+  private buildStationArchitecture(cells: Layout["cells"]): void {
+    const theme = this.theme;
+    const [ix, iz] = this.cell(cells.infeed_buffer[0], cells.infeed_buffer[1]);
+    if (theme.stationStyle === "hopper") {
+      for (const dz of [-0.5, 0.5]) {
+        this.staticGroup.add(block([1.0, 0.52, 0.08], theme.rail, [ix, 0.28, iz + dz]));
+      }
+      for (const dx of [-0.5, 0.5]) {
+        this.staticGroup.add(block([0.08, 0.52, 1.0], theme.infeed, [ix + dx, 0.28, iz]));
+      }
+      this.staticGroup.add(block([0.52, 0.5, 0.52], theme.beltInlay, [ix, 0.26, iz]));
+    } else if (theme.stationStyle === "pallet") {
+      this.staticGroup.add(block([0.98, 0.08, 0.98], 0xa8a091, [ix, 0.04, iz]));
+      for (const dz of [-0.34, 0, 0.34]) {
+        this.staticGroup.add(block([1.0, 0.05, 0.12], 0xbcb3a2, [ix, 0.1, iz + dz]));
+      }
+    } else if (theme.stationStyle === "cart") {
+      for (const dx of [-0.42, 0.42]) {
+        for (const dz of [-0.42, 0.42]) {
+          this.staticGroup.add(block([0.06, 0.62, 0.06], PALETTE.steel, [ix + dx, 0.31, iz + dz]));
+        }
+      }
+      this.staticGroup.add(block([0.9, 0.06, 0.9], theme.beltInlay, [ix, 0.64, iz]));
+      this.staticGroup.add(block([0.06, 0.06, 0.6], PALETTE.steel, [ix, 0.55, iz + 0.62]));
+    }
+
+    const [sx, sz] = this.cell(cells.staging[0], cells.staging[1]);
+    if (theme.shelfStyle === "rack") {
+      for (const dx of [-0.48, 0.48]) {
+        for (const dz of [-0.48, 0.48]) {
+          this.staticGroup.add(block([0.07, 1.2, 0.07], PALETTE.steel, [sx + dx, 0.6, sz + dz]));
+        }
+      }
+      this.staticGroup.add(block([1.06, 0.06, 1.06], theme.rail, [sx, 1.22, sz]));
+    } else if (theme.shelfStyle === "pallet") {
+      this.staticGroup.add(block([1.0, 0.07, 1.0], 0xa8a091, [sx, 0.3, sz]));
+      for (const dz of [-0.34, 0, 0.34]) {
+        this.staticGroup.add(block([1.02, 0.05, 0.12], 0xbcb3a2, [sx, 0.35, sz + dz]));
+      }
+    }
+
+    for (const [x, y] of cells.shelf) {
+      const [wx, wz] = this.cell(x, y);
+      if (theme.shelfStyle === "rack") {
+        for (const dx of [-0.4, 0.4]) {
+          this.staticGroup.add(block([0.06, 1.3, 0.06], PALETTE.steel, [wx + dx, 0.65, wz + 0.36]));
+        }
+      } else if (theme.shelfStyle === "pallet") {
+        this.staticGroup.add(block([0.9, 0.07, 0.9], 0xa8a091, [wx, 0.5, wz]));
+      }
+    }
+  }
+
   private buildClaw(): void {
     const theme = this.theme;
     const [cx, cz] = this.cell(this.layout.cells.claw_base[0], this.layout.cells.claw_base[1]);
     const postMat = material(theme.belt);
     const beamMat = material(PALETTE.clawArm);
     this.clawMaterials.push(postMat, beamMat);
+    this.carriage.clear();
 
     if (theme.clawStyle === "jib") {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.1, 0.2), postMat);
@@ -499,9 +644,18 @@ export class FactoryScene {
     this.camera.position.set(...theme.camera);
     this.camera.lookAt(0, 0.3, 0);
     this.buildWorld();
-    this.amrStripes[0]?.color.setHex(theme.amr[0]);
-    this.amrStripes[1]?.color.setHex(theme.amr[1]);
+    this.rebuildAmrs();
     this.resize();
+  }
+
+  private rebuildAmrs(): void {
+    for (const group of this.amrGroups) this.dynamicGroup.remove(group);
+    for (const marker of this.humanMarkers) this.dynamicGroup.remove(marker);
+    this.amrGroups.length = 0;
+    this.amrBodies.length = 0;
+    this.amrStripes.length = 0;
+    this.humanMarkers.length = 0;
+    this.buildAmrs();
   }
 
   pushFrame(frame: Frame, previous: Frame | null, live: boolean): void {

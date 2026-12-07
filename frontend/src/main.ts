@@ -1,4 +1,5 @@
 import {
+  closeSession,
   createSession,
   fetchEpisode,
   fetchEpisodes,
@@ -275,6 +276,15 @@ function seedPayload(): Record<string, number> {
 
 async function startSession(fromDemo = false): Promise<void> {
   app.socket?.close();
+  if (app.sessionId) {
+    const previous = app.sessionId;
+    app.sessionId = null;
+    try {
+      await closeSession(previous);
+    } catch {
+      /* the previous session may already be gone */
+    }
+  }
   resetTimeline();
   const speed = Number(byId<HTMLSelectElement>("speed").value);
   const body = {

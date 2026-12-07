@@ -1,10 +1,10 @@
 # STATUS
 
-Last updated: 2026-12-07, post-release viewer refresh (clean theme, plant environments, run drawer) + native toolchain check
+Last updated: 2026-12-07, post-release viewer refresh (plant variation per run, run drawer) + native toolchain check
 
 ## Current position
 - Current step: 22 Final sweep and handoff — complete; viewer refresh (D-014) complete
-- Tree state: green (`ruff`, `ruff format --check`, `mypy`, 264 Python tests, 17 viewer tests, 2 e2e pass). Viewer: six plant environments, example-run drawer, and per-run vehicle designs reviewed in `work/screenshots/env-*.png` and `drawer.png`.
+- Tree state: green (`ruff`, `ruff format --check`, `mypy`, 264 Python tests, 19 viewer tests, 2 e2e pass). Viewer: six example runs that each build a different plant (slat/roller/trough/panel conveyors, pallet/hopper/cart infeed, pallet/rack/bin storage, floor treatment, 0/90/180/270 orientation, per-run AMR and claw), reviewed in `work/screenshots/check-*.png`; example-run drawer in `drawer.png`.
 - Native core: toolchain now confirmed working (MSVC 2022 Build Tools, Windows SDK 10.0.26100,
   CMake 4.1.3, Ninja 1.13.2) after the D-011 check missed the Visual Studio installation.
   D-015 supersedes that environment reason; no native sources exist yet, so the backend is py.
@@ -40,8 +40,9 @@ Last updated: 2026-12-07, post-release viewer refresh (clean theme, plant enviro
 - `uv run ruff check src tests` — All checks passed
 - `uv run ruff format --check src tests` — 94 files already formatted
 - `uv run mypy` — Success: no issues found in 72 source files
-- `uv run pytest` — 262 passed in 24.49s (includes the Playwright e2e)
-- `cd frontend && npx vitest run` — 12 passed; `npx tsc --noEmit` clean
+- `uv run pytest` — 264 passed in 33.62s (includes the Playwright e2e)
+- `cd frontend && npx vitest run` — 19 passed; `npx tsc --noEmit` clean
+- `work/check_envs.py` — six example runs render six distinct canvases, no page errors, twice in a row on one server (no 409 after the session-close fix)
 - `uv run fleetforge bench` — 7,782 ticks/s (no recording); 2,742 ticks/s recording
 - Golden traces: 14 files, all reproduce (digest, counters, 100-tick samples)
 

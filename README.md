@@ -77,9 +77,11 @@ chain digest. `fleetforge replay` proves it per episode; `tests/golden/` holds c
 
 The viewer is a clean light control room around an isometric Three.js floor. **Example runs**
 opens a side panel with six sessions from nominal to severe; each switches scenario, seed,
-controllers, speed and the plant around the fixed working floor (yard, harbour, workshop,
-loading dock, rail spur or depot), including the AMR and claw design. A seven-page quick-start
-guide opens on first visit and any time from **Guide**.
+controllers, speed and how the plant is built around the fixed working floor: conveyor construction
+(slat, roller, trough, panel), infeed (pallet, hopper, cart), storage (pallet, rack, bin), floor
+treatment and plant orientation, the site (yard, harbour, workshop, loading dock, rail spur or
+depot), and the AMR and claw design. All of it is visual: the simulated cells are identical in
+every run. A seven-page quick-start guide opens on first visit and any time from **Guide**.
 
 The floor shows the belts, the claw gantry, both AMRs and every box by status. Panels cover
 run controls, session setup, agents, metrics, the event log and disruption injection; Replay

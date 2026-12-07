@@ -145,3 +145,12 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 - Reason: The request is about the presented environment; changing the simulated layout would break determinism guarantees and the step 22 acceptance evidence.
 - Impact: frontend/src/scene/*, frontend/src/ui/showcase.ts, frontend/src/main.ts, README viewer section; no simulator, API or recording change.
 - Reversible: yes
+
+### D-017: Each example run builds a different plant (conveyor, stations, storage, floor, orientation)
+- Step: 15 (viewer refresh, follow-up)
+- Context: D-016 dressed one identical belt-and-aisle build with different site props. The product owner reviewed it and asked for different conveyor set-ups, not the same platform re-dressed, and pointed out the agents still looked identical.
+- Decision: Every theme now carries its own plant construction: belt style (`slat`, `roller`, `trough`, `panel`), infeed style (`pallet`, `hopper`, `cart`), storage style (`pallet`, `rack`, `bin`), floor treatment (`plain`, `aisle`, `tiles`, `patch`) and plant orientation (0, 90, 180 or 270 degrees, applied to the world group). Rendering rebuilds the AMR bodies and claw mount when the theme changes. All of it stays presentation-only: the simulated cells, belts, claw and AMR poses come from the same fixed layout and unchanged frames.
+- Alternatives considered: per-scenario simulated layouts, which docs/04 forbids and which would invalidate the golden hashes; recolouring only, which the owner rejected twice.
+- Reason: The owner wants each preset to read as a different plant. Varying construction, not the simulated geometry, satisfies that without touching determinism, masks or observations.
+- Impact: frontend/src/scene/palette.ts, frontend/src/scene/renderer.ts (belt/station/shelf/floor builders, world rotation, AMR rebuild), frontend/src/ui/tutorial-model.ts, README viewer section, frontend/tests/themes.test.ts (unique plant signature per run). `setTheme` now rebuilds AMRs, fixing the bug where the first run's vehicles persisted.
+- Reversible: yes
