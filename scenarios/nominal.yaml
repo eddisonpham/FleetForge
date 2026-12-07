@@ -1,0 +1,7 @@
+schema_version: 1
+name: nominal
+description: Nominal line with no generated disruptions.
+tier: nominal
+layout: default_workflow
+disruptions:
+  max_concurrent: 2

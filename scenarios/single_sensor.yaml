@@ -1,0 +1,9 @@
+schema_version: 1
+name: single_sensor
+description: Sensor dropouts only - remote observation fields go missing.
+tier: single
+layout: default_workflow
+disruptions:
+  max_concurrent: 1
+  rates_ppm:
+    sensor_dropout: 5000

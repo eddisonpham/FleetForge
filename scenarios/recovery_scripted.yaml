@@ -1,0 +1,12 @@
+schema_version: 1
+name: recovery_scripted
+description: No generated faults; four hand-scripted disruptions for recovery drills.
+tier: recovery
+layout: default_workflow
+disruptions:
+  max_concurrent: 2
+  scripted:
+    - { type: belt_jam, target: belt_b, onset: 150, duration: 25 }
+    - { type: claw_grasp_failure, target: claw, onset: 300, duration: 60, severity: 800 }
+    - { type: amr_unavailable, target: amr_1, onset: 400, duration: 40 }
+    - { type: sensor_dropout, target: sensor, onset: 450, duration: 20, agents: 7 }

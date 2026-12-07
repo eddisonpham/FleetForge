@@ -1,0 +1,173 @@
+"""World invariants (docs/04 section 7), used by tests and validators."""
+
+from __future__ import annotations
+
+from fleetforge.catalogue.entities import (
+    BELT_SLOTS,
+    COUNTER_NAMES,
+    INFEED_CAPACITY,
+    STAGING_CAPACITY,
+    standable,
+)
+from fleetforge.errors import SimulationError
+from fleetforge.world.state import World
+
+HELD_PHASES = (2, 3, 4)
+
+
+def container_of(world: World, box_id: int) -> set[str]:
+    """Every container holding the id (should be exactly one)."""
+    found: set[str] = set()
+    if box_id in world.infeed:
+        found.add("infeed")
+    if box_id in world.staging:
+        found.add("staging")
+    for belt_name, belt in (("belt_a", world.belt_a), ("belt_b", world.belt_b)):
+        if box_id in belt.slots:
+            found.add(belt_name)
+    if world.claw.held_box == box_id:
+        found.add("claw")
+    for index, amr in enumerate(world.amrs):
+        if amr.carrying == box_id:
+            found.add(f"amr_{index}")
+    return found
+
+
+STATUS_CONTAINER = {
+    0: "infeed",
+    1: "belt_a|belt_b",
+    2: "claw",
+    3: "staging",
+    4: "amr_0|amr_1",
+}
+
+
+def check_invariants(world: World) -> list[str]:
+    """Return every violated invariant as a short message; empty means consistent."""
+    problems: list[str] = []
+    problems.extend(_check_boxes(world))
+    problems.extend(_check_containers(world))
+    problems.extend(_check_amrs(world))
+    problems.extend(_check_claw(world))
+    problems.extend(_check_counters(world))
+    problems.extend(_check_belts(world))
+    return problems
+
+
+def assert_invariants(world: World) -> None:
+    """Raise :class:`SimulationError` on the first violated invariant."""
+    problems = check_invariants(world)
+    if problems:
+        raise SimulationError("; ".join(problems))
+
+
+def _check_boxes(world: World) -> list[str]:
+    problems: list[str] = []
+    for index, box in enumerate(world.boxes):
+        if box.id != index:
+            problems.append(f"box id {box.id} out of order at index {index}")
+        if box.status not in range(7):
+            problems.append(f"box {box.id} has invalid status {box.status}")
+        if box.processed not in (0, 1):
+            problems.append(f"box {box.id} has invalid processed flag {box.processed}")
+        if box.delivered_tick < -1:
+            problems.append(f"box {box.id} has invalid delivered_tick {box.delivered_tick}")
+        expected = STATUS_CONTAINER.get(box.status)
+        if expected is None:
+            if container_of(world, box.id):
+                problems.append(f"box {box.id} is terminal but still in a container")
+        else:
+            found = container_of(world, box.id)
+            if not found:
+                problems.append(f"box {box.id} (status {box.status}) is in no container")
+            elif not found <= set(expected.split("|")):
+                problems.append(
+                    f"box {box.id} status {box.status} disagrees with container {sorted(found)}"
+                )
+            if len(found) > 1:
+                problems.append(f"box {box.id} is in several containers {sorted(found)}")
+    return problems
+
+
+def _check_containers(world: World) -> list[str]:
+    problems: list[str] = []
+    if len(world.infeed) > INFEED_CAPACITY:
+        problems.append("infeed over capacity")
+    if len(world.staging) > STAGING_CAPACITY:
+        problems.append("staging over capacity")
+    seen: dict[int, str] = {}
+    places: list[tuple[str, list[int]]] = [
+        ("infeed", world.infeed),
+        ("staging", world.staging),
+        ("belt_a", world.belt_a.slots),
+        ("belt_b", world.belt_b.slots),
+    ]
+    for name, container in places:
+        for value in container:
+            if value == -1:
+                continue
+            if value < 0 or value >= len(world.boxes):
+                problems.append(f"{name} holds unknown box id {value}")
+                continue
+            if value in seen:
+                problems.append(f"box {value} appears in {seen[value]} and {name}")
+            seen[value] = name
+    return problems
+
+
+def _check_amrs(world: World) -> list[str]:
+    problems: list[str] = []
+    cells = [(amr.x, amr.y) for amr in world.amrs]
+    if len(set(cells)) != len(cells):
+        problems.append("two AMRs share a cell")
+    for index, (x, y) in enumerate(cells):
+        if not standable(x, y):
+            problems.append(f"amr_{index} stands on a non-standable cell ({x},{y})")
+        if world.amrs[index].carrying >= len(world.boxes):
+            problems.append(f"amr_{index} carries unknown box {world.amrs[index].carrying}")
+    return problems
+
+
+def _check_claw(world: World) -> list[str]:
+    problems: list[str] = []
+    claw = world.claw
+    if claw.phase not in range(5):
+        problems.append(f"claw phase {claw.phase} out of range")
+    if claw.timer < 0:
+        problems.append("claw timer is negative")
+    if claw.phase in HELD_PHASES and claw.held_box < 0:
+        problems.append("claw phase implies a held box but held_box is -1")
+    if claw.phase not in HELD_PHASES and claw.held_box != -1:
+        problems.append("claw holds a box in a phase that forbids it")
+    return problems
+
+
+def _check_counters(world: World) -> list[str]:
+    problems: list[str] = []
+    counters = world.counters.as_dict()
+    for name in COUNTER_NAMES:
+        if counters[name] < 0:
+            problems.append(f"counter {name} is negative")
+    if counters["arrivals"] != counters["admitted"] + counters["rejected"]:
+        problems.append("conservation broken: arrivals != admitted + rejected")
+    in_system = world.in_system()
+    if counters["admitted"] != counters["delivered"] + counters["dropped"] + in_system:
+        problems.append("conservation broken: admitted != delivered + dropped + in system")
+    if counters["admitted"] != len(world.boxes):
+        problems.append("admitted disagrees with the box list length")
+    return problems
+
+
+def _check_belts(world: World) -> list[str]:
+    problems: list[str] = []
+    for name, belt in (("belt_a", world.belt_a), ("belt_b", world.belt_b)):
+        if len(belt.slots) != BELT_SLOTS:
+            problems.append(f"{name} does not have {BELT_SLOTS} slots")
+        if not 0 <= belt.speed <= 1000:
+            problems.append(f"{name} speed {belt.speed} outside 0..1000")
+        if belt.progress < 0:
+            problems.append(f"{name} progress is negative")
+    return problems
+
+
+__all__ = ["assert_invariants", "check_invariants", "container_of"]

@@ -1,0 +1,23 @@
+schema_version: 1
+name: shifted_severe
+description: All seven fault types with shifted, more severe bands.
+tier: shifted
+layout: default_workflow
+disruptions:
+  max_concurrent: 3
+  rates_ppm:
+    belt_slowdown: 3000
+    belt_jam: 3000
+    claw_grasp_failure: 3000
+    claw_payload_drop: 3000
+    amr_unavailable: 3000
+    demand_surge: 3000
+    sensor_dropout: 3000
+  bands:
+    belt_slowdown: { severity_low: 100, severity_high: 400, duration_low: 40, duration_high: 100 }
+    belt_jam: { severity_low: 0, severity_high: 0, duration_low: 20, duration_high: 60 }
+    claw_grasp_failure: { severity_low: 600, severity_high: 900, duration_low: 50, duration_high: 120 }
+    claw_payload_drop: { severity_low: 400, severity_high: 800, duration_low: 40, duration_high: 100 }
+    amr_unavailable: { severity_low: 1000, severity_high: 1000, duration_low: 40, duration_high: 100 }
+    demand_surge: { severity_low: 3000, severity_high: 4000, duration_low: 50, duration_high: 120 }
+    sensor_dropout: { severity_low: 1000, severity_high: 1000, duration_low: 30, duration_high: 80 }

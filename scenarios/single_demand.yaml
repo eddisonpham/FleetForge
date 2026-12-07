@@ -1,0 +1,9 @@
+schema_version: 1
+name: single_demand
+description: Demand surges only - arrival rate multiplied for a while.
+tier: single
+layout: default_workflow
+disruptions:
+  max_concurrent: 1
+  rates_ppm:
+    demand_surge: 5000

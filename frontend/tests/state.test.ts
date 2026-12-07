@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+
+import { boxesFromState, deliveredStack, isoProject } from "../src/model/layout";
+import { CLAW_PHASES, decodeState, queueSize, STATE_LENGTH } from "../src/model/state";
+import { PALETTE, boxColor } from "../src/scene/palette";
+import type { SimState } from "../src/model/types";
+
+function vector(): number[] {
+  const state = new Array<number>(STATE_LENGTH).fill(0);
+  for (const index of [13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 37, 38]) {
+    state[index] = -1;
+  }
+  state[0] = 7;
+  state[1] = 11;
+  state[5] = 3;
+  state[12] = 1;
+  state[13] = 101;
+  state[19] = 1000;
+  state[20] = 500;
+  state[21] = 42;
+  state[26] = 1000;
+  state[33] = 2;
+  state[35] = 42;
+  state[36] = 0;
+  state[39] = 4;
+  state[40] = 7;
+  state[41] = -1;
+  state[43] = 16;
+  state[44] = 7;
+  state[45] = 55;
+  state[47] = 1;
+  state[50] = 1500;
+  state[51] = 3;
+  state[52] = 2;
+  return state;
+}
+
+describe("decodeState", () => {
+  it("maps every documented field", () => {
+    const state = decodeState(vector());
+    expect(state.tick).toBe(7);
+    expect(state.counters.arrivals).toBe(11);
+    expect(state.counters.dropped).toBe(3);
+    expect(state.infeedCount).toBe(1);
+    expect(state.infeedIds).toEqual([101]);
+    expect(state.beltASlots[0]).toBe(42);
+    expect(state.beltBSlots.every((slot) => slot < 0)).toBe(true);
+    expect(state.clawPhase).toBe(2);
+    expect(state.clawHeld).toBe(42);
+    expect(state.amrs[0]).toEqual({ x: 4, y: 7, carrying: -1, processed: 0 });
+    expect(state.amrs[1].carrying).toBe(55);
+    expect(state.demandMult).toBe(1500);
+    expect(state.activeEventCount).toBe(2);
+  });
+
+  it("rejects a short vector", () => {
+    expect(() => decodeState([1, 2, 3])).toThrow(/53/);
+  });
+
+  it("names claw phases", () => {
+    expect(CLAW_PHASES[0]).toBe("IDLE");
+    expect(CLAW_PHASES[4]).toBe("RELEASING");
+  });
+
+  it("counts the live queue", () => {
+    expect(queueSize(decodeState(vector()))).toBe(2);
+  });
+});
+
+describe("layout helpers", () => {
+  it("projects isometric coordinates symmetrically", () => {
+    const centre = isoProject(0, 0);
+    expect(centre.sx).toBeCloseTo(0);
+    expect(centre.sy).toBeCloseTo(0);
+    const xAxis = isoProject(1, 0);
+    const yAxis = isoProject(0, 1);
+    expect(xAxis.sx).toBeGreaterThan(0);
+    expect(yAxis.sx).toBeLessThan(0);
+    expect(xAxis.sy).toBeCloseTo(yAxis.sy);
+  });
+
+  it("places belt boxes using the belt slots", () => {
+    const state = { ...decodeState(vector()) } as SimState;
+    state.beltASlots = [10, -1, 11, -1, -1];
+    state.stagingIds = [12];
+    state.infeedIds = [];
+    state.amrs[1].carrying = -1;
+    state.clawHeld = -1;
+    const boxes = boxesFromState(state);
+    expect(boxes.map((box) => box.id).sort((a, b) => a - b)).toEqual([10, 11, 12]);
+    expect(boxes.find((box) => box.id === 10)?.status).toBe(1);
+    expect(boxes.find((box) => box.id === 12)?.status).toBe(3);
+  });
+
+  it("stacks at most twelve delivered boxes", () => {
+    const state = decodeState(vector());
+    state.counters.delivered = 40;
+    expect(deliveredStack(state)).toHaveLength(12);
+  });
+});
+
+describe("palette", () => {
+  it("uses distinct status colours", () => {
+    const colors = new Set([0, 1, 2, 3, 4, 5, 6].map(boxColor));
+    expect(colors.size).toBe(7);
+    expect(boxColor(5)).toBe(PALETTE.boxDelivered);
+  });
+});

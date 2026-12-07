@@ -1,0 +1,10 @@
+schema_version: 1
+name: single_conveyor
+description: Conveyor faults only - slowdowns and jams on either belt.
+tier: single
+layout: default_workflow
+disruptions:
+  max_concurrent: 1
+  rates_ppm:
+    belt_slowdown: 3000
+    belt_jam: 3000

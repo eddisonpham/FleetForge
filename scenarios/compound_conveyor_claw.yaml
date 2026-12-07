@@ -1,0 +1,12 @@
+schema_version: 1
+name: compound_conveyor_claw
+description: Conveyor and claw faults together.
+tier: compound
+layout: default_workflow
+disruptions:
+  max_concurrent: 2
+  rates_ppm:
+    belt_slowdown: 3000
+    belt_jam: 2000
+    claw_grasp_failure: 3000
+    claw_payload_drop: 2000

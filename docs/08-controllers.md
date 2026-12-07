@@ -1,0 +1,67 @@
+# 08. Controllers
+
+Controllers decide actions for agents. They are baselines and tools, not learning code. Learning arrives in later releases (docs/13).
+
+## 1. Contract
+
+- A controller is created per agent by a factory in the registry (`controllers/registry`), from an id string such as `fixed_roles`.
+- It receives, at episode start, the agent id, the static map (the scenario's layout and the cell coordinates in docs/04), and the controller seed. At each tick it receives only the decoded observation vector and the action mask for its agent, and returns an action code.
+- It never receives or imports world state (invariant P1). It may keep private memory between ticks (for example the last known value of a remote field) but it must be reset at episode start and must be a pure function of its inputs and seed.
+- It must always return an action that is true in the mask (NOOP is always true). Controllers do not rely on the simulator's sanitizing.
+- Every controller declares its action source tag: `scripted`, `heuristic`, `random` (the registry maps each id to one tag; `human` is the tag for the human controller).
+
+| Id | Source tag |
+| --- | --- |
+| idle | scripted |
+| random_valid | random |
+| fixed_roles | scripted |
+| greedy_nearest | heuristic |
+| recovery_aware | heuristic |
+| human | human |
+
+Assignment: the CLI, scenario and server accept either one controller id for all agents, or a per-agent mapping. Default: `fixed_roles` for all agents.
+
+## 2. Static map and pathfinding (shared by the navigating controllers)
+
+- Navigation uses the static map from docs/04 section 2: standable cells only. Other AMRs are ignored by the planner and handled by mask checks.
+- Goal cells: infeed pick (2,5), belt load (3,5), staging pick (16,5), shelf drop (17,5).
+- For each goal, compute once a distance field with breadth-first search from the goal over standable cells, using 4-neighbors. Cache it for the episode.
+- **Next move:** from the current cell, list the neighbor moves in the fixed order UP, DOWN, LEFT, RIGHT whose distance is exactly the current distance minus 1. Return the first one whose mask is true. If none are true, return NOOP.
+- If the current distance field value is unreachable, return NOOP (not expected on the default layout).
+
+## 3. Controllers
+
+### idle
+Always NOOP. Used for tests and to watch disruptions without any control.
+
+### random_valid
+Chooses uniformly among the actions whose mask is true, using the keyed draw (stream `ctrl`, keys = (agent index, tick), master seed = the controller seed): the index is the draw modulo the number of valid actions, over the valid actions in ascending code order. Never uses global randomness.
+
+### fixed_roles
+A scripted two-role line.
+- **amr_0 (supplier).** If not carrying: if the mask allows PICK, PICK; otherwise move toward the infeed pick cell. If carrying: if the mask allows DROP, DROP; otherwise move toward the belt load cell. (It only ever carries unprocessed boxes.)
+- **amr_1 (taker).** If not carrying: if the mask allows PICK, PICK; otherwise move toward the staging pick cell. If carrying: if the mask allows DROP, DROP; otherwise move toward the shelf drop cell.
+- **claw_0.** If the mask allows PICK, PICK; otherwise if the mask allows RELEASE, RELEASE; otherwise NOOP.
+- If an AMR is already at its goal cell and no move is needed, return NOOP.
+
+### greedy_nearest
+Both AMRs can do both jobs; the claw behaves as in fixed_roles.
+- **Not carrying.** If the mask allows PICK, PICK. Otherwise choose a pickup goal among {infeed pick cell, staging pick cell}, using remembered counts (infeed_count and staging_count; a missing value -1 keeps the last known value, initially 0). A goal is a candidate if its count is above zero. Among candidates choose the smaller Manhattan distance from the AMR; ties go to the staging goal. If the peer AMR is not carrying, is nearer to that goal, and another candidate exists, take the other candidate. If there is no candidate, move toward the infeed pick cell. Then take the next move toward the chosen goal.
+- **Carrying.** Carrying code 1 (unprocessed) goes to the belt load cell and DROPs when the mask allows; code 2 (processed) goes to the shelf drop cell and DROPs when the mask allows.
+
+### recovery_aware
+Like greedy_nearest, with these differences:
+- Pickup choice uses a pressure score instead of distance: score(infeed) = 4 * infeed_count - distance; score(staging) = 12 * staging_count - distance (remembered counts as above). The highest score wins; ties go to staging.
+- At observation level 0, if the peer's oracle flag shows it unavailable, the peer is ignored in the "peer is nearer" rule.
+- If the AMR itself is unavailable (own_unavailable = 1) it returns NOOP.
+- The claw behaves as in fixed_roles.
+
+### human
+Returns the pending action supplied from outside (the viewer or an API call) for the agent, or NOOP if none (or, in the server's wait mode, the session pauses until one is supplied; docs/09 section 7). Never random, never reads the world.
+
+## 4. Quality bar (tested in docs/12)
+
+- Every controller returns only mask-true actions over full episodes on every preset.
+- Controllers are deterministic: same inputs and seed give the same actions.
+- On the `nominal` preset with seeds 0..9, `fixed_roles` and `greedy_nearest` each deliver at least 80% of arrived boxes on average; the 80% bar exposes bugs, it is not a performance target. `recovery_aware` must deliver at least as many boxes as `idle`, which delivers none.
+- Ranking claims between controllers are not tested; the MVP only guarantees that they work.

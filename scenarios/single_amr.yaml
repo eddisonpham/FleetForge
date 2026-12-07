@@ -1,0 +1,9 @@
+schema_version: 1
+name: single_amr
+description: AMR outages only - one AMR goes offline at a time.
+tier: single
+layout: default_workflow
+disruptions:
+  max_concurrent: 1
+  rates_ppm:
+    amr_unavailable: 5000

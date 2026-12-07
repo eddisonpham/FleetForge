@@ -1,0 +1,364 @@
+"""Shallow validators V1 to V13 (docs/07 section 6)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from fleetforge.catalogue.entities import (
+    AGENTS,
+    EVENT_ELIGIBLE_TARGETS,
+    EVENT_TYPE_NAMES,
+    TARGET_NAMES,
+    standable,
+)
+from fleetforge.recording.reader import read_episode
+from fleetforge.recording.schema import MANIFEST_KEYS, TABLES
+from fleetforge.recording.summary import build_summary
+from fleetforge.version import CATALOGUE_VERSION, SCHEMA_VERSION, SIMULATOR_VERSION
+from fleetforge.world.canonical import chain_next, chain_start
+
+CHECK_IDS = (
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V6",
+    "V7",
+    "V8",
+    "V9",
+    "V10",
+    "V11",
+    "V12",
+    "V13",
+)
+
+
+def validate_shallow(path: Path | str) -> dict[str, Any]:
+    """Run V1 to V13 and return the report structure."""
+    try:
+        episode = read_episode(path)
+    except Exception as exc:  # noqa: BLE001
+        return _report([("V1", "folder", -1, f"cannot read episode: {exc}")], "shallow")
+    errors: list[tuple[str, str, int, str]] = []
+    for check in (
+        _v1,
+        _v2,
+        _v3,
+        _v4,
+        _v5,
+        _v6,
+        _v7,
+        _v8,
+        _v9,
+        _v10,
+        _v11,
+        _v12,
+        _v13,
+    ):
+        try:
+            errors.extend(check(episode))
+        except Exception as exc:  # noqa: BLE001
+            errors.append((check.__name__.upper().replace("_V", "V"), "unknown", -1, str(exc)))
+    return _report(errors, "shallow")
+
+
+def _report(errors: list[tuple[str, str, int, str]], level: str) -> dict[str, Any]:
+    checks = []
+    failed = {error[0] for error in errors}
+    for check_id in CHECK_IDS:
+        checks.append(
+            {
+                "id": check_id,
+                "level": "shallow",
+                "ok": check_id not in failed,
+                "failures": [e for e in errors if e[0] == check_id],
+            }
+        )
+    return {
+        "ok": not errors,
+        "level": level,
+        "checks": checks,
+        "errors": [
+            {"id": error[0], "table": error[1], "row": error[2], "reason": error[3]}
+            for error in errors
+        ],
+    }
+
+
+def _v1(episode: Any) -> list[tuple[str, str, int, str]]:
+    problems = []
+    for name in (
+        "manifest.json",
+        "scenario.yaml",
+        "trajectory.parquet",
+        "agent_steps.parquet",
+        "events.parquet",
+        "boxes.parquet",
+        "summary.json",
+    ):
+        if not (episode.path / name).is_file():
+            problems.append(("V1", name, -1, "required file missing"))
+    manifest = episode.manifest
+    for key in MANIFEST_KEYS:
+        if key not in manifest:
+            problems.append(("V1", "manifest.json", -1, f"missing key {key}"))
+    if int(manifest.get("schema_version", -1)) != SCHEMA_VERSION:
+        problems.append(("V1", "manifest.json", -1, "unsupported schema_version"))
+    if manifest.get("simulator_version") != SIMULATOR_VERSION:
+        problems.append(("V1", "manifest.json", -1, "simulator_version mismatch"))
+    if manifest.get("catalogue_version") != CATALOGUE_VERSION:
+        problems.append(("V1", "manifest.json", -1, "catalogue_version mismatch"))
+    return problems
+
+
+def _v2(episode: Any) -> list[tuple[str, str, int, str]]:
+    problems = []
+    for name, schema in TABLES.items():
+        table = episode.tables[name]
+        if table.num_columns == 0:
+            problems.append(("V2", name, -1, "table missing"))
+            continue
+        if table.schema.names != schema.names:
+            problems.append(("V2", name, -1, "column names differ from the schema"))
+            continue
+        for expected, actual in zip(schema.types, table.schema.types, strict=True):
+            if expected != actual:
+                problems.append(("V2", name, -1, f"type mismatch: {expected} != {actual}"))
+    return problems
+
+
+def _v3(episode: Any) -> list[tuple[str, str, int, str]]:
+    problems = []
+    rows = episode.trajectory
+    ticks = [int(row["tick"]) for row in rows]
+    if ticks != list(range(len(ticks))):
+        problems.append(("V3", "trajectory.parquet", -1, "ticks are not contiguous from 0"))
+    agents = episode.agent_steps
+    if len(agents) != 3 * max(len(ticks) - 1, 0):
+        problems.append(("V3", "agent_steps.parquet", -1, "expected three rows per tick"))
+    for index, row in enumerate(agents):
+        if row["agent"] not in AGENTS:
+            problems.append(("V3", "agent_steps.parquet", index, f"bad agent {row['agent']}"))
+        if int(row["tick"]) != index // 3:
+            problems.append(("V3", "agent_steps.parquet", index, "ticks out of order"))
+    return problems
+
+
+def _v4(episode: Any) -> list[tuple[str, str, int, str]]:
+    problems = []
+    for index, row in enumerate(episode.trajectory):
+        if len(row["state"]) != 53:
+            problems.append(("V4", "trajectory.parquet", index, "state length is not 53"))
+    for index, row in enumerate(episode.agent_steps):
+        length = 28 if row["agent"] == "claw_0" else 34
+        if len(row["obs"]) != length or len(row["next_obs"]) != length:
+            problems.append(("V4", "agent_steps.parquet", index, "observation length wrong"))
+        if len(row["mask"]) != (3 if row["agent"] == "claw_0" else 7):
+            problems.append(("V4", "agent_steps.parquet", index, "mask length wrong"))
+        if len(row["reward_components"]) != 5:
+            problems.append(("V4", "agent_steps.parquet", index, "reward components length"))
+    return problems
+
+
+def _v5(episode: Any) -> list[tuple[str, str, int, str]]:
+    problems = []
+    for index, row in enumerate(episode.agent_steps):
+        mask = row["mask"]
+        action = int(row["action"])
+        valid = bool(row["action_valid"])
+        executed = int(row["action_executed"])
+        if not 0 <= action < len(mask):
+            problems.append(("V5", "agent_steps.parquet", index, "action out of range"))
+            continue
+        if mask[action] != valid:
+            problems.append(("V5", "agent_steps.parquet", index, "mask disagrees with validity"))
+        if not valid and executed != 0:
+            problems.append(("V5", "agent_steps.parquet", index, "invalid action not NOOP"))
+        if not 0 <= executed < len(mask):
+            problems.append(("V5", "agent_steps.parquet", index, "executed action out of range"))
+    return problems
+
+
+def _v6(episode: Any) -> list[tuple[str, str, int, str]]:
+    problems = []
+    for index, row in enumerate(episode.agent_steps):
+        components = [int(value) for value in row["reward_components"]]
+        if int(row["reward"]) != sum(components):
+            problems.append(("V6", "agent_steps.parquet", index, "reward is not the sum"))
+        checks = (
+            components[0] >= 0 and components[0] % 1000 == 0,
+            components[1] <= 0 and components[1] % 500 == 0,
+            components[2] <= 0 and components[2] % 1000 == 0,
+            components[3] <= 0 and components[3] % 2 == 0,
+            components[4] in (0, -10),
+        )
+        if not all(checks):
+            problems.append(
+                ("V6", "agent_steps.parquet", index, "component outside allowed values")
+            )
+    return problems
+
+
+def _v7(episode: Any) -> list[tuple[str, str, int, str]]:
+    problems = []
+    rows = episode.agent_steps
+    last = len(rows) - 3
+    full = bool(episode.manifest.get("truncated", False))
+    for index, row in enumerate(rows):
+        if row["terminated"]:
+            problems.append(("V7", "agent_steps.parquet", index, "terminated must be false"))
+        expected = full and index >= last
+        if bool(row["truncated"]) != expected:
+            problems.append(("V7", "agent_steps.parquet", index, "truncated flag wrong"))
+    trajectory = episode.trajectory
+    if trajectory and int(trajectory[-1]["tick"]) != int(episode.manifest["ticks"]):
+        problems.append(("V7", "trajectory.parquet", -1, "last tick != manifest ticks"))
+    return problems
+
+
+def _v8(episode: Any) -> list[tuple[str, str, int, str]]:
+    problems = []
+    rows = episode.agent_steps
+    for index in range(0, max(len(rows) - 3, 0), 3):
+        for offset in range(3):
+            current = rows[index + offset]
+            following = rows[index + 3 + offset]
+            if current["next_obs"] != following["obs"]:
+                problems.append(
+                    ("V8", "agent_steps.parquet", index + offset, "next_obs != next obs")
+                )
+    return problems
+
+
+def _v9(episode: Any) -> list[tuple[str, str, int, str]]:
+    problems = []
+    previous: list[int] | None = None
+    for index, row in enumerate(episode.trajectory):
+        state = [int(value) for value in row["state"]]
+        counters = state[1:12]
+        arrivals, admitted, rejected = counters[0], counters[1], counters[2]
+        if arrivals != admitted + rejected:
+            problems.append(("V9", "trajectory.parquet", index, "conservation broken"))
+        if previous is not None:
+            for name, before, after in zip(
+                ("arrivals", "admitted", "rejected", "delivered", "dropped"),
+                previous[:5],
+                counters[:5],
+                strict=True,
+            ):
+                if after < before:
+                    problems.append(("V9", "trajectory.parquet", index, f"{name} decreased"))
+        previous = counters
+        for slot in state[21:26]:
+            if not -1 <= slot < max(admitted, 1):
+                problems.append(("V9", "trajectory.parquet", index, "belt A slot id invalid"))
+                break
+        for slot in state[28:33]:
+            if not -1 <= slot < max(admitted, 1):
+                problems.append(("V9", "trajectory.parquet", index, "belt B slot id invalid"))
+                break
+        if len({value for value in state[21:26] if value >= 0}) != len(
+            [value for value in state[21:26] if value >= 0]
+        ):
+            problems.append(("V9", "trajectory.parquet", index, "duplicate box on belt A"))
+        if len({value for value in state[28:33] if value >= 0}) != len(
+            [value for value in state[28:33] if value >= 0]
+        ):
+            problems.append(("V9", "trajectory.parquet", index, "duplicate box on belt B"))
+        if not standable(state[39], state[40]) or not standable(state[43], state[44]):
+            problems.append(("V9", "trajectory.parquet", index, "AMR on a non-standable cell"))
+        if (state[39], state[40]) == (state[43], state[44]):
+            problems.append(("V9", "trajectory.parquet", index, "AMRs share a cell"))
+        if state[33] in (2, 3, 4) and state[35] < 0:
+            problems.append(("V9", "trajectory.parquet", index, "claw phase without payload"))
+    return problems
+
+
+def _v10(episode: Any) -> list[tuple[str, str, int, str]]:
+    problems = []
+    events = episode.events
+    horizon = int(episode.manifest["horizon"])
+    ids = [int(row["event_id"]) for row in events]
+    if len(set(ids)) != len(ids):
+        problems.append(("V10", "events.parquet", -1, "duplicate event ids"))
+    spans = {}
+    for index, row in enumerate(events):
+        if row["type"] not in EVENT_TYPE_NAMES:
+            problems.append(("V10", "events.parquet", index, "unknown type"))
+            continue
+        type_index = EVENT_TYPE_NAMES.index(row["type"])
+        if row["target"] not in TARGET_NAMES:
+            problems.append(("V10", "events.parquet", index, "unknown target"))
+            continue
+        target_index = TARGET_NAMES.index(row["target"])
+        if target_index not in EVENT_ELIGIBLE_TARGETS[type_index]:
+            problems.append(("V10", "events.parquet", index, "ineligible target"))
+        if int(row["target_index"]) != target_index:
+            problems.append(("V10", "events.parquet", index, "target_index mismatch"))
+        onset, end = int(row["onset"]), int(row["end"])
+        if not 0 <= onset < end <= horizon:
+            problems.append(("V10", "events.parquet", index, "onset/end outside [0, horizon]"))
+        if int(row["duration"]) != end - onset:
+            problems.append(("V10", "events.parquet", index, "duration mismatch"))
+        spans[int(row["event_id"])] = (onset, end)
+    for row in episode.trajectory:
+        tick = int(row["tick"])
+        expected = sorted(
+            event_id for event_id, (onset, end) in spans.items() if onset <= tick < end
+        )
+        if list(row["active_events"]) != expected:
+            problems.append(("V10", "trajectory.parquet", tick, "active_events mismatch"))
+    return problems
+
+
+def _v11(episode: Any) -> list[tuple[str, str, int, str]]:
+    manifest = episode.manifest
+    seeds = manifest["seeds"]
+    digest = chain_start(
+        str(manifest["scenario_hash"]),
+        (seeds["world"], seeds["events"], seeds["sensor"], seeds["controller"]),
+    )
+    for row in episode.trajectory:
+        if int(row["tick"]) == 0:
+            continue
+        digest = chain_next(digest, str(row["state_hash"]))
+    problems = []
+    if digest != manifest["chain_digest"]:
+        problems.append(("V11", "manifest.json", -1, "chain digest does not recompute"))
+    if digest != episode.summary.get("chain_digest"):
+        problems.append(("V11", "summary.json", -1, "summary chain digest mismatch"))
+    return problems
+
+
+def _v12(episode: Any) -> list[tuple[str, str, int, str]]:
+    problems: list[tuple[str, str, int, str]] = []
+    level = int(episode.manifest["observation_level"])
+    if level == 0:
+        return problems
+    for index, row in enumerate(episode.agent_steps):
+        start = 14 if row["agent"] == "claw_0" else 20
+        for name in ("obs", "next_obs"):
+            if any(int(value) != 0 for value in row[name][start:]):
+                problems.append(("V12", "agent_steps.parquet", index, "oracle data at level 1/2"))
+                break
+    return problems
+
+
+def _v13(episode: Any) -> list[tuple[str, str, int, str]]:
+    rebuilt = build_summary(
+        episode.trajectory,
+        episode.agent_steps,
+        episode.events,
+        episode.boxes,
+        str(episode.summary.get("chain_digest", "")),
+    )
+    problems = []
+    for key, value in rebuilt.items():
+        if episode.summary.get(key) != value:
+            problems.append(("V13", "summary.json", -1, f"{key} disagrees with the tables"))
+    return problems
+
+
+__all__ = ["CHECK_IDS", "validate_shallow"]

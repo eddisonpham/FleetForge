@@ -1,0 +1,59 @@
+{
+  "catalogue_version": "1.0.0",
+  "chain_digest": "4a51ca800b6cea5a1ffdcc05cdf599e71f863744971443e7635da8117c641c9d",
+  "controller": "fixed_roles",
+  "final_counters": {
+    "admitted": 78,
+    "arrivals": 87,
+    "blocked_moves": 0,
+    "delivered": 57,
+    "dropped": 6,
+    "exit_supply": 72,
+    "exit_transfer": 57,
+    "exit_transport": 63,
+    "grasp_failures": 0,
+    "invalid_actions": 0,
+    "rejected": 9
+  },
+  "samples": [
+    {
+      "state_hash": "8b66f22f1b6a82ac8430cd8d6e09c17716d9bc9cf1513be5356b74fb4ec3ac3f",
+      "tick": 0
+    },
+    {
+      "state_hash": "4b7415ae5e024231e6d55ddf14d4b436676b39c0e2d929a0b63e8237f1bb568d",
+      "tick": 100
+    },
+    {
+      "state_hash": "264113cf3bc55e232b673c67edb41dd0df8b93190d1bd1d5799d5ea1c2b40b29",
+      "tick": 200
+    },
+    {
+      "state_hash": "6de66aa57c36a1495145027e518d156e1d954c595d59e40d8c6a7eb2f5e468e4",
+      "tick": 300
+    },
+    {
+      "state_hash": "655d35f7459e4ff728bc892b6266730761312320fd998e8971f3bc6303f475a1",
+      "tick": 400
+    },
+    {
+      "state_hash": "f58b2b196e925184165ce6fcfa8c228957dbfbe62cfc0b39b955b554680b49a6",
+      "tick": 500
+    },
+    {
+      "state_hash": "271bab05b1727f1b0aa4ff7634595209873fca636f77a5f2a10423e20ed1e485",
+      "tick": 600
+    }
+  ],
+  "scenario": "shifted_severe",
+  "scenario_hash": "5a06a7c4744d3e461444a5ae29f1ece96913c276b2a7780fcce26ed162da74f9",
+  "schema_version": 1,
+  "seeds": {
+    "controller": 3,
+    "events": 1,
+    "sensor": 2,
+    "world": 0
+  },
+  "simulator_version": "0.1.0",
+  "ticks": 600
+}

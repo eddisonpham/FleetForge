@@ -1,0 +1,10 @@
+schema_version: 1
+name: single_claw
+description: Claw faults only - grasp failures and payload drops.
+tier: single
+layout: default_workflow
+disruptions:
+  max_concurrent: 1
+  rates_ppm:
+    claw_grasp_failure: 3000
+    claw_payload_drop: 3000

@@ -1,0 +1,10 @@
+schema_version: 1
+name: compound_amr_demand
+description: AMR outages combined with demand surges.
+tier: compound
+layout: default_workflow
+disruptions:
+  max_concurrent: 2
+  rates_ppm:
+    amr_unavailable: 4000
+    demand_surge: 4000

@@ -1,0 +1,91 @@
+"""Canonical state and its exact serialization (docs/07 section 3)."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from typing import Any
+
+from fleetforge.world.state import World
+
+
+def canonical_state(world: World) -> dict[str, Any]:
+    """The canonical state dictionary; every implementation must emit exactly this."""
+    return {
+        "tick": int(world.tick),
+        "counters": world.counters.as_dict(),
+        "infeed": [int(value) for value in world.infeed],
+        "belt_a": {
+            "slots": [int(value) for value in world.belt_a.slots],
+            "progress": int(world.belt_a.progress),
+            "speed": int(world.belt_a.speed),
+        },
+        "belt_b": {
+            "slots": [int(value) for value in world.belt_b.slots],
+            "progress": int(world.belt_b.progress),
+            "speed": int(world.belt_b.speed),
+        },
+        "claw": {
+            "phase": int(world.claw.phase),
+            "timer": int(world.claw.timer),
+            "held_box": int(world.claw.held_box),
+        },
+        "staging": [int(value) for value in world.staging],
+        "amrs": [
+            {"x": int(amr.x), "y": int(amr.y), "carrying": int(amr.carrying)} for amr in world.amrs
+        ],
+        "boxes": [
+            {
+                "id": int(box.id),
+                "status": int(box.status),
+                "processed": int(box.processed),
+                "arrival_tick": int(box.arrival_tick),
+                "delivered_tick": int(box.delivered_tick),
+            }
+            for box in world.boxes
+        ],
+        "overlays": {
+            "grasp_fail": int(world.overlays.grasp_fail),
+            "payload_drop": int(world.overlays.payload_drop),
+            "amr_unavail": int(world.overlays.amr_unavail),
+            "demand_mult": int(world.overlays.demand_mult),
+            "sensor_mask": int(world.overlays.sensor_mask),
+        },
+        "active_events": sorted(int(value) for value in world.active_events),
+    }
+
+
+def canonical_json(obj: Any) -> str:
+    """Canonical JSON: sorted keys, no whitespace, ASCII, plain decimal integers."""
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+
+
+def state_bytes(world: World) -> bytes:
+    """UTF-8 bytes of the canonical state; the native core must match byte for byte."""
+    return canonical_json(canonical_state(world)).encode("ascii")
+
+
+def state_hash(world: World) -> str:
+    """Lowercase hex SHA-256 of the canonical state bytes."""
+    return hashlib.sha256(state_bytes(world)).hexdigest()
+
+
+def chain_start(scenario_hash: str, seeds: tuple[int, int, int, int]) -> str:
+    """Initial chain digest: SHA-256 of the scenario hash, newline, and seeds."""
+    payload = scenario_hash + "\n" + ",".join(str(int(seed)) for seed in seeds)
+    return hashlib.sha256(payload.encode("ascii")).hexdigest()
+
+
+def chain_next(previous: str, tick_hash: str) -> str:
+    """Chain step: SHA-256 of the previous digest followed by the tick state hash."""
+    return hashlib.sha256((previous + tick_hash).encode("ascii")).hexdigest()
+
+
+__all__ = [
+    "canonical_json",
+    "canonical_state",
+    "chain_next",
+    "chain_start",
+    "state_bytes",
+    "state_hash",
+]

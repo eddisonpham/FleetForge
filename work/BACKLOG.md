@@ -1,0 +1,21 @@
+# BACKLOG
+
+Out-of-scope ideas, deferred work and discovered debt. Nothing here is built during the MVP.
+
+### B-001: Native controllers and batched rollout generation
+- Found at: step 14 (throughput)
+- Description: The Python controller loop dominates end-to-end time; native controllers and batched multi-episode stepping would raise it by an order of magnitude.
+- Roadmap match: 0.4 Throughput at scale
+- Size: L
+
+### B-002: GPU and WebAssembly kernels over the C ABI
+- Found at: step 21
+- Description: Experiment kernels and an in-browser simulator. Blocked on the C ABI being stable.
+- Roadmap match: later
+- Size: L
+
+### B-003: Scenario builder in the 3D view
+- Found at: step 15 (viewer)
+- Description: Drag-and-drop entity placement and scenario versioning.
+- Roadmap match: 0.5 Builder
+- Size: L
