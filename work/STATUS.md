@@ -43,10 +43,16 @@ Last updated: 2026-12-07, post-release viewer refresh (plant variation per run, 
 - `uv run pytest` — 264 passed in 33.62s (includes the Playwright e2e)
 - `cd frontend && npx vitest run` — 19 passed; `npx tsc --noEmit` clean
 - `work/check_envs.py` — six example runs render six distinct canvases, no page errors, twice in a row on one server (no 409 after the session-close fix)
+- `work/walkthrough.py` — 18/18 end-to-end viewer and API checks, zero console errors; found and fixed the 100vh clipping that hid the agents panel with replay open
 - `uv run fleetforge bench` — 7,782 ticks/s (no recording); 2,742 ticks/s recording
 - Golden traces: 14 files, all reproduce (digest, counters, 100-tick samples)
 
 ## Next action
-Steps 16-21 (native core) can now be built with the confirmed toolchain: CMake + Ninja +
-`cl.exe` from `C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools`. Post-MVP work is
-listed in work/BACKLOG.md.
+Step 23 (approved by the owner): data-driven layouts and path-based belt transport. The design is
+recorded in `work/briefs/step-23.md`, including the rule that `default_workflow` must reproduce the
+existing cells and goldens exactly. After that: 24 custom layout input, 25 builder UI to place
+belts, stations, obstacles and agent starts, 26 variable AMR/claw counts, 27 complex example runs.
+
+Steps 16-21 (native core) remain unimplemented; the toolchain is available (CMake + Ninja + `cl.exe`
+from `C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools`). Post-MVP work is in
+work/BACKLOG.md.

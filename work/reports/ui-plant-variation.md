@@ -53,6 +53,20 @@ conveyor platform was identical in every run and the agents never changed.
   floor and overlapping machinery.
 - Staging walls became proper three-level racks with steel uprights and rounded decks.
 
+## Manual walkthrough (viewer + API)
+
+`work/walkthrough.py` drives a real server and browser through every journey and screenshots each
+step. Latest run: 18/18 checks passed.
+
+- API: health, 10 scenarios with 20x12 layouts, observation levels O0/O1/O2, 422/404 paths.
+- Viewer: first-visit guide (7 pages), example-run drawer, a demo run to T+0049 with 12 metric
+  rows, scenario switch to `compound_conveyor_claw`, disruption injection, agent takeover with
+  keyboard control, save, replay load and scrub, bit-exact verify, counterfactual, back to live,
+  1024x768 and 1680x1050 layouts, zero console errors.
+- Fixed from the walkthrough: `#app` used `height: 100vh`, so at 1440x900 with the replay panel open
+the agents panel was clipped and the page could not scroll. It now uses `min-height: 100vh` and the
+page grows instead. The example-run drawer copy now describes the per-run plant.
+
 ## Limits
 
 - `uv run pytest` after the polish: 265 passed in 42.14s (adds the idle-session prune test).
