@@ -68,16 +68,16 @@ export function boxesFromState(state: SimState): BoxPose[] {
   const beltAOffset = beltOffset(state.beltAProgress);
   const beltBOffset = beltOffset(state.beltBProgress);
   state.beltASlots.forEach((id, slot) => {
-    if (id >= 0) boxes.push({ id, x: 4 + slot + beltAOffset * 0.5, y: 5, z: 0.35, status: 1 });
+    if (id >= 0) boxes.push({ id, x: 4 + slot + beltAOffset * 0.5, y: 5, z: 0.4, status: 1 });
   });
   state.beltBSlots.forEach((id, slot) => {
-    if (id >= 0) boxes.push({ id, x: 9 + slot + beltBOffset * 0.5, y: 5, z: 0.35, status: 1 });
+    if (id >= 0) boxes.push({ id, x: 9 + slot + beltBOffset * 0.5, y: 5, z: 0.4, status: 1 });
   });
   state.infeedIds.forEach((id, index) => {
-    boxes.push({ id, x: 1, y: 5, z: 0.2 + index * 0.18, status: 0 });
+    boxes.push({ id, x: 1, y: 5, z: 0.42 + index * 0.19, status: 0 });
   });
   state.stagingIds.forEach((id, index) => {
-    boxes.push({ id, x: 15, y: 5, z: 0.3 + index * 0.2, status: 3 });
+    boxes.push({ id, x: 15, y: 5, z: 0.44 + index * 0.2, status: 3 });
   });
   state.amrs.forEach((amr, index) => {
     if (amr.carrying >= 0) {
@@ -85,13 +85,13 @@ export function boxesFromState(state: SimState): BoxPose[] {
         id: amr.carrying,
         x: amr.x + (index === 0 ? 0 : 0),
         y: amr.y,
-        z: 0.55,
+        z: 0.62,
         status: 4,
       });
     }
   });
   if (state.clawHeld >= 0) {
-    boxes.push({ id: state.clawHeld, x: 14, y: 5, z: 1.1, status: 2 });
+    boxes.push({ id: state.clawHeld, x: 14, y: 5, z: 1.15, status: 2 });
   }
   return boxes;
 }

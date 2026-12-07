@@ -68,9 +68,20 @@ def test_viewer_end_to_end(live_server: tuple[str, Path], tmp_path: Path) -> Non
         page.goto(f"{base}/", wait_until="networkidle")
         page.wait_for_selector("#tick-readout")
         assert page.inner_text("#tick-readout").startswith("T+")
+        assert "v0.1" not in page.content()
+
+        page.wait_for_selector("#tutorial:not([hidden])")
+        assert "Factory guide" in page.inner_text("#tutorial")
+        page.click("#tutorial-next")
+        page.click("#tutorial-next")
+        page.click("#tutorial-skip")
+        page.wait_for_selector("#tutorial", state="hidden")
+
+        assert page.locator(".demo-card").count() == 6
         assert page.locator("#scenario option").count() == 10
 
         page.select_option("#scenario", "nominal")
+        page.click(".advanced summary")
         page.fill("#seed", "4")
         page.click("#start")
         page.wait_for_function("document.querySelector('#connection').textContent === 'online'")
@@ -88,7 +99,7 @@ def test_viewer_end_to_end(live_server: tuple[str, Path], tmp_path: Path) -> Non
         page.fill("#inj-duration", "12")
         page.click("#inj-submit")
         page.wait_for_function(
-            "document.querySelector('#event-log').textContent.includes('belt_jam')",
+            "document.querySelector('#event-log').textContent.includes('belt jam')",
             timeout=10000,
         )
         assert "belt_a" in page.inner_text("#event-log")

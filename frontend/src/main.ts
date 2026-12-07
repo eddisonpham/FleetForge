@@ -13,16 +13,21 @@ import {
   type ScenarioDetail,
 } from "./api";
 import { FactoryScene } from "./scene/renderer";
+import type { ThemeId } from "./scene/palette";
 import { decodeState } from "./model/state";
 import type { EpisodeSummary, EventRecord, Frame, Hello, ReplayFrame } from "./model/types";
 import { byId, fmt, option, toast } from "./ui/dom";
 import { bindingFor, isTypingTarget, nextControlledAgent } from "./ui/keyboard";
+import { humanize, tierLabel } from "./ui/labels";
 import {
   renderAgents,
   renderEventLog,
   renderMetrics,
+  renderPlaceholderMetrics,
   renderTimeline,
 } from "./ui/panels";
+import { markActiveDemo, renderDemos, type DemoPreset } from "./ui/showcase";
+import { isTutorialOpen, maybeOpenTutorial, setupTutorial } from "./ui/tutorial";
 import { SessionSocket } from "./ws";
 
 const TARGETS: Record<string, string[]> = {
@@ -49,6 +54,7 @@ interface AppState {
   activeAgent: string | null;
   mode: "live" | "replay";
   episodes: EpisodeSummary[];
+  theme: ThemeId;
   replay: {
     episode: EpisodeDetail | null;
     frames: ReplayFrame[];
@@ -72,32 +78,48 @@ const app: AppState = {
   activeAgent: null,
   mode: "live",
   episodes: [],
+  theme: "sunny",
   replay: { episode: null, frames: [], index: 0, timer: 0, id: null },
 };
+
+let activeDemo: string | null = null;
 
 async function boot(): Promise<void> {
   const scenarios = await fetchScenarios();
   const scenarioSelect = byId<HTMLSelectElement>("scenario");
-  scenarioSelect.replaceChildren(...scenarios.map((row) => option(row.name, `${row.name} · ${row.tier}`)));
+  scenarioSelect.replaceChildren(
+    ...scenarios.map((row) =>
+      option(row.name, `${humanize(row.name)} · ${tierLabel(row.tier)}`),
+    ),
+  );
   scenarioSelect.value = "nominal";
   await applyScenarioDetail();
 
-  byId("start").addEventListener("click", () => void startSession());
+  renderDemos(byId<HTMLDivElement>("demo-cards"), (demo) => void applyDemo(demo));
+
+  byId("start").addEventListener("click", () => void startSession(false));
   byId("play").addEventListener("click", () => {
     app.socket?.send({ type: "play" });
     app.running = true;
-    setStatusNote("Running.");
+    setRunState("running");
+    setStatusNote("Running. The line is live.");
   });
   byId("pause").addEventListener("click", () => {
     app.socket?.send({ type: "pause" });
     app.running = false;
-    setStatusNote("Paused.");
+    setRunState("paused");
+    setStatusNote("Paused. Step through a tick or press Play.");
   });
-  byId("step").addEventListener("click", () => app.socket?.send({ type: "step" }));
+  byId("step").addEventListener("click", () => {
+    app.socket?.send({ type: "step" });
+    setStatusNote("Stepped one tick.");
+  });
   byId("reset").addEventListener("click", () => {
     app.socket?.send({ type: "reset", seeds: seedPayload() });
     app.running = false;
+    setRunState("paused");
     resetTimeline();
+    setStatusNote("Back to the start of the shift.");
   });
   byId("save").addEventListener("click", () => void onSave());
   byId("speed").addEventListener("change", () => {
@@ -133,6 +155,7 @@ async function boot(): Promise<void> {
 
   setupInject();
   setupReplayControls();
+  setupTutorial();
 
   window.addEventListener("keydown", onKeyDown);
   window.setInterval(() => {
@@ -140,8 +163,12 @@ async function boot(): Promise<void> {
   }, 120);
 
   await refreshEpisodes();
-  setStatusNote("Ready. Start a session to run the line.");
+  renderPlaceholderMetrics();
+  render();
+  setRunState("idle");
+  setStatusNote("Ready. Pick a demo above, or start a session.");
   void bootstrapEmptyFrame();
+  maybeOpenTutorial();
 }
 
 async function bootstrapEmptyFrame(): Promise<void> {
@@ -156,8 +183,33 @@ async function bootstrapEmptyFrame(): Promise<void> {
 function ensureScene(detail: ScenarioDetail): FactoryScene {
   if (!app.scene) {
     app.scene = new FactoryScene(byId<HTMLCanvasElement>("scene"), detail.layout);
+    app.scene.setTheme(app.theme);
   }
   return app.scene;
+}
+
+function applyTheme(theme: ThemeId): void {
+  app.theme = theme;
+  document.body.dataset.theme = theme;
+  app.scene?.setTheme(theme);
+}
+
+async function applyDemo(demo: DemoPreset): Promise<void> {
+  activeDemo = demo.id;
+  markActiveDemo(byId<HTMLDivElement>("demo-cards"), activeDemo);
+  applyTheme(demo.theme);
+  byId<HTMLSelectElement>("scenario").value = demo.scenario;
+  byId<HTMLInputElement>("seed").value = String(demo.seed);
+  byId<HTMLSelectElement>("speed").value = String(demo.speed);
+  await applyScenarioDetail();
+  for (const agent of ["amr_0", "amr_1", "claw_0"]) {
+    const select = byId<HTMLSelectElement>(`ctrl-${agent}`);
+    const wanted = demo.controllers[agent];
+    if (wanted && [...select.options].some((row) => row.value === wanted)) {
+      select.value = wanted;
+    }
+  }
+  await startSession(true);
 }
 
 async function applyScenarioDetail(): Promise<void> {
@@ -169,16 +221,28 @@ async function applyScenarioDetail(): Promise<void> {
     const controllers = detail.controllers.map((row) => row.id);
     for (const agent of ["amr_0", "amr_1", "claw_0"]) {
       const select = byId<HTMLSelectElement>(`ctrl-${agent}`);
-      select.replaceChildren(...controllers.map((id) => option(id, id)));
+      select.replaceChildren(...controllers.map((id) => option(id, controllerName(id))));
       const preferred = detail.scenario.controllers?.[agent];
       select.value = controllers.includes(preferred) ? preferred : "fixed_roles";
     }
-    byId<HTMLDivElement>("inject-note").textContent =
-      "Event rates, severities and durations are synthetic design assumptions.";
-    setStatusNote(`${name} · ${detail.scenario.tier} · horizon ${detail.scenario.horizon}`);
+    setStatusNote(
+      `${humanize(name)} · ${tierLabel(detail.scenario.tier)} · ${detail.scenario.horizon} ticks`,
+    );
   } catch (error) {
     toast(String(error));
   }
+}
+
+function controllerName(id: string): string {
+  const names: Record<string, string> = {
+    idle: "idle",
+    random_valid: "wanders",
+    fixed_roles: "crew",
+    greedy_nearest: "nearest first",
+    recovery_aware: "cautious",
+    human: "you drive",
+  };
+  return names[id] ?? id;
 }
 
 function seedPayload(): Record<string, number> {
@@ -186,9 +250,10 @@ function seedPayload(): Record<string, number> {
   return { world: seed, events: seed, sensor: seed, controller: seed };
 }
 
-async function startSession(): Promise<void> {
+async function startSession(fromDemo = false): Promise<void> {
   app.socket?.close();
   resetTimeline();
+  const speed = Number(byId<HTMLSelectElement>("speed").value);
   const body = {
     scenario: byId<HTMLSelectElement>("scenario").value,
     overrides: {
@@ -211,7 +276,7 @@ async function startSession(): Promise<void> {
     app.activeAgent = app.controlled[0] ?? null;
     ensureScene(app.detail ?? (await fetchScenario(body.scenario)));
     app.scene?.setControlled(app.controlled);
-    app.scene?.setSpeed(response.hello.speed);
+    app.scene?.setSpeed(speed);
     applyHello(response.hello);
     app.socket = new SessionSocket(handleMessage, (status) => {
       const element = byId<HTMLSpanElement>("connection");
@@ -219,8 +284,13 @@ async function startSession(): Promise<void> {
       element.className = `status ${status}`;
     });
     await app.socket.connect(response.session_id);
-    setStatusNote(`Session ${response.session_id} ready. Press Play.`);
-    toast(`Session ${response.session_id} started`, "info");
+    app.socket.send({ type: "set_speed", speed });
+    setRunState("paused");
+    setStatusNote("Line is ready. Press Play to start the shift.");
+    if (!fromDemo) {
+      activeDemo = null;
+      markActiveDemo(byId<HTMLDivElement>("demo-cards"), null);
+    }
   } catch (error) {
     toast(String(error));
     setStatusNote("Session could not start.");
@@ -232,9 +302,7 @@ function applyHello(hello: Hello): void {
   const scenario = hello.scenario;
   byId<HTMLDivElement>("tick-readout").textContent = "T+0000";
   byId<HTMLSpanElement>("fault-note").textContent =
-    `${scenario.name} · L${scenario.observation_level} · seeds ` +
-    `${scenario.seeds.world}/${scenario.seeds.events}/${scenario.seeds.sensor}/${scenario.seeds.controller} ` +
-    `· ${hello.backend}`;
+    `${humanize(scenario.name)} · ${tierLabel(scenario.tier)} · ${scenario.horizon} ticks`;
   render();
 }
 
@@ -260,11 +328,11 @@ function handleMessage(message: Record<string, unknown>): void {
     app.events.set(event.event_id, event);
     app.scene?.setActiveEvents(activeEvents(), showFaults());
     render();
-    toast(`Injected ${event.type} on ${event.target}`, "info");
+    toast(`Dropped ${event.type.replace(/_/g, " ")} on ${event.target}`, "info");
     return;
   }
   if (kind === "event_rejected") {
-    toast(`Rejected: ${String(message.reason)}`);
+    toast(`Could not inject: ${String(message.reason)}`);
     return;
   }
   if (kind === "error") {
@@ -272,7 +340,7 @@ function handleMessage(message: Record<string, unknown>): void {
     return;
   }
   if (kind === "saved") {
-    toast(`Saved ${String(message.episode_id)}`, "info");
+    toast("Run saved — open Replay to watch it again", "info");
     void refreshEpisodes();
     return;
   }
@@ -282,7 +350,8 @@ function handleMessage(message: Record<string, unknown>): void {
   }
   if (kind === "ended") {
     app.running = false;
-    setStatusNote(`Episode ended at T+${String(message.tick)}. Save is available.`);
+    setRunState("finished");
+    setStatusNote(`Shift complete at T+${String(message.tick)}. Save the run to replay it.`);
   }
 }
 
@@ -301,7 +370,9 @@ async function refreshControl(agent: string, controller: string): Promise<void> 
 }
 
 function activeEvents(): EventRecord[] {
-  if (!app.frame) return [...app.events.values()].filter((event) => event.end >= (app.hello?.scenario.horizon ?? 0));
+  if (!app.frame) {
+    return [...app.events.values()].filter((event) => event.end >= (app.hello?.scenario.horizon ?? 0));
+  }
   const ids = new Set(app.frame.active_events);
   return [...ids].map((id) => app.events.get(id)).filter((event): event is EventRecord => !!event);
 }
@@ -315,6 +386,8 @@ function render(): void {
   if (state) {
     renderMetrics(state, app.frame?.active_events.length ?? 0);
     renderTimeline([...app.events.values()], app.hello?.scenario.horizon ?? 600, state.tick);
+  } else {
+    renderPlaceholderMetrics();
   }
   renderAgents(app.hello, app.frame, state, app.controlled, app.activeAgent);
   renderEventLog([...app.events.values()]);
@@ -343,7 +416,7 @@ function resetTimeline(): void {
 }
 
 function onKeyDown(event: KeyboardEvent): void {
-  if (isTypingTarget(event.target)) return;
+  if (isTutorialOpen() || isTypingTarget(event.target)) return;
   if (event.code === "Tab") {
     event.preventDefault();
     app.activeAgent = nextControlledAgent(app.activeAgent, app.controlled);
@@ -364,7 +437,7 @@ async function onSave(): Promise<void> {
   }
   try {
     const saved = await saveSession(app.sessionId);
-    toast(`Saved ${saved.episode_id}`, "info");
+    toast(`Saved run ${saved.episode_id}`, "info");
     await refreshEpisodes();
   } catch (error) {
     toast(String(error));
@@ -373,11 +446,11 @@ async function onSave(): Promise<void> {
 
 function setupInject(): void {
   const typeSelect = byId<HTMLSelectElement>("inj-type");
-  typeSelect.replaceChildren(...Object.keys(TARGETS).map((type) => option(type, type)));
+  typeSelect.replaceChildren(...Object.keys(TARGETS).map((type) => option(type, eventName(type))));
   const targetSelect = byId<HTMLSelectElement>("inj-target");
   const sync = () => {
     const targets = TARGETS[typeSelect.value] ?? [];
-    targetSelect.replaceChildren(...targets.map((target) => option(target, target)));
+    targetSelect.replaceChildren(...targets.map((target) => option(target, targetLabel(target))));
   };
   sync();
   typeSelect.addEventListener("change", sync);
@@ -399,6 +472,32 @@ function setupInject(): void {
       agents: type === "amr_unavailable" ? agents : null,
     });
   });
+}
+
+function eventName(type: string): string {
+  const names: Record<string, string> = {
+    belt_slowdown: "belt slows down",
+    belt_jam: "belt jam",
+    claw_grasp_failure: "claw misses",
+    claw_payload_drop: "box slips",
+    amr_unavailable: "robot offline",
+    demand_surge: "demand surge",
+    sensor_dropout: "sensor glitch",
+  };
+  return names[type] ?? type.replace(/_/g, " ");
+}
+
+function targetLabel(target: string): string {
+  const names: Record<string, string> = {
+    belt_a: "belt A",
+    belt_b: "belt B",
+    claw: "claw",
+    amr_0: "AMR 1",
+    amr_1: "AMR 2",
+    demand: "demand",
+    sensor: "sensor",
+  };
+  return names[target] ?? target;
 }
 
 function setupReplayControls(): void {
@@ -423,7 +522,11 @@ async function setMode(mode: "live" | "replay"): Promise<void> {
   if (mode === "replay") {
     app.socket?.send({ type: "pause" });
     app.running = false;
+    setRunState("paused");
     await refreshEpisodes();
+    setStatusNote("Replay mode. Load a saved run to scrub and verify it.");
+  } else {
+    setStatusNote("Live mode. Press Play to run the line.");
   }
 }
 
@@ -439,7 +542,7 @@ async function refreshEpisodes(): Promise<void> {
     ...app.episodes.map((row) =>
       option(
         row.episode_id,
-        `${row.episode_id} · ${row.delivered ?? 0} delivered · ${row.validation_ok ? "valid" : "check"}`,
+        `${row.scenario} · ${row.delivered ?? 0} delivered · ${row.validation_ok ? "valid" : "check"}`,
       ),
     ),
   );
@@ -476,7 +579,7 @@ async function loadEpisode(): Promise<void> {
     showReplayIndex(0);
     byId<HTMLDivElement>("replay-status").textContent =
       `${id} · ${page.frames.length} frames · ${detail.events.length} events`;
-    setStatusNote(`Replay ${id}. Scrub or press Play.`);
+    setStatusNote(`Replaying ${id}. Scrub or press Play.`);
   } catch (error) {
     toast(String(error));
   }
@@ -508,7 +611,11 @@ function showReplayIndex(index: number): void {
 }
 
 function stepReplay(delta: number): void {
-  app.replay.timer = 0;
+  if (app.replay.timer) {
+    window.clearInterval(app.replay.timer);
+    app.replay.timer = 0;
+    byId("replay-play").textContent = "Play";
+  }
   showReplayIndex(app.replay.index + delta);
 }
 
@@ -573,6 +680,12 @@ async function counterfactual(): Promise<void> {
   } catch (error) {
     toast(String(error));
   }
+}
+
+function setRunState(state: "idle" | "running" | "paused" | "finished"): void {
+  const pill = byId<HTMLSpanElement>("run-state");
+  pill.textContent = state;
+  pill.className = `pill${state === "running" ? "" : " soft"}`;
 }
 
 function setStatusNote(text: string): void {

@@ -1,10 +1,13 @@
 # STATUS
 
-Last updated: 2026-12-06, step 22 (final sweep)
+Last updated: 2026-12-06, post-release viewer refresh + native toolchain check
 
 ## Current position
-- Current step: 22 Final sweep and handoff — complete
-- Tree state: green (`ruff`, `ruff format --check`, `mypy`, 262 Python tests, 12 viewer tests, e2e pass)
+- Current step: 22 Final sweep and handoff — complete; viewer refresh (D-014) complete
+- Tree state: green (`ruff`, `ruff format --check`, `mypy`, 262 Python tests, 17 viewer tests, e2e pass)
+- Native core: toolchain now confirmed working (MSVC 2022 Build Tools, Windows SDK 10.0.26100,
+  CMake 4.1.3, Ninja 1.13.2) after the D-011 check missed the Visual Studio installation.
+  D-015 supersedes that environment reason; no native sources exist yet, so the backend is py.
 
 ## Step ledger
 | Step | Title | Result | Report |
@@ -43,5 +46,6 @@ Last updated: 2026-12-06, step 22 (final sweep)
 - Golden traces: 14 files, all reproduce (digest, counters, 100-tick samples)
 
 ## Next action
-None for Release 0.1. Post-MVP work is listed in work/BACKLOG.md (top items: native core,
-batched rollouts, scenario builder).
+Steps 16-21 (native core) can now be built with the confirmed toolchain: CMake + Ninja +
+`cl.exe` from `C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools`. Post-MVP work is
+listed in work/BACKLOG.md.

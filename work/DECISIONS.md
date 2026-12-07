@@ -110,6 +110,24 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 - Impact: .gitignore, README.
 - Reversible: yes
 
+### D-014: Viewer refresh deviates from docs/10 layout and palette
+- Step: 15 (viewer refresh)
+- Context: docs/10 fixes a dark control-deck palette and a top bar holding scenario, seeds, observation level, backend and controllers. The product owner asked for a soft, bright, gamified LEGO look, first-time-user organisation, a paged tutorial, no version or technical chrome on screen, and preset demonstrations.
+- Decision: Replace the dark palette with the brick-yard theme (cream surfaces, pastel baseplates, six scene themes), move seed/level/controllers under a **Fine-tune** disclosure, replace the plain scenario list with six demo cards, add a seven-page tutorial modal, and remove version/backend/seeds text from the chrome.
+- Alternatives considered: Keep docs/10 chrome and only recolor it (does not meet the usability request).
+- Reason: The request is explicit and the simulator behaviour, state, masks and observations are unchanged; only presentation and navigation change.
+- Impact: frontend/*, tests/e2e/test_viewer.py assertions on copy and tutorial. `docs/10` still describes the original layout; this entry is the deviation record.
+- Reversible: yes
+
+### D-015: Native toolchain is available; D-011's environment reason is superseded
+- Step: 16-21 (toolchain check)
+- Context: D-011 recorded steps 16-21 as BLOCKED because clang++ had no link driver and ninja/make were missing. A fuller probe found Visual Studio 2022 Build Tools with the VC++ x64 toolset at `C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools`, Windows SDK 10.0.26100, CMake 4.1.3 and a PyPI Ninja 1.13.2. Docker is not installed; WSL2 Ubuntu exists but has no compiler and its sudo requires a password.
+- Decision: Record that a working MSVC C++20 toolchain is available and that Docker/VM setup is unnecessary. Steps 16-21 remain not implemented: `native/` has no sources yet, so the backend stays `py` and the C ABI cannot be built or claimed.
+- Alternatives considered: Docker Desktop install (not present, system-wide change); WSL apt install (blocked on an interactive sudo password); portable w64devkit (would not link the Windows CPython import library).
+- Reason: The environment blocker from D-011 is gone, but neither a native engine nor an equivalence result exists, so the release still ships the Python reference core.
+- Impact: work/STATUS.md next action; README limitation text stays until the port passes equivalence.
+- Reversible: yes
+
 ### D-013: Step reports were written at the end of the consolidated build
 - Step: 00-22
 - Context: The build ran as one continuous pass; running the full orientation and gate cycle after every step would have repeated identical checks on an unchanged tree.

@@ -22,7 +22,7 @@ export function toast(message: string, kind: "error" | "info" = "error"): void {
   const element = byId<HTMLDivElement>("toast");
   element.hidden = false;
   element.textContent = message;
-  element.style.borderColor = kind === "error" ? "var(--red)" : "var(--cyan)";
+  element.className = `toast ${kind}`;
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {
     element.hidden = true;

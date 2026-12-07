@@ -3,163 +3,237 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FleetForge · control deck</title>
+    <title>FleetForge · a tiny robot factory</title>
     <link rel="stylesheet" href="./src/styles.css" />
   </head>
-  <body>
+  <body data-theme="sunny">
     <div id="app">
-      <header class="topbar panel">
+      <header class="topbar">
         <div class="brand">
-          <span class="brand-mark">FF</span>
-          <span class="brand-name">FLEETFORGE</span>
-          <span class="brand-sub">v0.1 · material handling</span>
+          <div class="brand-brick" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="brand-text">
+            <h1>FleetForge</h1>
+            <p>a tiny robot factory</p>
+          </div>
         </div>
-        <div class="modes" role="tablist" aria-label="Mode">
-          <button id="mode-live" class="chip active" type="button" role="tab">Live</button>
-          <button id="mode-replay" class="chip" type="button" role="tab">Replay</button>
-        </div>
-        <div class="setup" id="setup">
-          <label class="field">
-            <span>Scenario</span>
-            <select id="scenario"></select>
-          </label>
-          <label class="field small">
-            <span>Seed</span>
-            <input id="seed" type="number" min="0" max="999" value="0" />
-          </label>
-          <label class="field small">
-            <span>Level</span>
-            <select id="level">
-              <option value="0">O0 oracle</option>
-              <option value="1" selected>O1 symptom</option>
-              <option value="2">O2 delayed</option>
-            </select>
-          </label>
-          <label class="field small">
-            <span>Backend</span>
-            <select id="backend">
-              <option value="auto">auto</option>
-              <option value="py">py</option>
-              <option value="native">native</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>amr_0</span>
-            <select id="ctrl-amr_0"></select>
-          </label>
-          <label class="field">
-            <span>amr_1</span>
-            <select id="ctrl-amr_1"></select>
-          </label>
-          <label class="field">
-            <span>claw_0</span>
-            <select id="ctrl-claw_0"></select>
-          </label>
-          <button id="start" class="btn accent" type="button">Start session</button>
+        <div class="topbar-right">
+          <div class="modes" role="tablist" aria-label="View mode">
+            <button id="mode-live" class="chip active" type="button" role="tab">Live</button>
+            <button id="mode-replay" class="chip" type="button" role="tab">Replay</button>
+          </div>
+          <button id="open-tutorial" class="btn ghost" type="button">
+            <span class="btn-icon" aria-hidden="true">?</span> How to play
+          </button>
         </div>
       </header>
 
+      <section class="showcase" aria-label="Demo setups">
+        <div class="showcase-head">
+          <div>
+            <h2>Pick a demo</h2>
+            <p>Six ready-made shifts, from calm to chaotic. Each starts a real line.</p>
+          </div>
+        </div>
+        <div id="demo-cards" class="demo-cards"></div>
+      </section>
+
       <main class="stage">
         <section class="viewport panel">
-          <canvas id="scene" aria-label="Isometric factory floor"></canvas>
-          <div class="viewport-overlay">
-            <div id="tick-readout" class="tick-readout">T+0000</div>
-            <div class="legend">
-              <span><i class="dot infeed"></i>infeed</span>
-              <span><i class="dot belt"></i>belt</span>
-              <span><i class="dot held"></i>claw</span>
-              <span><i class="dot staging"></i>staging</span>
-              <span><i class="dot carried"></i>carrying</span>
-              <span><i class="dot delivered"></i>delivered</span>
+          <canvas id="scene" aria-label="Isometric toy factory floor"></canvas>
+          <div class="stage-overlay">
+            <div class="stage-top">
+              <div id="tick-readout" class="tick-readout">T+0000</div>
+              <div class="legend">
+                <span><i class="dot infeed"></i>infeed</span>
+                <span><i class="dot belt"></i>belt</span>
+                <span><i class="dot held"></i>claw</span>
+                <span><i class="dot staging"></i>staging</span>
+                <span><i class="dot delivered"></i>shelf</span>
+              </div>
             </div>
-            <label class="toggle">
-              <input id="show-faults" type="checkbox" checked />
-              <span>Show hidden faults</span>
-            </label>
+            <div class="stage-bottom">
+              <label class="switch">
+                <input id="show-faults" type="checkbox" checked />
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+                <span>Show hidden faults</span>
+              </label>
+            </div>
           </div>
         </section>
 
-        <aside class="side">
-          <section class="panel transport">
-            <h2>Transport</h2>
-            <div class="row">
-              <button id="play" class="btn" type="button">Play</button>
+        <aside class="rail">
+          <section class="panel controls">
+            <div class="panel-head">
+              <h2>Controls</h2>
+              <span id="run-state" class="pill">paused</span>
+            </div>
+            <div class="transport">
+              <button id="play" class="btn primary" type="button">Play</button>
               <button id="pause" class="btn" type="button">Pause</button>
               <button id="step" class="btn" type="button">Step</button>
             </div>
             <div class="row">
               <label class="field">
-                <span>Speed (tick/s)</span>
+                <span>Speed</span>
                 <select id="speed">
-                  <option value="1">1</option>
-                  <option value="2">2</option>
-                  <option value="5" selected>5</option>
-                  <option value="10">10</option>
-                  <option value="30">30</option>
+                  <option value="1">1× · study</option>
+                  <option value="2">2× · slow</option>
+                  <option value="5" selected>5× · normal</option>
+                  <option value="10">10× · brisk</option>
+                  <option value="30">30× · fast</option>
                 </select>
               </label>
               <button id="reset" class="btn" type="button">Reset</button>
-              <button id="save" class="btn" type="button">Save</button>
+              <button id="save" class="btn" type="button">Save run</button>
             </div>
           </section>
 
-          <section class="panel metrics">
-            <h2>Metrics</h2>
-            <dl id="metrics" class="metric-grid"></dl>
+          <section class="panel setup">
+            <div class="panel-head">
+              <h2>Set up a run</h2>
+            </div>
+            <div class="setup-row">
+              <label class="field">
+                <span>Scenario</span>
+                <select id="scenario"></select>
+              </label>
+              <button id="start" class="btn" type="button">Start</button>
+            </div>
+            <details class="advanced">
+              <summary>Fine-tune</summary>
+              <div class="advanced-grid">
+                <label class="field small">
+                  <span>Seed</span>
+                  <input id="seed" type="number" min="0" max="999" value="0" />
+                </label>
+                <label class="field small">
+                  <span>Robot eyes</span>
+                  <select id="level">
+                    <option value="0">full view</option>
+                    <option value="1" selected>symptoms</option>
+                    <option value="2">delayed</option>
+                  </select>
+                </label>
+                <label class="field small">
+                  <span>Backend</span>
+                  <select id="backend">
+                    <option value="auto">automatic</option>
+                    <option value="py">python</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>AMR 1</span>
+                  <select id="ctrl-amr_0"></select>
+                </label>
+                <label class="field">
+                  <span>AMR 2</span>
+                  <select id="ctrl-amr_1"></select>
+                </label>
+                <label class="field">
+                  <span>Claw</span>
+                  <select id="ctrl-claw_0"></select>
+                </label>
+              </div>
+            </details>
           </section>
 
-          <section class="panel agents">
-            <h2>Agents</h2>
-            <div id="agent-list" class="agent-list"></div>
-            <p class="hint">Tab cycles a controlled agent. WASD / arrows move, E pick, R drop or release, Space waits.</p>
+          <section class="panel robots">
+            <div class="panel-head">
+              <h2>Robots</h2>
+              <span class="pill soft">click to drive</span>
+            </div>
+            <div
+              id="agent-list"
+              class="agent-list"
+              title="Tab switches robot · WASD or arrows move · E pick · R drop · Space wait"
+            ></div>
           </section>
-
         </aside>
       </main>
 
       <section class="lower">
+        <section class="panel scoreboard">
+          <div class="panel-head">
+            <h2>Scoreboard</h2>
+          </div>
+          <dl id="metrics" class="metric-grid"></dl>
+        </section>
+
         <section class="panel events">
-          <h2>Events <span id="event-count" class="badge">0</span></h2>
-          <div class="timeline" id="timeline" aria-label="Event timeline"></div>
-                    <ul id="event-log" class="event-log"></ul>
+          <div class="panel-head">
+            <h2>What happened</h2>
+            <span id="event-count" class="pill soft">0</span>
+          </div>
+          <div class="timeline" id="timeline" aria-label="Shift timeline"></div>
+          <ul id="event-log" class="event-log"></ul>
         </section>
 
         <section class="panel inject">
-          <h2>Inject disruption</h2>
+          <div class="panel-head">
+            <h2>Drop a surprise</h2>
+          </div>
           <form id="inject-form" class="inject-form">
-            <label class="field"><span>Type</span><select id="inj-type"></select></label>
-            <label class="field"><span>Target</span><select id="inj-target"></select></label>
-            <label class="field small"><span>Duration</span><input id="inj-duration" type="number" min="1" value="20" /></label>
-            <label class="field small"><span>Severity</span><input id="inj-severity" type="number" min="0" value="0" placeholder="auto" /></label>
-            <label class="field small"><span>Agents</span><input id="inj-agents" type="number" min="1" max="7" value="7" /></label>
+            <label class="field">
+              <span>Type</span>
+              <select id="inj-type"></select>
+            </label>
+            <label class="field">
+              <span>Target</span>
+              <select id="inj-target"></select>
+            </label>
+            <label class="field small">
+              <span>Length</span>
+              <input id="inj-duration" type="number" min="1" value="20" />
+            </label>
+            <label class="field small">
+              <span>Strength</span>
+              <input id="inj-severity" type="number" min="0" value="0" placeholder="auto" />
+            </label>
+            <label class="field small">
+              <span>Robots</span>
+              <input id="inj-agents" type="number" min="1" max="7" value="7" />
+            </label>
             <button id="inj-submit" class="btn accent" type="submit">Inject</button>
           </form>
-          <div id="inject-note" class="note">Event rates, severities and durations are synthetic design assumptions.</div>
+          <p id="inject-note" class="note">
+            Surprises are synthetic, generated from the run seed. Inject one to see the line react.
+          </p>
         </section>
 
         <section class="panel replay" id="replay-panel" hidden>
-          <h2>Replay</h2>
-          <div class="row">
-            <select id="episode"></select>
-            <button id="load-episode" class="btn" type="button">Load</button>
+          <div class="panel-head">
+            <h2>Replay a saved run</h2>
+            <span class="pill soft">bit-exact</span>
           </div>
-          <input id="scrubber" class="scrubber" type="range" min="0" max="0" value="0" />
-          <div class="row">
-            <button id="replay-back" class="btn" type="button">◀</button>
-            <button id="replay-play" class="btn" type="button">Play</button>
-            <button id="replay-forward" class="btn" type="button">▶</button>
-            <button id="verify" class="btn accent" type="button">Verify replay</button>
+          <div class="replay-grid">
+            <div class="replay-block">
+              <div class="row">
+                <select id="episode"></select>
+                <button id="load-episode" class="btn" type="button">Load</button>
+              </div>
+              <input id="scrubber" class="scrubber" type="range" min="0" max="0" value="0" />
+              <div class="row">
+                <button id="replay-back" class="btn tiny" type="button">◀</button>
+                <button id="replay-play" class="btn tiny" type="button">Play</button>
+                <button id="replay-forward" class="btn tiny" type="button">▶</button>
+                <button id="verify" class="btn accent" type="button">Verify replay</button>
+              </div>
+            </div>
+            <div class="replay-block">
+              <div class="row">
+                <select id="cf-event"></select>
+                <select id="cf-mode">
+                  <option value="recorded">recorded</option>
+                  <option value="controller:fixed_roles">crew</option>
+                  <option value="controller:greedy_nearest">nearest first</option>
+                </select>
+                <button id="cf-run" class="btn" type="button">Counterfactual</button>
+              </div>
+              <div id="replay-status" class="note">Load an episode to scrub and verify.</div>
+            </div>
           </div>
-          <div class="row">
-            <select id="cf-event"></select>
-            <select id="cf-mode">
-              <option value="recorded">recorded</option>
-              <option value="controller:fixed_roles">controller:fixed_roles</option>
-              <option value="controller:greedy_nearest">controller:greedy_nearest</option>
-            </select>
-            <button id="cf-run" class="btn" type="button">Counterfactual</button>
-          </div>
-          <div id="replay-status" class="note">Load an episode to scrub and verify.</div>
         </section>
       </section>
 
@@ -169,8 +243,10 @@
         <span class="spacer"></span>
         <span id="fault-note"></span>
       </footer>
-      <div id="toast" class="toast" hidden></div>
     </div>
+
+    <div id="tutorial" class="tutorial" hidden></div>
+    <div id="toast" class="toast" hidden></div>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

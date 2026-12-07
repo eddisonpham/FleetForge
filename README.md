@@ -12,7 +12,7 @@ uv run fleetforge demo
 uv run fleetforge serve
 ```
 
-Open <http://127.0.0.1:8000> and press **Start session → Play**.
+Open <http://127.0.0.1:8000>, pick a demo card and press **Play**.
 
 `fleetforge demo` runs the nominal scenario, records it, deep-validates the episode and prints
 the summary. `fleetforge serve` starts the API and the viewer on localhost.
@@ -75,14 +75,19 @@ chain digest. `fleetforge replay` proves it per episode; `tests/golden/` holds c
 
 ## Viewer
 
-The control deck is an isometric Three.js scene with a dark industrial palette: belts, the
-claw gantry, both AMRs and every box, coloured by status. Right-hand panels show live counters
-and agent detail; the lower deck holds the event timeline, the injection form and the replay
-browser with scrubber, verification and counterfactual labels.
+The viewer is a bright brick-yard control room around an isometric Three.js floor. Six demo
+cards start real shifts from calm to chaotic; each switches scenario, seed, controllers, speed
+and the LEGO set dressing around the baseplate. A seven-page guide opens on first visit and
+any time from **How to play**.
 
-Controls: **Play / Pause / Step**, speed 1–30 ticks/s, **Take control** by clicking an agent
-card, then `WASD`/arrows to move, `E` pick, `R` drop or release, `Space` wait, `Tab` to cycle
-controlled agents. Hidden faults appear only when **Show hidden faults** is ticked.
+The floor shows the belts, the claw gantry, both AMRs and every box by status. Panels cover
+controls, setup, robots, scoreboard, the event timeline and disruption injection; Replay adds
+a scrubber, bit-exact verification and counterfactual labels.
+
+Controls: **Play / Pause / Step**, speed 1–30 ticks/s, click a robot card to drive it, then
+`WASD`/arrows, `E` pick, `R` drop or release, `Space` wait, `Tab` to cycle controlled robots.
+Seed, observation level and per-agent controllers live under **Fine-tune**. Hidden faults
+appear only when **Show hidden faults** is ticked.
 
 ## Development
 
