@@ -288,6 +288,7 @@ function controllerName(id: string): string {
   const names: Record<string, string> = {
     idle: "idle",
     random_valid: "wanders",
+    dispatch: "dispatch",
     fixed_roles: "crew",
     greedy_nearest: "nearest first",
     recovery_aware: "cautious",

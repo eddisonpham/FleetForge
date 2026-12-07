@@ -14,6 +14,7 @@ Controllers decide actions for agents. They are baselines and tools, not learnin
 | --- | --- |
 | idle | scripted |
 | random_valid | random |
+| dispatch | heuristic |
 | fixed_roles | scripted |
 | greedy_nearest | heuristic |
 | recovery_aware | heuristic |
@@ -24,7 +25,7 @@ Assignment: the CLI, scenario and server accept either one controller id for all
 ## 2. Static map and pathfinding (shared by the navigating controllers)
 
 - Navigation uses the static map from docs/04 section 2: standable cells only. Other AMRs are ignored by the planner and handled by mask checks.
-- Goal cells: infeed pick (2,5), belt load (3,5), staging pick (16,5), shelf drop (17,5).
+- Goal cells come from the scenario layout, never from a constant: infeed pick, belt load, staging pick and shelf drop are read from the `LayoutSpec` of the episode (docs/04 section 2). The static map exposes each goal name with both its cell and its distance field, so every layout works without controller changes.
 - For each goal, compute once a distance field with breadth-first search from the goal over standable cells, using 4-neighbors. Cache it for the episode.
 - **Next move:** from the current cell, list the neighbor moves in the fixed order UP, DOWN, LEFT, RIGHT whose distance is exactly the current distance minus 1. Return the first one whose mask is true. If none are true, return NOOP.
 - If the current distance field value is unreachable, return NOOP (not expected on the default layout).
@@ -36,6 +37,14 @@ Always NOOP. Used for tests and to watch disruptions without any control.
 
 ### random_valid
 Chooses uniformly among the actions whose mask is true, using the keyed draw (stream `ctrl`, keys = (agent index, tick), master seed = the controller seed): the index is the draw modulo the number of valid actions, over the valid actions in ascending code order. Never uses global randomness.
+
+### dispatch
+Role-based planning for the multi-AMR plants, with deadlock breaking.
+- **Roles by agent index.** amr_0 supplies (infeed pick to belt load) and amr_1 takes (staging pick to shelf drop). Every other AMR is parked at its start cell and never leaves it: the plant has one belt entry, one staging cell and one shelf drop, so a larger crew would only block the two working cells. Parked AMRs still deliver a box if one is ever handed to them.
+- **Pickup ownership.** An AMR picks only at the pickup cell of its own role, so a parked or transiting AMR can never take a supplier's box and jam the infeed.
+- **Drop goal from the carried code.** Carrying code 1 goes to belt load, code 2 to shelf drop, so a role change mid-episode cannot strand a box.
+- **Deadlock breaking.** If the planned move is masked out for three consecutive ticks, the AMR takes the first mask-true move in UP, DOWN, LEFT, RIGHT order. A carrier waiting for a full belt slot or an occupied shelf drop therefore frees the cell instead of occupying it forever, and returns when the slot opens. An empty AMR already standing on its pickup cell waits without moving.
+- The claw behaves as in fixed_roles.
 
 ### fixed_roles
 A scripted two-role line.
@@ -64,4 +73,5 @@ Returns the pending action supplied from outside (the viewer or an API call) for
 - Every controller returns only mask-true actions over full episodes on every preset.
 - Controllers are deterministic: same inputs and seed give the same actions.
 - On the `nominal` preset with seeds 0..9, `fixed_roles` and `greedy_nearest` each deliver at least 80% of arrived boxes on average; the 80% bar exposes bugs, it is not a performance target. `recovery_aware` must deliver at least as many boxes as `idle`, which delivers none.
+- Liveness: on every built-in plant layout, `dispatch` delivers at least one box per ten ticks over 300 ticks and no AMR spends 120 consecutive ticks holding a box without acting. A plant that delivers nothing while every conservation check passes is a bug, not a hard scenario.
 - Ranking claims between controllers are not tested; the MVP only guarantees that they work.

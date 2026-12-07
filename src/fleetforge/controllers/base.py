@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 
 from fleetforge.catalogue.entities import CLAW_PICK, CLAW_RELEASE
@@ -27,14 +27,19 @@ GOAL_CELLS: dict[str, Cell] = goal_cells(DEFAULT_LAYOUT)
 
 @dataclass(frozen=True, slots=True)
 class StaticMap:
-    """Static navigation data: standable cells and one distance field per goal."""
+    """Static navigation data: standable cells, one distance field and one cell per goal."""
 
     standable: frozenset[Cell]
     fields: dict[str, dict[Cell, int]]
+    goals: dict[str, Cell] = field(default_factory=dict)
     size: int = 0
 
     def field(self, goal: str) -> dict[Cell, int]:
         return self.fields[goal]
+
+    def goal_cell(self, goal: str) -> Cell:
+        """The layout cell a goal name refers to."""
+        return self.goals[goal]
 
     def distance(self, goal: str, position: Cell) -> int:
         return self.fields[goal].get(position, self.size)
@@ -51,7 +56,7 @@ def static_map_for(layout: LayoutSpec) -> StaticMap:
     )
     goals = goal_cells(layout)
     fields = {name: distance_field(cell, cells) for name, cell in goals.items()}
-    return StaticMap(standable=cells, fields=fields, size=layout.width * layout.height)
+    return StaticMap(standable=cells, fields=fields, goals=goals, size=layout.width * layout.height)
 
 
 def default_static_map() -> StaticMap:

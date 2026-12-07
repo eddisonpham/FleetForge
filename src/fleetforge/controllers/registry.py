@@ -8,6 +8,7 @@ from fleetforge.controllers.base import (
     default_static_map,
     static_map_for,
 )
+from fleetforge.controllers.dispatch import Dispatch
 from fleetforge.controllers.fixed_roles import FixedRoles
 from fleetforge.controllers.greedy_nearest import GreedyNearest
 from fleetforge.controllers.human import Human
@@ -20,6 +21,7 @@ from fleetforge.scenario.layouts import DEFAULT_LAYOUT, LayoutSpec
 FACTORIES: dict[str, type[Controller]] = {
     Idle.id: Idle,
     RandomValid.id: RandomValid,
+    Dispatch.id: Dispatch,
     FixedRoles.id: FixedRoles,
     GreedyNearest.id: GreedyNearest,
     RecoveryAware.id: RecoveryAware,
@@ -31,7 +33,15 @@ SOURCES = {controller_id: cls.source for controller_id, cls in FACTORIES.items()
 
 def list_controllers() -> list[dict[str, str]]:
     """Every controller id with its action source tag, in a fixed order."""
-    order = ("fixed_roles", "greedy_nearest", "recovery_aware", "random_valid", "idle", "human")
+    order = (
+        "dispatch",
+        "fixed_roles",
+        "greedy_nearest",
+        "recovery_aware",
+        "random_valid",
+        "idle",
+        "human",
+    )
     return [{"id": controller_id, "source": SOURCES[controller_id]} for controller_id in order]
 
 

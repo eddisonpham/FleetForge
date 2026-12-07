@@ -66,9 +66,8 @@ class GreedyNearest(Controller):
         return chosen
 
     def _goal_cell(self, goal: str) -> tuple[int, int]:
-        if goal == INFEED_GOAL:
-            return (2, 5)
-        return (16, 5)
+        """The goal cell of the layout being simulated, never a default-layout constant."""
+        return self.static_map.goal_cell(goal)
 
 
 __all__ = ["GreedyNearest"]

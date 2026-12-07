@@ -18,6 +18,7 @@ const SCENARIOS = new Set([
 const CONTROLLERS = new Set([
   "idle",
   "random_valid",
+  "dispatch",
   "fixed_roles",
   "greedy_nearest",
   "recovery_aware",

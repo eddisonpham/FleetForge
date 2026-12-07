@@ -75,7 +75,8 @@ class RecoveryAware(Controller):
         return obs[20 + peer_target] == 0
 
     def _goal_cell(self, goal: str) -> tuple[int, int]:
-        return (2, 5) if goal == INFEED_GOAL else (16, 5)
+        """The goal cell of the layout being simulated, never a default-layout constant."""
+        return self.static_map.goal_cell(goal)
 
 
 __all__ = ["RecoveryAware"]

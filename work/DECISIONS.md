@@ -271,3 +271,21 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 - Reason: A save interrupted before the layout is written must not poison future recordings, and a missing layout must be a clear validation failure.
 - Impact: `recording/writer.py`, `recording/validators.py`, `tests/integration/test_recording.py`.
 - Reversible: yes
+
+### D-031: Layout-aware goal cells, and a dispatch controller with deadlock breaking
+- Step: 30
+- Context: The product owner reported that AMRs stop after picking a box at the end of a conveyor and never move again. Diagnosis with a new headless tool (`scripts/diagnose.py`) measured every built-in plant: 0-2 deliveries per 400 ticks and every AMR waiting 360-390 consecutive ticks. Three causes: (1) `greedy_nearest` and `recovery_aware` still used the default layout's coordinates `(2,5)` and `(16,5)` as goal cells, which are wrong on all nine plants added at steps 23-28; docs/08 section 2 itself listed those constants as the goal cells, so the spec, not just the code, assumed a single hard-coded floor; (2) `fixed_roles` sends every AMR except amr_0 to the single `staging_pick` cell, so with 4-6 AMRs the fleet parks on the pickup and drop cells and blocks the only corridor; (3) nothing in the project measured liveness, so conservation checks passed while every plant delivered nothing.
+- Decision: Goal cells come from the layout through `StaticMap.goals` (no controller constant remains). Add the `dispatch` controller: one supplier (amr_0), one taker (amr_1), every other AMR parked at its start because the plant has one belt entry, one staging cell and one shelf drop; pickup ownership per role; drop goal chosen from the carried code (1 unprocessed, 2 processed); and a deadlock breaker that takes the first legal move in UP, DOWN, LEFT, RIGHT order after three blocked ticks. Update docs/08 section 2 and section 3, add T-CTL-7 to docs/12, add `scripts/diagnose.py`, and wire `dispatch` into the nine example runs.
+- Alternatives considered: Fixing only the constants (leaves the 4-6 AMR pile-up); regenerating the golden traces of `greedy_nearest` and `recovery_aware` after giving them the same deadlock breaker (their goldens are pinned contract evidence; logged as B-007 instead); allowing two takers (measured: they cannot pass each other between `staging_pick` and `shelf_drop`, and throughput fell to 2 deliveries in 600 ticks).
+- Reason: Measured after the change, every plant delivers 51 boxes in 600 ticks with zero blocked moves and zero carriers stuck for 120 ticks or more, and all 31 new liveness tests plus the full suite pass with goldens unchanged.
+- Impact: `controllers/base.py`, `controllers/dispatch.py`, `controllers/registry.py`, `controllers/greedy_nearest.py`, `controllers/recovery_aware.py`, `docs/08`, `docs/12`, `scripts/diagnose.py`, `frontend/src/ui/showcase.ts`, `frontend/src/main.ts`, `tests/integration/test_liveness.py`.
+- Reversible: yes
+
+### D-032: The floor builder tool strip may not shrink its buttons
+- Step: 30
+- Context: The product owner could not place pallets, bins, chargers or barriers in the builder. `.builder-tools` is a constrained flex column with `overflow: auto`, and its `.tool` children had no `flex: none`, so the 22 buttons shrank to fit the panel height; the prop, AMR-start and erase tools at the end of the list collapsed below a clickable size.
+- Decision: Give `.tool` `flex: none` so the strip scrolls instead of squashing, and keep the tool list order unchanged.
+- Alternatives considered: A separate props panel (more UI surface for the same bug class); reducing the tool count (removes features).
+- Reason: Verified in a real browser: 22 tool buttons all measure at least 18 px high, a pallet, bin, charger and barrier each land on the clicked cell, and erase clears them.
+- Impact: `frontend/src/styles.css`; `work/builder_props_check.py` is the new browser check.
+- Reversible: yes

@@ -1,0 +1,118 @@
+"""The dispatch controller: fixed roles per AMR with deadlock breaking (docs/08).
+
+The plant has one infeed cell, two staging slots and one shelf drop, so at most one AMR can
+supply and two can take at a time. ``dispatch`` assigns those roles by agent index and keeps
+every other AMR parked at its start, instead of sending the whole fleet at one cell.
+
+Two behaviours keep the floor moving when it is crowded:
+
+* a carrier that cannot drop waits three ticks at the drop cell, then steps aside so the cell
+  is usable again, and returns when the slot frees;
+* an empty AMR that cannot advance steps aside the same way rather than blocking the only
+  approach.
+
+All decisions read the observation and the action mask only, and the sidestep order is fixed,
+so the controller is deterministic (docs/07).
+"""
+
+from __future__ import annotations
+
+from fleetforge.catalogue.entities import AMR_DROP, AMR_PICK
+from fleetforge.controllers.base import Controller, StaticMap
+
+SUPPLY_ROLE = 0
+TAKE_ROLE = 1
+PARK_ROLE = 2
+BREAK_AFTER = 3
+MOVE_CODES = (1, 2, 3, 4)
+# The staging cell, its pickup cell and the shelf drop form a single corridor in every plant,
+# so a second taker only blocks the first. One taker keeps the chain moving.
+MAX_TAKERS = 1
+
+
+class Dispatch(Controller):
+    """One supplier, one taker, everyone else parked; sidesteps out of deadlocks."""
+
+    id = "dispatch"
+    source = "heuristic"
+
+    def __init__(self, agent_id: str, static_map: StaticMap, seed: int) -> None:
+        super().__init__(agent_id, static_map, seed)
+        self.stuck = 0
+        self.home: tuple[int, int] | None = None
+
+    def reset(self) -> None:
+        """Forget the episode-local counters."""
+        self.stuck = 0
+        self.home = None
+
+    def act(self, obs: list[int], mask: list[bool], tick: int) -> int:
+        if self.agent_id == "claw_0":
+            return self._claw_action(mask)
+        position = (obs[1], obs[2])
+        if self.home is None:
+            self.home = position
+        if obs[4] == 1:
+            return 0
+        carrying = obs[3]
+        role = self._role()
+        if carrying and mask[AMR_DROP]:
+            self.stuck = 0
+            return AMR_DROP
+        if not carrying and mask[AMR_PICK] and self._owns_pickup(role, position):
+            self.stuck = 0
+            return AMR_PICK
+        if not carrying and role == PARK_ROLE:
+            # A parked AMR never wanders: it holds its start cell and leaves the stations free.
+            self.stuck = 0
+            return 0
+        goal = self._goal(carrying, role)
+        action = 0 if goal is None else self.static_map.step_toward(goal, position, mask)
+        if action:
+            self.stuck = 0
+            return action
+        if goal is not None and not carrying and position == self.static_map.goal_cell(goal):
+            return 0  # parked on the pickup cell, waiting for stock
+        self.stuck += 1
+        if self.stuck < BREAK_AFTER:
+            return 0
+        self.stuck = 0
+        return self._step_aside(mask)
+
+    def _goal(self, carrying: int, role: int) -> str | None:
+        """Where this AMR should be, given what it carries and the role it owns."""
+        if carrying == 1:
+            return "belt_load"
+        if carrying == 2:
+            return "shelf_drop"
+        if role == SUPPLY_ROLE:
+            return "infeed_pick"
+        if role == TAKE_ROLE:
+            return "staging_pick"
+        return None
+
+    def _owns_pickup(self, role: int, position: tuple[int, int]) -> bool:
+        """True when this role may pick at the cell it stands on."""
+        if role == SUPPLY_ROLE:
+            return position == self.static_map.goal_cell("infeed_pick")
+        if role == TAKE_ROLE:
+            return position == self.static_map.goal_cell("staging_pick")
+        return False
+
+    def _role(self) -> int:
+        index = self.agent_index
+        if index == 0:
+            return SUPPLY_ROLE
+        if index <= MAX_TAKERS:
+            return TAKE_ROLE
+        return PARK_ROLE
+
+    def _step_aside(self, mask: list[bool]) -> int:
+        """First legal move in a fixed order, used only to break a blockage."""
+        for code in MOVE_CODES:
+            if mask[code]:
+                return code
+        return 0
+
+
+__all__ = ["Dispatch"]
