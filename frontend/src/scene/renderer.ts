@@ -75,6 +75,8 @@ export class FactoryScene {
   private readonly boxPool: THREE.Mesh[] = [];
   private readonly boxMaterials: Map<number, THREE.MeshLambertMaterial> = new Map();
   private readonly deliveredMeshes: THREE.Mesh[] = [];
+  private readonly observer: ResizeObserver;
+  private raf = 0;
 
   private current: SimState | null = null;
   private previous: SimState | null = null;
@@ -113,8 +115,17 @@ export class FactoryScene {
     this.buildAmrs();
     this.buildDelivered();
     this.resize();
-    new ResizeObserver(() => this.resize()).observe(canvas.parentElement ?? canvas);
-    requestAnimationFrame(this.loop);
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(canvas.parentElement ?? canvas);
+    this.raf = requestAnimationFrame(this.loop);
+  }
+
+  /** Stop the render loop and release the GL context (layout changes rebuild the scene). */
+  dispose(): void {
+    cancelAnimationFrame(this.raf);
+    this.observer.disconnect();
+    this.boxMaterials.clear();
+    this.renderer.dispose();
   }
 
   // -- construction ------------------------------------------------------
@@ -280,97 +291,93 @@ export class FactoryScene {
   }
 
   /** One continuous conveyor run instead of a chain of separate blocks. */
+  /** One conveyor line drawn along its ordered cell path (straight or turning). */
   private buildBeltRun(cells: [number, number][], store: THREE.MeshLambertMaterial[]): void {
     if (cells.length === 0) return;
     const theme = this.theme;
-    const row = cells[0][1];
-    const x0 = Math.min(...cells.map(([x]) => x));
-    const x1 = Math.max(...cells.map(([x]) => x));
-    const [wx0, wz] = this.cell(x0, row);
-    const [wx1] = this.cell(x1, row);
-    const cx = (wx0 + wx1) / 2;
-    const length = wx1 - wx0 + 0.96;
     const surface = material(theme.belt);
     store.push(surface);
     const steel = material(0x9aa0a6);
     const foot = material(0x7d8288);
+    const centres = cells.map(([x, y]) => this.cell(x, y));
 
-    const roller = theme.beltStyle === "roller";
-    const bed = new THREE.Mesh(
-      new RoundedBoxGeometry(length, roller ? 0.1 : 0.18, 0.92, 2, 0.03),
-      surface,
-    );
-    bed.position.set(cx, roller ? 0.07 : 0.11, wz);
-    this.staticGroup.add(bed);
+    centres.forEach(([cx, cz], index) => {
+      const prev = centres[index - 1] ?? centres[index + 1] ?? centres[index];
+      const next = centres[index + 1] ?? centres[index - 1] ?? centres[index];
+      const horizontal = Math.abs(next[0] - prev[0]) >= Math.abs(next[1] - prev[1]);
+      const size = (along: number, across: number, height: number): [number, number, number] =>
+        horizontal ? [along, height, across] : [across, height, along];
+      const put = (
+        geometry: [number, number, number],
+        mat: THREE.MeshLambertMaterial,
+        across = 0,
+        height = 0,
+      ) => {
+        const mesh = new THREE.Mesh(new RoundedBoxGeometry(...geometry, 2, 0.02), mat);
+        mesh.position.set(
+          horizontal ? cx : cx + across,
+          height,
+          horizontal ? cz + across : cz,
+        );
+        this.staticGroup.add(mesh);
+      };
 
-    for (const dz of [-0.5, 0.5]) {
-      const side = new THREE.Mesh(new RoundedBoxGeometry(length, 0.17, 0.09, 2, 0.025), steel);
-      side.position.set(cx, 0.19, wz + dz);
-      this.staticGroup.add(side);
-    }
+      const bed = new THREE.Mesh(new RoundedBoxGeometry(0.94, 0.18, 0.94, 2, 0.03), surface);
+      bed.position.set(cx, 0.11, cz);
+      this.staticGroup.add(bed);
 
-    for (const dx of [-length / 2, length / 2]) {
-      const cap = new THREE.Mesh(new RoundedBoxGeometry(0.09, 0.34, 0.98, 2, 0.025), material(0x8d9399));
-      cap.position.set(cx + dx, 0.19, wz);
-      this.staticGroup.add(cap);
-    }
-
-    for (let x = wx0 + 0.5; x <= wx1 - 0.4; x += 2.1) {
-      for (const dz of [-0.34, 0.34]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.2, 8), foot);
-        leg.position.set(x, 0.0, wz + dz);
-        this.staticGroup.add(leg);
-        const shoe = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.04, 12), foot);
-        shoe.position.set(x, -0.09, wz + dz);
-        this.staticGroup.add(shoe);
+      if (index > 0) {
+        const [px, pz] = centres[index - 1];
+        const flat = Math.abs(px - cx) > Math.abs(pz - cz);
+        const link = new THREE.Mesh(
+          new RoundedBoxGeometry(flat ? 0.3 : 0.9, 0.16, flat ? 0.9 : 0.3, 2, 0.03),
+          surface,
+        );
+        link.position.set((cx + px) / 2, 0.1, (cz + pz) / 2);
+        this.staticGroup.add(link);
       }
-    }
 
-    if (theme.beltStyle === "roller") {
-      for (let x = wx0 + 0.35; x <= wx1 - 0.2; x += 0.3) {
+      for (const side of [-1, 1]) {
+        put(size(0.94, 0.06, 0.15), steel, side * 0.5, 0.2);
+      }
+      if (index % 2 === 0) {
+        for (const side of [-0.34, 0.34]) {
+          put(size(0.08, 0.08, 0.2), foot, side, 0.02);
+          put(size(0.2, 0.2, 0.04), foot, side, -0.08);
+        }
+      }
+
+      if (theme.beltStyle === "roller") {
         const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 14), steel);
-        drum.rotation.z = Math.PI / 2;
-        drum.position.set(x, 0.18, wz);
+        if (horizontal) drum.rotation.x = Math.PI / 2;
+        else drum.rotation.z = Math.PI / 2;
+        drum.position.set(cx, 0.18, cz);
         this.staticGroup.add(drum);
+        return;
       }
-      return;
-    }
+      if (theme.beltStyle === "trough") {
+        for (const side of [-0.33, 0.33]) {
+          put(size(0.94, 0.1, 0.26), material(theme.rail), side, 0.24);
+        }
+        put(size(0.11, 0.5, 0.05), material(theme.beltInlay), 0, 0.215);
+        return;
+      }
+      if (theme.beltStyle === "panel") {
+        for (const side of [-0.38, 0.38]) {
+          put(size(0.76, 0.06, 0.05), material(theme.beltInlay), side, 0.212);
+        }
+        put(size(0.12, 0.82, 0.04), material(theme.rail), 0, 0.212);
+        return;
+      }
+      put(size(0.7, 0.26, 0.04), material(theme.beltInlay), 0, 0.205);
+      put(size(0.1, 0.72, 0.035), material(theme.beltInlay), 0, 0.21);
+    });
 
-    if (theme.beltStyle === "trough") {
-      for (const dz of [-0.33, 0.33]) {
-        const wall = new THREE.Mesh(new RoundedBoxGeometry(length, 0.26, 0.1, 2, 0.03), material(theme.rail));
-        wall.position.set(cx, 0.24, wz + dz);
-        this.staticGroup.add(wall);
-      }
-      for (let x = wx0 + 0.6; x <= wx1 - 0.4; x += 1.1) {
-        const cleat = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.05, 0.5, 2, 0.02), material(theme.beltInlay));
-        cleat.position.set(x, 0.215, wz);
-        this.staticGroup.add(cleat);
-      }
-      return;
-    }
-
-    if (theme.beltStyle === "panel") {
-      for (const dz of [-0.38, 0.38]) {
-        const stripe = new THREE.Mesh(new RoundedBoxGeometry(length - 0.3, 0.05, 0.06, 2, 0.02), material(theme.beltInlay));
-        stripe.position.set(cx, 0.212, wz + dz);
-        this.staticGroup.add(stripe);
-      }
-      for (let x = wx0 + 0.8; x <= wx1 - 0.4; x += 1.6) {
-        const cleat = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.04, 0.82, 2, 0.02), material(theme.rail));
-        cleat.position.set(x, 0.212, wz);
-        this.staticGroup.add(cleat);
-      }
-      return;
-    }
-
-    const lane = new THREE.Mesh(new RoundedBoxGeometry(length - 0.2, 0.04, 0.26, 2, 0.02), material(theme.beltInlay));
-    lane.position.set(cx, 0.205, wz);
-    this.staticGroup.add(lane);
-    for (let x = wx0 + 0.55; x <= wx1 - 0.4; x += 0.95) {
-      const cleat = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.035, 0.72, 2, 0.015), material(theme.beltInlay));
-      cleat.position.set(x, 0.21, wz);
-      this.staticGroup.add(cleat);
+    for (const end of [centres[0], centres[centres.length - 1]]) {
+      const [ex, ez] = end;
+      const cap = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.34, 0.98, 2, 0.025), steel);
+      cap.position.set(ex, 0.19, ez);
+      this.staticGroup.add(cap);
     }
   }
 
@@ -678,9 +685,10 @@ export class FactoryScene {
 
   private buildDelivered(): void {
     const cells = this.layout.cells;
-    const anchor = deliveredStack({
-      counters: { delivered: DELIVERED_SLOTS },
-    } as unknown as SimState);
+    const anchor = deliveredStack(
+      { counters: { delivered: DELIVERED_SLOTS } } as unknown as SimState,
+      this.layout,
+    );
     for (let index = 0; index < DELIVERED_SLOTS; index += 1) {
       const pose = anchor[index] ?? { x: cells.shelf[0][0], y: cells.shelf[0][1], z: 0.6 };
       const [wx, wz] = this.cell(pose.x, pose.y);
@@ -752,7 +760,7 @@ export class FactoryScene {
 
   // -- animation ---------------------------------------------------------
   private readonly loop = (): void => {
-    requestAnimationFrame(this.loop);
+    this.raf = requestAnimationFrame(this.loop);
     const alpha =
       this.interpolate && this.previous
         ? Math.min(1, (performance.now() - this.frameTime) / (1000 / this.speed))
@@ -799,8 +807,10 @@ export class FactoryScene {
   }
 
   private applyBoxes(state: SimState, previous: SimState | null, alpha: number): void {
-    const poses = boxesFromState(state);
-    const previousPoses = new Map(previous ? boxesFromState(previous).map((pose) => [pose.id, pose]) : []);
+    const poses = boxesFromState(state, this.layout);
+    const previousPoses = new Map(
+      previous ? boxesFromState(previous, this.layout).map((pose) => [pose.id, pose]) : [],
+    );
     const seen = new Set<number>();
     for (const pose of poses) {
       seen.add(pose.id);

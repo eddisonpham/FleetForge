@@ -195,6 +195,69 @@ def test_session_manager_limits(tmp_path: Path) -> None:
     assert json.dumps({"ok": True})
 
 
+def _custom_layout() -> dict:
+    return {
+        "grid": {"width": 10, "height": 8},
+        "cells": {
+            "infeed_buffer": [0, 0],
+            "infeed_pick": [1, 0],
+            "belt_load": [2, 0],
+            "belt_a": [[3, 0], [4, 0], [5, 0], [5, 1], [5, 2]],
+            "belt_b": [[6, 2], [7, 2]],
+            "claw_base": [8, 2],
+            "staging": [9, 2],
+            "staging_pick": [8, 3],
+            "shelf_drop": [9, 1],
+            "shelf": [[9, 0], [8, 0]],
+            "obstacles": [],
+        },
+        "belts": [
+            {
+                "id": "belt_a",
+                "path": [[3, 0], [4, 0], [5, 0], [5, 1], [5, 2]],
+                "receives_from": None,
+            },
+            {"id": "belt_b", "path": [[6, 2], [7, 2]], "receives_from": "belt_a"},
+        ],
+        "amr_starts": [[1, 2], [7, 5]],
+    }
+
+
+def test_custom_layout_round_trip(client: TestClient, tmp_path: Path) -> None:
+    """T-LAY-6: a builder layout runs, saves its layout and replays it after a restart."""
+    created = client.post(
+        "/api/sessions",
+        json={"scenario": "nominal", "overrides": {"horizon": 120}, "layout": _custom_layout()},
+    )
+    assert created.status_code == 200, created.text
+    session = created.json()
+    layout_id = session["hello"]["layout"]["id"]
+    assert layout_id.startswith("custom-"), layout_id
+    assert session["hello"]["layout"]["cells"]["belt_a"] == [[3, 0], [4, 0], [5, 0], [5, 1], [5, 2]]
+    session_id = session["session_id"]
+    with client.websocket_connect(f"/ws/sessions/{session_id}") as socket:
+        socket.receive_json()
+        socket.receive_json()
+        socket.send_json({"type": "set_speed", "speed": 30})
+        socket.send_json({"type": "play"})
+        frame = _wait_for_frame(socket, 8)
+        assert len(frame["state"]) == 53
+        socket.send_json({"type": "pause"})
+    episode_id = client.post(f"/api/sessions/{session_id}/save").json()["episode_id"]
+    folder = tmp_path / episode_id
+    assert folder.is_dir(), folder
+    assert (folder / "layout.json").is_file()
+    assert read_episode(folder).manifest["layout_id"] == layout_id
+
+    from fleetforge.scenario.layouts import LAYOUTS
+
+    LAYOUTS.pop(layout_id, None)
+    replay = client.post(f"/api/episodes/{episode_id}/replay")
+    assert replay.status_code == 200, replay.text
+    assert replay.json()["ok"] is True
+    client.delete(f"/api/sessions/{session_id}")
+
+
 def test_idle_sessions_are_pruned_before_the_cap(tmp_path: Path) -> None:
     """T-SRV-7: the 30-minute idle rule frees slots instead of wedging at 8."""
     manager = SessionManager(tmp_path)

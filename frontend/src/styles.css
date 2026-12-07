@@ -1405,3 +1405,223 @@ summary:focus-visible {
   font-size: 11px;
   line-height: 1.5;
 }
+
+/* ---- floor builder --------------------------------------------------- */
+.builder-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(16, 24, 40, 0.38);
+}
+
+.builder {
+  position: fixed;
+  inset: 22px;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(16, 24, 40, 0.18);
+}
+
+.builder-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.builder-head h2 {
+  font-size: 15px;
+}
+
+.builder-head p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.builder-body {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 14px;
+  min-height: 0;
+  flex: 1;
+}
+
+.builder-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.tool {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  font: 500 12px var(--sans);
+  text-align: left;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.tool::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--tone, #cbd5e1);
+  flex: none;
+}
+
+.tool.active {
+  border-color: #2f7fd4;
+  box-shadow: inset 0 0 0 1px #2f7fd4;
+  background: #f2f8ff;
+}
+
+.builder-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.builder-grid {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  background: var(--line);
+  border-radius: 10px;
+}
+
+.bcell {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  font: 700 9px var(--mono);
+  color: #ffffff;
+  background: #ffffff;
+  border: 0;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.bcell:hover {
+  background: #eef4fb;
+}
+
+.bcell.filled:hover {
+  filter: brightness(0.94);
+}
+
+.tone-belt {
+  --tone: #5b9fc4;
+  background: #5b9fc4;
+}
+.tone-belt-alt {
+  --tone: #3f7fa8;
+  background: #3f7fa8;
+}
+.tone-infeed,
+.infeed_buffer {
+  --tone: #d9b45c;
+  background: #d9b45c;
+}
+.infeed_pick,
+.belt_load {
+  --tone: #e0c489;
+  background: #e0c489;
+  color: #4a3c1c;
+}
+.claw_base {
+  --tone: #c97f70;
+  background: #c97f70;
+}
+.staging {
+  --tone: #74b98c;
+  background: #74b98c;
+}
+.staging_pick {
+  --tone: #9bcfad;
+  background: #9bcfad;
+  color: #1f4a2d;
+}
+.shelf {
+  --tone: #9a92c9;
+  background: #9a92c9;
+}
+.obstacle {
+  --tone: #c98d7e;
+  background: #c98d7e;
+}
+.amr {
+  --tone: #2f9e8f;
+  background: #2f9e8f;
+}
+.erase {
+  --tone: #e5e7eb;
+  background: #e5e7eb;
+}
+
+.builder-status {
+  max-height: 120px;
+  overflow: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.builder-status .warn {
+  color: #a13b2c;
+}
+
+.builder-status p {
+  margin: 2px 0;
+}
+
+.builder-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.builder-foot .spacer {
+  flex: 1;
+}
+
+@media (max-width: 900px) {
+  .builder-body {
+    grid-template-columns: 1fr;
+  }
+  .builder-tools {
+    flex-direction: row;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+
+.tool[data-tone="belt"]::before { background: #5b9fc4; }
+.tool[data-tone="belt-alt"]::before { background: #3f7fa8; }
+.tool[data-tone="infeed"]::before { background: #d9b45c; }
+.tool[data-tone="infeed-soft"]::before { background: #e0c489; }
+.tool[data-tone="claw"]::before { background: #c97f70; }
+.tool[data-tone="staging"]::before { background: #74b98c; }
+.tool[data-tone="staging-soft"]::before { background: #9bcfad; }
+.tool[data-tone="shelf"]::before { background: #9a92c9; }
+.tool[data-tone="obstacle"]::before { background: #c98d7e; }
+.tool[data-tone="amr"]::before { background: #2f9e8f; }
+.tool[data-tone="erase"]::before { background: #e5e7eb; }

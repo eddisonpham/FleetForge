@@ -16,9 +16,9 @@ from fleetforge.catalogue.entities import AGENTS
 from fleetforge.controllers.registry import SOURCES, make_controllers
 from fleetforge.errors import FleetForgeError, InjectionError
 from fleetforge.recording import Recorder, runs_directory
-from fleetforge.scenario.layouts import layout_for
+from fleetforge.scenario.layouts import layout_for, layout_from_dict, register_layout
 from fleetforge.scenario.models import Scenario, Seeds
-from fleetforge.scenario.presets import load_scenario
+from fleetforge.scenario.presets import build_scenario, load_scenario
 from fleetforge.server.protocol import SessionRequest, layout_payload
 from fleetforge.sim.simulator import Simulator
 from fleetforge.version import ASSUMPTIONS_NOTE
@@ -335,6 +335,11 @@ class SessionManager:
         if request.seeds:
             overrides["seeds"] = request.seeds
         scenario = load_scenario(request.scenario, overrides or None)
+        if request.layout is not None:
+            custom = layout_from_dict(request.layout)
+            scenario = build_scenario(
+                {**scenario.model_dump(mode="json"), "layout": register_layout(custom)}
+            )
         assignment = scenario.controllers_for_agents()
         if request.controllers:
             assignment.update(request.controllers)

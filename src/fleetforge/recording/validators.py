@@ -10,11 +10,11 @@ from fleetforge.catalogue.entities import (
     EVENT_ELIGIBLE_TARGETS,
     EVENT_TYPE_NAMES,
     TARGET_NAMES,
-    standable,
 )
 from fleetforge.recording.reader import read_episode
 from fleetforge.recording.schema import MANIFEST_KEYS, TABLES
 from fleetforge.recording.summary import build_summary
+from fleetforge.scenario.layouts import DEFAULT_LAYOUT
 from fleetforge.version import CATALOGUE_VERSION, SCHEMA_VERSION, SIMULATOR_VERSION
 from fleetforge.world.canonical import chain_next, chain_start
 
@@ -267,7 +267,8 @@ def _v9(episode: Any) -> list[tuple[str, str, int, str]]:
             [value for value in state[28:33] if value >= 0]
         ):
             problems.append(("V9", "trajectory.parquet", index, "duplicate box on belt B"))
-        if not standable(state[39], state[40]) or not standable(state[43], state[44]):
+        layout = episode.layout or DEFAULT_LAYOUT
+        if not layout.standable(state[39], state[40]) or not layout.standable(state[43], state[44]):
             problems.append(("V9", "trajectory.parquet", index, "AMR on a non-standable cell"))
         if (state[39], state[40]) == (state[43], state[44]):
             problems.append(("V9", "trajectory.parquet", index, "AMRs share a cell"))

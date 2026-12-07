@@ -83,6 +83,11 @@ treatment and plant orientation, the site (yard, harbour, workshop, loading dock
 depot), and the AMR and claw design. All of it is visual: the simulated cells are identical in
 every run. A seven-page quick-start guide opens on first visit and any time from **Guide**.
 
+**Floor builder** opens a 20x12 grid where you paint both conveyor paths (straight or turning), the
+seven station cells, shelf cells, obstacles and both AMR starts. The floor is validated as you
+paint, and **Start session on this floor** runs it like any other session: the episode records the
+layout document, so it replays and verifies bit-exactly later.
+
 The floor shows the belts, the claw gantry, both AMRs and every box by status. Panels cover
 run controls, session setup, agents, metrics, the event log and disruption injection; Replay
 adds a scrubber, bit-exact verification and counterfactual labels.
@@ -108,12 +113,12 @@ recording and **2,742 ticks/s** with Parquet recording for a 600-tick nominal ep
 
 ## Limitations
 
-- Release 0.1 is single-topology: two AMRs, one claw, two belt segments, fixed layout.
+- Release 0.1 is single-topology: two AMRs, one claw, two belt lines of at most five cells each. A custom floor can be painted in the viewer, but the working topology is fixed.
 - The native C++20 core is not built. The backend is `py`; `--backend native` reports that the
   module is unavailable instead of pretending. See `work/DECISIONS.md` (D-011).
 - Linux is the supported deployment target in the specifications; this build was developed and
   verified on Windows 11 through Git Bash.
-- No learning stack, no experiment grid, no drag-and-drop scenario builder (see `work/BACKLOG.md`).
+- No scenario authoring beyond the floor builder, no learning stack, no experiment grid (see `work/BACKLOG.md`).
 
 ## Documents
 

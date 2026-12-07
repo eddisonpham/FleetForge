@@ -12,6 +12,7 @@ import pyarrow.parquet as pq
 
 from fleetforge.errors import EpisodeError
 from fleetforge.recording.schema import TABLES
+from fleetforge.scenario.layouts import LayoutSpec, layout_from_dict, register_layout
 from fleetforge.version import SCHEMA_VERSION
 
 
@@ -25,6 +26,7 @@ class Episode:
     summary: dict[str, Any]
     tables: dict[str, pa.Table] = field(default_factory=dict)
     validation: dict[str, Any] | None = None
+    layout: LayoutSpec | None = None
 
     def rows(self, name: str) -> list[dict[str, Any]]:
         return [dict(row) for row in self.tables[name].to_pylist()]
@@ -58,6 +60,11 @@ def read_episode(path: Path | str) -> Episode:
         raise EpisodeError(f"unsupported schema_version {major}; this build reads {SCHEMA_VERSION}")
     summary = _read_json(root / "summary.json")
     scenario = _read_yaml(root / "scenario.yaml")
+    layout = None
+    layout_path = root / "layout.json"
+    if layout_path.is_file():
+        layout = layout_from_dict(_read_json(layout_path))
+        register_layout(layout)
     tables: dict[str, pa.Table] = {}
     for name in TABLES:
         file = root / name
@@ -72,6 +79,7 @@ def read_episode(path: Path | str) -> Episode:
         summary=summary,
         tables=tables,
         validation=validation,
+        layout=layout,
     )
 
 

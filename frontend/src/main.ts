@@ -17,7 +17,15 @@ import {
 import { FactoryScene } from "./scene/renderer";
 import type { ThemeId } from "./scene/palette";
 import { decodeState } from "./model/state";
-import type { EpisodeSummary, EventRecord, Frame, Hello, ReplayFrame } from "./model/types";
+import type {
+  EpisodeSummary,
+  EventRecord,
+  Frame,
+  Hello,
+  Layout,
+  ReplayFrame,
+} from "./model/types";
+import { setupBuilder } from "./ui/builder";
 import { byId, fmt, option, toast } from "./ui/dom";
 import { bindingFor, isTypingTarget, nextControlledAgent } from "./ui/keyboard";
 import { humanize, tierLabel } from "./ui/labels";
@@ -48,6 +56,7 @@ interface AppState {
   sessionId: string | null;
   socket: SessionSocket | null;
   scene: FactoryScene | null;
+  sceneLayoutId: string | null;
   running: boolean;
   frame: Frame | null;
   previous: Frame | null;
@@ -72,6 +81,7 @@ const app: AppState = {
   sessionId: null,
   socket: null,
   scene: null,
+  sceneLayoutId: null,
   running: false,
   frame: null,
   previous: null,
@@ -160,6 +170,10 @@ async function boot(): Promise<void> {
   setupReplayControls();
   setupTutorial();
   setupDemoDrawer();
+  setupBuilder((layout) => {
+    setStatusNote("Starting a session on your floor…");
+    void startSession(false, layout);
+  });
 
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("pagehide", () => {
@@ -181,7 +195,7 @@ async function boot(): Promise<void> {
 async function bootstrapEmptyFrame(): Promise<void> {
   try {
     const detail = await fetchScenario("nominal");
-    ensureScene(detail);
+    ensureScene(detail.layout, detail);
   } catch (error) {
     setStatusNote(`Could not reach the server: ${String(error)}`);
   }
@@ -208,10 +222,19 @@ function setupDemoDrawer(): void {
   });
 }
 
-function ensureScene(detail: ScenarioDetail): FactoryScene {
+function ensureScene(layout: Layout, detail?: ScenarioDetail): FactoryScene {
+  if (detail) app.detail = detail;
+  const layoutId = layout.id ?? "custom";
+  if (app.scene && app.sceneLayoutId !== layoutId) {
+    app.scene.dispose();
+    app.scene = null;
+    app.sceneLayoutId = null;
+  }
   if (!app.scene) {
-    app.scene = new FactoryScene(byId<HTMLCanvasElement>("scene"), detail.layout);
+    app.scene = new FactoryScene(byId<HTMLCanvasElement>("scene"), layout);
+    app.sceneLayoutId = layoutId;
     app.scene.setTheme(app.theme);
+    app.scene.setSpeed(Number(byId<HTMLSelectElement>("speed").value));
   }
   return app.scene;
 }
@@ -245,7 +268,7 @@ async function applyScenarioDetail(): Promise<void> {
   try {
     const detail = await fetchScenario(name);
     app.detail = detail;
-    ensureScene(detail);
+    ensureScene(detail.layout, detail);
     const controllers = detail.controllers.map((row) => row.id);
     for (const agent of ["amr_0", "amr_1", "claw_0"]) {
       const select = byId<HTMLSelectElement>(`ctrl-${agent}`);
@@ -278,7 +301,7 @@ function seedPayload(): Record<string, number> {
   return { world: seed, events: seed, sensor: seed, controller: seed };
 }
 
-async function startSession(fromDemo = false): Promise<void> {
+async function startSession(fromDemo = false, layout?: Layout): Promise<void> {
   app.socket?.close();
   if (app.sessionId) {
     const previous = app.sessionId;
@@ -291,7 +314,7 @@ async function startSession(fromDemo = false): Promise<void> {
   }
   resetTimeline();
   const speed = Number(byId<HTMLSelectElement>("speed").value);
-  const body = {
+  const body: Record<string, unknown> = {
     scenario: byId<HTMLSelectElement>("scenario").value,
     overrides: {
       observation_level: Number(byId<HTMLSelectElement>("level").value),
@@ -305,13 +328,14 @@ async function startSession(fromDemo = false): Promise<void> {
     backend: byId<HTMLSelectElement>("backend").value,
     human_wait: true,
   };
+  if (layout) body.layout = layout;
   try {
     const response = await createSession(body);
     app.sessionId = response.session_id;
     app.hello = response.hello;
     app.controlled = [...response.hello.human_agents];
     app.activeAgent = app.controlled[0] ?? null;
-    ensureScene(app.detail ?? (await fetchScenario(body.scenario)));
+    ensureScene(response.hello.layout, app.detail ?? undefined);
     app.scene?.setControlled(app.controlled);
     app.scene?.setSpeed(speed);
     applyHello(response.hello);

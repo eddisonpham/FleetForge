@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fleetforge.catalogue.entities import (
+    BELT_SLOTS,
     COUNTER_NAMES,
     INFEED_CAPACITY,
     STAGING_CAPACITY,
@@ -10,6 +11,11 @@ from fleetforge.catalogue.entities import (
 from fleetforge.world.state import World
 
 VECTOR_LENGTH = 53
+
+
+def _slots(slots: list[int]) -> list[int]:
+    """Pad a shortened conveyor line to the fixed five-slot schema (docs/07 section 3)."""
+    return slots + [-1] * (BELT_SLOTS - len(slots))
 
 
 def privileged_vector(world: World) -> list[int]:
@@ -23,10 +29,10 @@ def privileged_vector(world: World) -> list[int]:
     vector.extend(infeed)
     vector.append(world.belt_a.speed)
     vector.append(world.belt_a.progress)
-    vector.extend(world.belt_a.slots)
+    vector.extend(_slots(world.belt_a.slots))
     vector.append(world.belt_b.speed)
     vector.append(world.belt_b.progress)
-    vector.extend(world.belt_b.slots)
+    vector.extend(_slots(world.belt_b.slots))
     vector.append(world.claw.phase)
     vector.append(world.claw.timer)
     vector.append(world.claw.held_box)

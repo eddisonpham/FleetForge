@@ -102,7 +102,7 @@ class Scenario(StrictModel):
     name: Annotated[str, Field(min_length=1, max_length=64)]
     description: str
     tier: Tier
-    layout: Literal["default_workflow"] = LAYOUT_ID
+    layout: Annotated[str, Field(min_length=1, max_length=64)] = LAYOUT_ID
     horizon: Annotated[int, Field(ge=100, le=2000)] = HORIZON
     arrival_permille: Annotated[int, Field(ge=0, le=1000)] = ARRIVAL_PERMILLE
     observation_level: Literal[0, 1, 2] = 1

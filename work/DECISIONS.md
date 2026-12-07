@@ -172,3 +172,21 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 - Reason: Keeps step 23 additive and verifiable; the limits are enforced, not silent.
 - Impact: `scenario/layouts.py` validation, docs/04 limits unchanged for now.
 - Reversible: yes
+
+### D-020: A builder floor is a validated layout document, registered by content id
+- Step: 24
+- Context: The floor builder has to send an arbitrary (hand-painted) layout to the server, run it, record it and replay it later, while scenarios stay small files that reference a layout by id.
+- Decision: `POST /api/sessions` accepts an optional `layout` document; `layout_from_dict` validates it with the same rules as scenario layouts, `register_layout` stores it under `custom-<sha256(payload)[:10]>`, and the session builds its scenario against that id. The recorder writes the exact document to `layout.json` and the id to `manifest.layout_id`; `post /api/episodes/{id}/replay` re-registers `layout.json` before rebuilding the world, so a custom floor replays without the scenario gaining new fields. The viewer treats `hello.layout` as the source of truth and rebuilds the scene when its id changes; belt geometry follows the ordered cell path, so turns render as turns.
+- Alternatives considered: storing geometry inside scenario files (rejected: duplicates validation and makes every scenario a special case); hashing the layout into the state (rejected: layout stays presentation/geometry, not simulation state, so goldens stay byte-identical).
+- Reason: Keeps the scenario contract unchanged, makes builder floors first-class episodes, and leaves replay bit-exact.
+- Impact: `scenario/layouts.py`, `scenario/models.py`, `server/protocol.py`, `server/sessions.py`, `recording/writer.py`, `recording/reader.py`, `recording/validators.py`, `replay/exact.py`, `observation/history.py`, `observation/builders.py`, `frontend/src/ui/builder.ts` (new), `frontend/src/main.ts`, `frontend/src/scene/renderer.ts`, `frontend/src/model/layout.ts`, `frontend/index.html`, `frontend/src/styles.css`, `frontend/tests/*`, `tests/integration/test_server.py`.
+- Reversible: yes
+
+### D-021: The privileged vector keeps its 53-integer schema when a belt is shorter than five cells
+- Step: 24
+- Context: Belt slots are path positions, so a hand-painted three-cell line has three slots. `privileged_vector` spread them raw, which produced a 48-integer frame for a 3+2-cell floor; the viewer, replay and the index-based validators all assume the documented 53 fields.
+- Decision: `privileged_vector` pads each line's slots with `-1` to `BELT_SLOTS` (five), so every layout emits the same 53 fields. The padding is presentation only: canonical state, state hashes and goldens are untouched, and the default layout (already five slots per line) is byte-identical.
+- Alternatives considered: making the frame length depend on the layout and teaching the viewer and every validator to decode dynamically (rejected: it breaks the documented schema for a limit that step 25 removes).
+- Reason: One fixed wire contract for viewer, recorder, replay and validators.
+- Impact: `world/privileged.py`, `tests/integration/test_server.py` (asserts a 53-integer frame on a custom floor).
+- Reversible: yes

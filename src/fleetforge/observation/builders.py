@@ -214,7 +214,7 @@ def _claw_local(world: World, scenario: Scenario) -> list[int]:
         world.claw.phase,
         world.claw.timer,
         1 if holding else 0,
-        1 if world.belt_b.slots[4] >= 0 else 0,
+        1 if world.belt_b.slots and world.belt_b.slots[world.layout.claw_pick_slot()] >= 0 else 0,
     ]
 
 

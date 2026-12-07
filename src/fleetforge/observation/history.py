@@ -37,14 +37,18 @@ def remote_snapshot(world: World) -> tuple[int, ...]:
             carrying.append(0)
         else:
             carrying.append(2 if world.boxes[amr.carrying].processed else 1)
+    end_occupied = 0
+    if len(world.layout.belts) > 1 and world.belt_b.slots:
+        end_occupied = 1 if world.belt_b.slots[world.layout.claw_pick_slot()] >= 0 else 0
+    entry_free = 1 if not world.belt_a.slots or world.belt_a.slots[0] == -1 else 0
     return (
         len(world.infeed),
         belt_a_count,
         belt_b_count,
         world.claw.phase,
         len(world.staging),
-        1 if world.belt_b.slots[4] >= 0 else 0,
-        1 if world.belt_a.slots[0] == -1 else 0,
+        end_occupied,
+        entry_free,
         world.counters.delivered,
         world.amrs[0].x,
         world.amrs[0].y,

@@ -63,46 +63,64 @@ export function beltOffset(progress: number): number {
   return Math.min(Math.max(progress, 0), 2000) / 2000;
 }
 
-export function boxesFromState(state: SimState): BoxPose[] {
+/** Interpolate a slot position along a layout's ordered belt path. */
+function alongPath(path: [number, number][], slot: number, offset: number): [number, number] {
+  if (path.length === 0) return [0, 0];
+  const last = path.length - 1;
+  const position = Math.min(slot + offset * 0.5, last);
+  const base = Math.min(Math.floor(position), last);
+  const next = Math.min(base + 1, last);
+  const fraction = position - base;
+  const [ax, ay] = path[base];
+  const [bx, by] = path[next];
+  return [ax + (bx - ax) * fraction, ay + (by - ay) * fraction];
+}
+
+export function boxesFromState(state: SimState, layout: Layout): BoxPose[] {
   const boxes: BoxPose[] = [];
   const beltAOffset = beltOffset(state.beltAProgress);
   const beltBOffset = beltOffset(state.beltBProgress);
   state.beltASlots.forEach((id, slot) => {
-    if (id >= 0) boxes.push({ id, x: 4 + slot + beltAOffset * 0.5, y: 5, z: 0.4, status: 1 });
+    if (id < 0) return;
+    const [x, y] = alongPath(layout.cells.belt_a, slot, beltAOffset);
+    boxes.push({ id, x, y, z: 0.4, status: 1 });
   });
   state.beltBSlots.forEach((id, slot) => {
-    if (id >= 0) boxes.push({ id, x: 9 + slot + beltBOffset * 0.5, y: 5, z: 0.4, status: 1 });
+    if (id < 0) return;
+    const [x, y] = alongPath(layout.cells.belt_b, slot, beltBOffset);
+    boxes.push({ id, x, y, z: 0.4, status: 1 });
   });
+  const [ix, iy] = layout.cells.infeed_buffer;
   state.infeedIds.forEach((id, index) => {
-    boxes.push({ id, x: 1, y: 5, z: 0.42 + index * 0.19, status: 0 });
+    boxes.push({ id, x: ix + index * 0.16, y: iy, z: 0.42, status: 0 });
   });
+  const [sx, sy] = layout.cells.staging;
   state.stagingIds.forEach((id, index) => {
-    boxes.push({ id, x: 15, y: 5, z: 0.44 + index * 0.2, status: 3 });
+    boxes.push({ id, x: sx + index * 0.16, y: sy, z: 0.44, status: 3 });
   });
-  state.amrs.forEach((amr, index) => {
+  state.amrs.forEach((amr) => {
     if (amr.carrying >= 0) {
-      boxes.push({
-        id: amr.carrying,
-        x: amr.x + (index === 0 ? 0 : 0),
-        y: amr.y,
-        z: 0.62,
-        status: 4,
-      });
+      boxes.push({ id: amr.carrying, x: amr.x, y: amr.y, z: 0.62, status: 4 });
     }
   });
   if (state.clawHeld >= 0) {
-    boxes.push({ id: state.clawHeld, x: 14, y: 5, z: 1.15, status: 2 });
+    const [cx, cy] = layout.cells.claw_base;
+    boxes.push({ id: state.clawHeld, x: cx, y: cy, z: 1.15, status: 2 });
   }
   return boxes;
 }
 
-export function deliveredStack(state: SimState): { x: number; y: number; z: number }[] {
+export function deliveredStack(
+  state: SimState,
+  layout: Layout,
+): { x: number; y: number; z: number }[] {
   const stacks: { x: number; y: number; z: number }[] = [];
   const count = Math.min(state.counters.delivered, 12);
+  const [dx, dy] = layout.cells.shelf_drop;
   for (let index = 0; index < count; index += 1) {
     const column = Math.floor(index / 4);
     const row = index % 4;
-    stacks.push({ x: 18 + (column % 2), y: 3 + row, z: 0.4 });
+    stacks.push({ x: dx + (column % 2) + 0.35, y: dy + row + 0.5, z: 0.4 });
   }
   return stacks;
 }

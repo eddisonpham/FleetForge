@@ -9,6 +9,7 @@ from typing import Any
 from fleetforge.catalogue.entities import AGENTS
 from fleetforge.recording.reader import read_episode
 from fleetforge.recording.reconstruct import events_from_rows
+from fleetforge.scenario.layouts import register_episode_layout
 from fleetforge.scenario.presets import load_scenario
 from fleetforge.sim.simulator import Simulator
 
@@ -34,7 +35,8 @@ class ReplayResult:
 
 
 def episode_scenario(path: Path | str) -> Any:
-    """Load the resolved scenario stored in an episode folder."""
+    """Load the resolved scenario stored in an episode folder, restoring its layout."""
+    register_episode_layout(Path(path))
     return load_scenario(str(Path(path) / "scenario.yaml"))
 
 

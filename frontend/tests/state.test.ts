@@ -3,7 +3,40 @@ import { describe, expect, it } from "vitest";
 import { boxesFromState, deliveredStack, isoProject } from "../src/model/layout";
 import { CLAW_PHASES, decodeState, queueSize, STATE_LENGTH } from "../src/model/state";
 import { PALETTE, boxColor } from "../src/scene/palette";
-import type { SimState } from "../src/model/types";
+import type { Layout, SimState } from "../src/model/types";
+
+const LAYOUT: Layout = {
+  grid: { width: 20, height: 12 },
+  cells: {
+    infeed_buffer: [1, 5],
+    infeed_pick: [2, 5],
+    belt_load: [3, 5],
+    belt_a: [
+      [4, 5],
+      [5, 5],
+      [6, 5],
+      [7, 5],
+      [8, 5],
+    ],
+    belt_b: [
+      [9, 5],
+      [10, 5],
+      [11, 5],
+      [12, 5],
+      [13, 5],
+    ],
+    claw_base: [14, 5],
+    staging: [15, 5],
+    staging_pick: [16, 5],
+    shelf_drop: [17, 5],
+    shelf: [
+      [18, 3],
+      [18, 4],
+    ],
+    obstacles: [],
+  },
+  constants: {},
+};
 
 function vector(): number[] {
   const state = new Array<number>(STATE_LENGTH).fill(0);
@@ -86,7 +119,7 @@ describe("layout helpers", () => {
     state.infeedIds = [];
     state.amrs[1].carrying = -1;
     state.clawHeld = -1;
-    const boxes = boxesFromState(state);
+    const boxes = boxesFromState(state, LAYOUT);
     expect(boxes.map((box) => box.id).sort((a, b) => a - b)).toEqual([10, 11, 12]);
     expect(boxes.find((box) => box.id === 10)?.status).toBe(1);
     expect(boxes.find((box) => box.id === 12)?.status).toBe(3);
@@ -95,7 +128,7 @@ describe("layout helpers", () => {
   it("stacks at most twelve delivered boxes", () => {
     const state = decodeState(vector());
     state.counters.delivered = 40;
-    expect(deliveredStack(state)).toHaveLength(12);
+    expect(deliveredStack(state, LAYOUT)).toHaveLength(12);
   });
 });
 

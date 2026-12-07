@@ -21,6 +21,7 @@ from fleetforge.recording.schema import (
     TRAJECTORY_SCHEMA,
 )
 from fleetforge.recording.summary import build_summary
+from fleetforge.scenario.layouts import layout_for, layout_to_dict
 from fleetforge.scenario.models import Scenario
 from fleetforge.scenario.presets import scenario_to_yaml
 from fleetforge.sim.simulator import Simulator, StepResult
@@ -139,6 +140,10 @@ class Recorder:
         try:
             _write_json(temporary / "manifest.json", manifest)
             (temporary / "scenario.yaml").write_text(scenario_to_yaml(self.scenario), "utf-8")
+            _write_json(
+                temporary / "layout.json",
+                layout_to_dict(layout_for(self.scenario.layout)),
+            )
             _write_table(temporary / "trajectory.parquet", TRAJECTORY_SCHEMA, state_rows)
             _write_table(temporary / "agent_steps.parquet", AGENT_STEPS_SCHEMA, self.agent_rows)
             _write_table(temporary / "events.parquet", EVENTS_SCHEMA, event_rows)
@@ -190,6 +195,7 @@ class Recorder:
             "episode_id": f"{self.scenario.name}-{digest[:10]}",
             "scenario_name": self.scenario.name,
             "scenario_hash": self.scenario.hash(),
+            "layout_id": self.scenario.layout,
             "seeds": self.scenario.seeds.model_dump(),
             "observation_level": self.scenario.observation_level,
             "horizon": self.scenario.horizon,

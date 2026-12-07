@@ -22,6 +22,7 @@
             <button id="mode-live" class="chip active" type="button" role="tab">Live</button>
             <button id="mode-replay" class="chip" type="button" role="tab">Replay</button>
           </div>
+          <button id="open-builder" class="btn ghost" type="button">Floor builder</button>
           <button id="open-tutorial" class="btn ghost" type="button">
             <span class="btn-icon" aria-hidden="true">?</span> Guide
           </button>
@@ -250,6 +251,32 @@
         <span id="fault-note"></span>
       </footer>
     </div>
+
+    <div id="builder-backdrop" class="builder-backdrop" hidden></div>
+    <section id="builder" class="builder" hidden aria-label="Floor builder">
+      <header class="builder-head">
+        <div>
+          <h2>Floor builder</h2>
+          <p>Paint the conveyors, stations and starts, then run a real session on your floor.</p>
+        </div>
+        <button id="builder-close" class="btn ghost" type="button">Close</button>
+      </header>
+      <div class="builder-body">
+        <div id="builder-tools" class="builder-tools" role="toolbar" aria-label="Floor tools"></div>
+        <div class="builder-main">
+          <div id="builder-grid" class="builder-grid" role="grid" aria-label="Floor grid"></div>
+          <div id="builder-status" class="builder-status" aria-live="polite"></div>
+        </div>
+      </div>
+      <footer class="builder-foot">
+        <button id="builder-reset" class="btn" type="button">Clear</button>
+        <button id="builder-default" class="btn" type="button">Load default floor</button>
+        <span class="spacer"></span>
+        <button id="builder-start" class="btn primary" type="button" disabled>
+          Start session on this floor
+        </button>
+      </footer>
+    </section>
 
     <div id="tutorial" class="tutorial" hidden></div>
     <div id="toast" class="toast" hidden></div>

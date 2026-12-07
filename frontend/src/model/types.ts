@@ -41,6 +41,7 @@ export interface SimState {
 }
 
 export interface Layout {
+  id?: string;
   grid: { width: number; height: number };
   cells: {
     infeed_buffer: [number, number];
@@ -56,6 +57,8 @@ export interface Layout {
     obstacles: [number, number][];
   };
   constants: Record<string, number>;
+  belts?: { id: string; path: [number, number][]; receives_from: string | null }[];
+  amr_starts?: [number, number][];
 }
 
 export interface EventRecord {
