@@ -8,6 +8,7 @@ from fleetforge.catalogue.entities import (
     TARGET_NAMES,
 )
 from fleetforge.errors import ScenarioError
+from fleetforge.scenario.layouts import layout_for, validate_layout
 from fleetforge.scenario.models import Band, Scenario, ScriptedEvent, severity_range
 
 AGENT_IDS = ("amr_0", "amr_1", "claw_0")
@@ -15,6 +16,7 @@ AGENT_IDS = ("amr_0", "amr_1", "claw_0")
 
 def validate_cross_fields(scenario: Scenario) -> None:
     """Raise :class:`ScenarioError` for every cross-field rule the models cannot express."""
+    validate_layout(layout_for(scenario.layout))
     _check_warmup(scenario)
     for name, band in scenario.disruptions.bands.items():
         _check_band(name, band)

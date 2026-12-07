@@ -13,6 +13,7 @@ from fleetforge.disruptions.labels import compute_labels, final_deltas
 from fleetforge.recording.reader import read_episode
 from fleetforge.recording.reconstruct import events_from_rows, physical_hash
 from fleetforge.replay.exact import episode_scenario
+from fleetforge.scenario.layouts import layout_for
 from fleetforge.sim.simulator import Simulator
 
 MODE_RECORDED = "recorded"
@@ -136,7 +137,9 @@ def _simulate(
     controllers = None
     if actions is None:
         assert controller_id is not None
-        controllers = make_controllers(AGENTS, controller_id, scenario.seeds.controller)
+        controllers = make_controllers(
+            AGENTS, controller_id, scenario.seeds.controller, layout_for(scenario.layout)
+        )
     trace = RunTrace()
     trace.hashes.append(physical_hash(sim.world, sim.events))
     _append_exits(trace, sim)

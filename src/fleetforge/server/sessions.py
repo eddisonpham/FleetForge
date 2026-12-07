@@ -16,6 +16,7 @@ from fleetforge.catalogue.entities import AGENTS
 from fleetforge.controllers.registry import SOURCES, make_controllers
 from fleetforge.errors import FleetForgeError, InjectionError
 from fleetforge.recording import Recorder, runs_directory
+from fleetforge.scenario.layouts import layout_for
 from fleetforge.scenario.models import Scenario, Seeds
 from fleetforge.scenario.presets import load_scenario
 from fleetforge.server.protocol import SessionRequest, layout_payload
@@ -70,7 +71,7 @@ class Session:
         return {
             "type": "hello",
             "session_id": self.session_id,
-            "layout": layout_payload(),
+            "layout": layout_payload(layout_for(self.scenario.layout)),
             "scenario": {
                 "name": self.scenario.name,
                 "tier": self.scenario.tier,
@@ -232,7 +233,9 @@ class Session:
             self.controllers_spec[agent] = "fixed_roles"
             self.recorder.controller_ids[agent] = "fixed_roles"
             self.recorder.controller_sources[agent] = "scripted"
-            self.controllers[agent] = make_controllers((agent,), "fixed_roles")[agent]
+            self.controllers[agent] = make_controllers(
+                (agent,), "fixed_roles", 0, layout_for(self.scenario.layout)
+            )[agent]
             await self.broadcast({"type": "control", "agent": agent, "controller": "fixed_roles"})
 
     async def inject(self, message: dict[str, Any]) -> None:
@@ -343,7 +346,9 @@ class SessionManager:
             human_wait=request.human_wait,
             runs_dir=self.runs_dir,
         )
-        session.controllers = make_controllers(AGENTS, assignment, scenario.seeds.controller)
+        session.controllers = make_controllers(
+            AGENTS, assignment, scenario.seeds.controller, layout_for(scenario.layout)
+        )
         self.sessions[session.session_id] = session
         return session
 

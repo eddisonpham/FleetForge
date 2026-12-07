@@ -18,14 +18,12 @@ from fleetforge.catalogue.entities import (
 from fleetforge.rng import STREAM_GRASP, draw_mod
 from fleetforge.world.state import World
 
-PAYLOAD_SLOT = 4
-
 
 def update_claw(world: World, action: int, world_seed: int) -> None:
     """Evaluate the claw once, handling only its current phase."""
     phase = world.claw.phase
     if phase == CLAW_IDLE:
-        if action == CLAW_PICK and world.belt_b.slots[PAYLOAD_SLOT] >= 0:
+        if action == CLAW_PICK and world.belt_b.slots[world.layout.claw_pick_slot()] >= 0:
             world.claw.phase = CLAW_ACQUIRING
             world.claw.timer = 2
     elif phase == CLAW_ACQUIRING:
@@ -53,8 +51,9 @@ def _resolve_grasp(world: World, world_seed: int) -> None:
             world.counters.bump("grasp_failures")
             world.claw.phase = CLAW_IDLE
             return
-    box_id = world.belt_b.slots[PAYLOAD_SLOT]
-    world.belt_b.slots[PAYLOAD_SLOT] = -1
+    slot = world.layout.claw_pick_slot()
+    box_id = world.belt_b.slots[slot]
+    world.belt_b.slots[slot] = -1
     world.box(box_id).status = STATUS_HELD
     world.claw.held_box = box_id
     world.counters.bump("exit_transport")

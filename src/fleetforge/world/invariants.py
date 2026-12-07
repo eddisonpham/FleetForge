@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 from fleetforge.catalogue.entities import (
-    BELT_SLOTS,
     COUNTER_NAMES,
     INFEED_CAPACITY,
     STAGING_CAPACITY,
-    standable,
 )
 from fleetforge.errors import SimulationError
 from fleetforge.world.state import World
@@ -121,7 +119,7 @@ def _check_amrs(world: World) -> list[str]:
     if len(set(cells)) != len(cells):
         problems.append("two AMRs share a cell")
     for index, (x, y) in enumerate(cells):
-        if not standable(x, y):
+        if not world.layout.standable(x, y):
             problems.append(f"amr_{index} stands on a non-standable cell ({x},{y})")
         if world.amrs[index].carrying >= len(world.boxes):
             problems.append(f"amr_{index} carries unknown box {world.amrs[index].carrying}")
@@ -160,9 +158,11 @@ def _check_counters(world: World) -> list[str]:
 
 def _check_belts(world: World) -> list[str]:
     problems: list[str] = []
-    for name, belt in (("belt_a", world.belt_a), ("belt_b", world.belt_b)):
-        if len(belt.slots) != BELT_SLOTS:
-            problems.append(f"{name} does not have {BELT_SLOTS} slots")
+    belts = (("belt_a", world.belt_a), ("belt_b", world.belt_b))[: len(world.layout.belts)]
+    for index, (name, belt) in enumerate(belts):
+        expected = len(world.layout.belt(index).path)
+        if len(belt.slots) != expected:
+            problems.append(f"{name} does not have {expected} slots")
         if not 0 <= belt.speed <= 1000:
             problems.append(f"{name} speed {belt.speed} outside 0..1000")
         if belt.progress < 0:

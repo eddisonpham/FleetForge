@@ -2,43 +2,42 @@
 
 from __future__ import annotations
 
-from fleetforge.catalogue.entities import AMR_START, BELT_NOMINAL_SPEED, BELT_SLOTS
+from fleetforge.catalogue.entities import BELT_NOMINAL_SPEED
+from fleetforge.scenario.layouts import DEFAULT_LAYOUT, LayoutSpec, layout_for
 from fleetforge.scenario.models import Scenario
 from fleetforge.world.state import Amr, Belt, Claw, Counters, Overlays, World
 
 
-def build_initial_world(scenario: Scenario) -> World:
-    """The tick-0 world: AMRs at their start cells, empty containers, neutral overlays."""
+def _belt(slots: int) -> Belt:
+    return Belt(slots=[-1] * slots, progress=0, speed=BELT_NOMINAL_SPEED)
+
+
+def world_for_layout(layout: LayoutSpec) -> World:
+    """The tick-0 world for a layout: AMRs at their starts, empty containers."""
     return World(
         tick=0,
         counters=Counters(),
         infeed=[],
-        belt_a=Belt(slots=[-1] * BELT_SLOTS, progress=0, speed=BELT_NOMINAL_SPEED),
-        belt_b=Belt(slots=[-1] * BELT_SLOTS, progress=0, speed=BELT_NOMINAL_SPEED),
+        belt_a=_belt(len(layout.belt(0).path)),
+        belt_b=_belt(len(layout.belt(1).path)) if len(layout.belts) > 1 else _belt(0),
         claw=Claw(phase=0, timer=0, held_box=-1),
         staging=[],
-        amrs=[Amr(x=x, y=y, carrying=-1) for x, y in AMR_START],
+        amrs=[Amr(x=x, y=y, carrying=-1) for x, y in layout.amr_starts],
         boxes=[],
         overlays=Overlays(),
         active_events=[],
+        layout=layout,
     )
+
+
+def build_initial_world(scenario: Scenario) -> World:
+    """The tick-0 world for a scenario's layout."""
+    return world_for_layout(layout_for(scenario.layout))
 
 
 def empty_world() -> World:
-    """A neutral world with AMRs at their documented start cells (test helper)."""
-    return World(
-        tick=0,
-        counters=Counters(),
-        infeed=[],
-        belt_a=Belt(slots=[-1] * BELT_SLOTS, progress=0, speed=BELT_NOMINAL_SPEED),
-        belt_b=Belt(slots=[-1] * BELT_SLOTS, progress=0, speed=BELT_NOMINAL_SPEED),
-        claw=Claw(phase=0, timer=0, held_box=-1),
-        staging=[],
-        amrs=[Amr(x=x, y=y, carrying=-1) for x, y in AMR_START],
-        boxes=[],
-        overlays=Overlays(),
-        active_events=[],
-    )
+    """A neutral world on the default layout (test helper)."""
+    return world_for_layout(DEFAULT_LAYOUT)
 
 
-__all__ = ["build_initial_world", "empty_world"]
+__all__ = ["build_initial_world", "empty_world", "world_for_layout"]

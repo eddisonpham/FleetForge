@@ -14,6 +14,7 @@ from fleetforge.catalogue.entities import (
     NEUTRAL_PAYLOAD_DROP,
     NEUTRAL_SENSOR_MASK,
 )
+from fleetforge.scenario.layouts import DEFAULT_LAYOUT, LayoutSpec
 
 
 @dataclass(slots=True)
@@ -112,6 +113,7 @@ class World:
     boxes: list[Box] = field(default_factory=list)
     overlays: Overlays = field(default_factory=Overlays)
     active_events: list[int] = field(default_factory=list)
+    layout: LayoutSpec = DEFAULT_LAYOUT
 
     def box(self, box_id: int) -> Box:
         """Box record by id (ids are dense and assigned in admission order)."""

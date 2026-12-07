@@ -5,26 +5,24 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 
-from fleetforge.catalogue.entities import (
-    BELT_LOAD,
-    CLAW_PICK,
-    CLAW_RELEASE,
-    GRID_HEIGHT,
-    GRID_WIDTH,
-    INFEED_PICK,
-    SHELF_DROP,
-    STAGING_PICK,
-    standable,
-)
+from fleetforge.catalogue.entities import CLAW_PICK, CLAW_RELEASE
 from fleetforge.controllers.pathfinding import distance_field, next_move
+from fleetforge.scenario.layouts import DEFAULT_LAYOUT, LayoutSpec
 
 Cell = tuple[int, int]
-GOAL_CELLS: dict[str, Cell] = {
-    "infeed_pick": INFEED_PICK,
-    "belt_load": BELT_LOAD,
-    "staging_pick": STAGING_PICK,
-    "shelf_drop": SHELF_DROP,
-}
+
+
+def goal_cells(layout: LayoutSpec) -> dict[str, Cell]:
+    """Named goal cells for a layout."""
+    return {
+        "infeed_pick": layout.infeed_pick,
+        "belt_load": layout.belt_load,
+        "staging_pick": layout.staging_pick,
+        "shelf_drop": layout.shelf_drop,
+    }
+
+
+GOAL_CELLS: dict[str, Cell] = goal_cells(DEFAULT_LAYOUT)
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,25 +31,32 @@ class StaticMap:
 
     standable: frozenset[Cell]
     fields: dict[str, dict[Cell, int]]
+    size: int = 0
 
     def field(self, goal: str) -> dict[Cell, int]:
         return self.fields[goal]
 
     def distance(self, goal: str, position: Cell) -> int:
-        return self.fields[goal].get(position, GRID_WIDTH * GRID_HEIGHT)
+        return self.fields[goal].get(position, self.size)
 
     def step_toward(self, goal: str, position: Cell, mask: list[bool]) -> int:
         return next_move(self.fields[goal], position, mask)
 
 
-@lru_cache(maxsize=1)
-def default_static_map() -> StaticMap:
-    """The default_workflow map; computed once per process."""
+@lru_cache(maxsize=8)
+def static_map_for(layout: LayoutSpec) -> StaticMap:
+    """Navigation map for one layout, computed once per process."""
     cells = frozenset(
-        (x, y) for x in range(GRID_WIDTH) for y in range(GRID_HEIGHT) if standable(x, y)
+        (x, y) for x in range(layout.width) for y in range(layout.height) if layout.standable(x, y)
     )
-    fields = {name: distance_field(cell, cells) for name, cell in GOAL_CELLS.items()}
-    return StaticMap(standable=cells, fields=fields)
+    goals = goal_cells(layout)
+    fields = {name: distance_field(cell, cells) for name, cell in goals.items()}
+    return StaticMap(standable=cells, fields=fields, size=layout.width * layout.height)
+
+
+def default_static_map() -> StaticMap:
+    """The default_workflow map."""
+    return static_map_for(DEFAULT_LAYOUT)
 
 
 class Controller:
@@ -80,4 +85,11 @@ class Controller:
         return 0
 
 
-__all__ = ["Controller", "GOAL_CELLS", "StaticMap", "default_static_map"]
+__all__ = [
+    "Controller",
+    "GOAL_CELLS",
+    "StaticMap",
+    "default_static_map",
+    "goal_cells",
+    "static_map_for",
+]

@@ -15,6 +15,7 @@ from fleetforge.controllers.registry import list_controllers
 from fleetforge.errors import BackendUnavailable, EpisodeError, FleetForgeError, ScenarioError
 from fleetforge.recording import read_episode, runs_directory
 from fleetforge.replay import replay_counterfactual, replay_exact, validate_episode
+from fleetforge.scenario.layouts import layout_for
 from fleetforge.scenario.presets import list_presets, load_scenario, scenario_to_json
 from fleetforge.server.protocol import (
     CounterfactualRequest,
@@ -89,7 +90,7 @@ def create_app(
         return {
             "scenario": payload,
             "hash": scenario.hash(),
-            "layout": layout_payload(),
+            "layout": layout_payload(layout_for(scenario.layout)),
             "controllers": list_controllers(),
             "native_available": native_available(),
         }

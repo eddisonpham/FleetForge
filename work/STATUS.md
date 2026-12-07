@@ -3,7 +3,7 @@
 Last updated: 2026-12-07, post-release viewer refresh (plant variation per run, run drawer) + native toolchain check
 
 ## Current position
-- Current step: 22 Final sweep and handoff — complete; viewer refresh (D-014) complete
+- Current step: 23 Data-driven layouts and path-based belt transport — complete (D-018, D-019). Step 22 and the viewer refresh remain complete.
 - Tree state: green (`ruff`, `ruff format --check`, `mypy`, 264 Python tests, 19 viewer tests, 2 e2e pass). Viewer: six example runs that each build a different plant (slat/roller/trough/panel conveyors, pallet/hopper/cart infeed, pallet/rack/bin storage, floor treatment, 0/90/180/270 orientation, per-run AMR and claw), reviewed in `work/screenshots/check-*.png`; example-run drawer in `drawer.png`.
 - Native core: toolchain now confirmed working (MSVC 2022 Build Tools, Windows SDK 10.0.26100,
   CMake 4.1.3, Ninja 1.13.2) after the D-011 check missed the Visual Studio installation.
@@ -40,7 +40,7 @@ Last updated: 2026-12-07, post-release viewer refresh (plant variation per run, 
 - `uv run ruff check src tests` — All checks passed
 - `uv run ruff format --check src tests` — 94 files already formatted
 - `uv run mypy` — Success: no issues found in 72 source files
-- `uv run pytest` — 264 passed in 33.62s (includes the Playwright e2e)
+- `uv run pytest` — 275 passed in 42.70s (includes the Playwright e2e and the 9 layout tests); all 14 goldens reproduce unchanged
 - `cd frontend && npx vitest run` — 19 passed; `npx tsc --noEmit` clean
 - `work/check_envs.py` — six example runs render six distinct canvases, no page errors, twice in a row on one server (no 409 after the session-close fix)
 - `work/walkthrough.py` — 18/18 end-to-end viewer and API checks, zero console errors; found and fixed the 100vh clipping that hid the agents panel with replay open
@@ -48,10 +48,10 @@ Last updated: 2026-12-07, post-release viewer refresh (plant variation per run, 
 - Golden traces: 14 files, all reproduce (digest, counters, 100-tick samples)
 
 ## Next action
-Step 23 (approved by the owner): data-driven layouts and path-based belt transport. The design is
-recorded in `work/briefs/step-23.md`, including the rule that `default_workflow` must reproduce the
-existing cells and goldens exactly. After that: 24 custom layout input, 25 builder UI to place
-belts, stations, obstacles and agent starts, 26 variable AMR/claw counts, 27 complex example runs.
+Step 24: accept a validated custom layout document through the API and CLI, record its id and
+geometry in the episode manifest, and make `recording/validators.py` layout-aware (it still checks
+trajectories against the default layout). After that: 25 builder UI, 26 variable AMR/claw counts,
+27 complex example runs.
 
 Steps 16-21 (native core) remain unimplemented; the toolchain is available (CMake + Ninja + `cl.exe`
 from `C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools`). Post-MVP work is in

@@ -6,13 +6,9 @@ from collections.abc import Mapping
 
 from fleetforge.catalogue.entities import (
     AGENTS,
-    BELT_LOAD,
     CLAW_HOLDING,
     CLAW_RELEASING,
     CLAW_TRANSFERRING,
-    INFEED_PICK,
-    SHELF_DROP,
-    STAGING_PICK,
 )
 from fleetforge.observation.history import (
     SNAP_AMR0_CARRYING,
@@ -119,16 +115,17 @@ def _amr_local(world: World, scenario: Scenario, index: int) -> list[int]:
     if amr.carrying >= 0:
         carrying = 2 if world.boxes[amr.carrying].processed else 1
     cell = (amr.x, amr.y)
+    layout = world.layout
     return [
         _tick_permille(world, scenario),
         amr.x,
         amr.y,
         carrying,
         (world.overlays.amr_unavail >> index) & 1,
-        1 if cell == INFEED_PICK else 0,
-        1 if cell == BELT_LOAD else 0,
-        1 if cell == STAGING_PICK else 0,
-        1 if cell == SHELF_DROP else 0,
+        1 if cell == layout.infeed_pick else 0,
+        1 if cell == layout.belt_load else 0,
+        1 if cell == layout.staging_pick else 0,
+        1 if cell == layout.shelf_drop else 0,
     ]
 
 

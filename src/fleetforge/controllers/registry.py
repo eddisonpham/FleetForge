@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from fleetforge.controllers.base import Controller, StaticMap, default_static_map
+from fleetforge.controllers.base import (
+    Controller,
+    StaticMap,
+    default_static_map,
+    static_map_for,
+)
 from fleetforge.controllers.fixed_roles import FixedRoles
 from fleetforge.controllers.greedy_nearest import GreedyNearest
 from fleetforge.controllers.human import Human
@@ -10,6 +15,7 @@ from fleetforge.controllers.idle import Idle
 from fleetforge.controllers.random_valid import RandomValid
 from fleetforge.controllers.recovery_aware import RecoveryAware
 from fleetforge.errors import FleetForgeError
+from fleetforge.scenario.layouts import DEFAULT_LAYOUT, LayoutSpec
 
 FACTORIES: dict[str, type[Controller]] = {
     Idle.id: Idle,
@@ -46,9 +52,10 @@ def make_controllers(
     agent_ids: tuple[str, ...],
     assignment: dict[str, str] | str,
     seed: int = 0,
+    layout: LayoutSpec | None = None,
 ) -> dict[str, Controller]:
     """Build one controller per agent from a single id or a per-agent mapping."""
-    static_map = default_static_map()
+    static_map = static_map_for(layout or DEFAULT_LAYOUT)
     result = {}
     for agent_id in agent_ids:
         controller_id = assignment if isinstance(assignment, str) else assignment[agent_id]

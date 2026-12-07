@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
+from fleetforge.scenario.layouts import DEFAULT_LAYOUT, LayoutSpec
 from fleetforge.world.state import Amr, Belt, Box, Claw, Counters, Overlays, World
 
 
@@ -23,8 +24,8 @@ def to_dict(world: World) -> dict[str, Any]:
     return copy.deepcopy(_as_mapping(world))
 
 
-def from_dict(data: dict[str, Any]) -> World:
-    """Rebuild a world from :func:`to_dict` output."""
+def from_dict(data: dict[str, Any], layout: LayoutSpec | None = None) -> World:
+    """Rebuild a world from :func:`to_dict` output on the given layout."""
     return World(
         tick=int(data["tick"]),
         counters=Counters(**{key: int(value) for key, value in data["counters"].items()}),
@@ -53,6 +54,7 @@ def from_dict(data: dict[str, Any]) -> World:
         ],
         overlays=Overlays(**{key: int(value) for key, value in data["overlays"].items()}),
         active_events=[int(value) for value in data["active_events"]],
+        layout=layout or DEFAULT_LAYOUT,
     )
 
 

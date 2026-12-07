@@ -8,6 +8,7 @@ from typing import Any
 
 from fleetforge.catalogue.entities import AGENTS
 from fleetforge.controllers.registry import make_controllers
+from fleetforge.scenario.layouts import layout_for
 from fleetforge.scenario.models import Scenario
 from fleetforge.scenario.presets import load_scenario
 from fleetforge.sim.simulator import Simulator
@@ -90,7 +91,9 @@ def run_trace(spec: dict[str, Any]) -> dict[str, Any]:
     controller = str(spec["controller"])
     controllers = None
     if controller != "scripted_plan":
-        controllers = make_controllers(AGENTS, controller, scenario.seeds.controller)
+        controllers = make_controllers(
+            AGENTS, controller, scenario.seeds.controller, layout_for(scenario.layout)
+        )
     seeds = (
         scenario.seeds.world,
         scenario.seeds.events,

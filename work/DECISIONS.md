@@ -154,3 +154,21 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 - Reason: The owner wants each preset to read as a different plant. Varying construction, not the simulated geometry, satisfies that without touching determinism, masks or observations.
 - Impact: frontend/src/scene/palette.ts, frontend/src/scene/renderer.ts (belt/station/shelf/floor builders, world rotation, AMR rebuild), frontend/src/ui/tutorial-model.ts, README viewer section, frontend/tests/themes.test.ts (unique plant signature per run). `setTheme` now rebuilds AMRs, fixing the bug where the first run's vehicles persisted.
 - Reversible: yes
+
+### D-018: The floor is a layout document; belts are ordered cell paths
+- Step: 23
+- Context: docs/04 defines one static layout (`default_workflow`) with cells spread across `catalogue/entities.py`, and the rules, masks, observations and controllers imported those cells directly. The owner wants configurable conveyor setups and a builder, which is impossible while coordinates are constants.
+- Decision: Add `scenario/layouts.py` with `LayoutSpec` (grid, stations, `BeltSpec` paths with `receives_from`, obstacles, AMR starts) and `validate_layout`. The world carries its layout; dynamics, masks, observations, invariants, controller navigation maps and the server payload read cells and slot counts from it. Belt slots are path positions, so an L-shaped path carries boxes around the corner and a hand-off follows the chain. `default_workflow` is built from the same catalogue constants, so cells, dynamics, scenario hashes and state hashes are unchanged.
+- Alternatives considered: keep constants and make the viewer draw different plants (rejected: it was the original complaint); let scenario files carry raw geometry without a model (rejected: no validation, easy to produce an unrunnable floor).
+- Reason: Data-driven geometry is the prerequisite for custom layouts, the builder and variable agent counts, and it can be introduced without touching the recorded behaviour.
+- Impact: `scenario/layouts.py` (new), `world/state.py`, `world/build.py`, `world/snapshot.py`, `world/invariants.py`, `dynamics/belts.py`, `dynamics/masks.py`, `dynamics/amr.py`, `dynamics/claw.py`, `observation/builders.py`, `controllers/base.py`, `controllers/registry.py`, `server/protocol.py`, `server/app.py`, `server/sessions.py`, `runner.py`, `golden.py`, `replay/counterfactual.py`, `scenario/validation.py`, `tests/unit/test_layouts.py`. Layout is not part of the canonical state, so goldens are untouched.
+- Reversible: yes
+
+### D-019: Two conveyor lines and five slots per line remain the v1 limits
+- Step: 23
+- Context: The layout model can describe any contiguous path, but the world state still has `belt_a`/`belt_b` and observations report `belt_a_count`/`belt_b_count`.
+- Decision: `validate_layout` accepts one or two lines and paths of 1..5 cells, and rejects anything else with an explicit field path. Path shape (straight or turning) is free; line count and slot count stay fixed until step 26 widens the state and observation contract on purpose.
+- Alternatives considered: generalize the world state and observation vectors now, which would break the documented 34/28 observation layouts and the goldens in a step whose contract is "unchanged behaviour".
+- Reason: Keeps step 23 additive and verifiable; the limits are enforced, not silent.
+- Impact: `scenario/layouts.py` validation, docs/04 limits unchanged for now.
+- Reversible: yes

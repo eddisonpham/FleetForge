@@ -18,6 +18,7 @@ from fleetforge.errors import SimulationError
 from fleetforge.native.bridge import resolve_backend
 from fleetforge.observation.builders import build_observations
 from fleetforge.observation.history import History, history_from_rows, remote_snapshot
+from fleetforge.scenario.layouts import layout_for
 from fleetforge.scenario.models import Scenario
 from fleetforge.world.build import build_initial_world
 from fleetforge.world.canonical import state_hash
@@ -199,7 +200,7 @@ class Simulator:
 
     def restore(self, snapshot: dict[str, Any]) -> None:
         """Restore a snapshot into this simulator."""
-        self._world = from_dict(snapshot["world"])
+        self._world = from_dict(snapshot["world"], layout_for(self.scenario.layout))
         self._history = history_from_rows(snapshot["history"])
         self._schedule = [Event(**row) for row in snapshot["schedule"]]
         self._human_events = [Event(**row) for row in snapshot["human_events"]]

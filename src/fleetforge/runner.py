@@ -8,6 +8,7 @@ from typing import Protocol
 
 from fleetforge.catalogue.entities import AGENTS
 from fleetforge.controllers.registry import make_controllers
+from fleetforge.scenario.layouts import layout_for
 from fleetforge.scenario.models import Scenario
 from fleetforge.sim.simulator import Simulator, StepResult
 from fleetforge.world.canonical import chain_next, chain_start
@@ -70,7 +71,9 @@ def run_episode(
 ) -> EpisodeResult:
     """Run one episode to the horizon with the given controllers."""
     assignment = controllers or scenario.controllers or "fixed_roles"
-    controller_map = make_controllers(AGENTS, assignment, scenario.seeds.controller)
+    controller_map = make_controllers(
+        AGENTS, assignment, scenario.seeds.controller, layout_for(scenario.layout)
+    )
     controller_ids = {agent: controller_map[agent].id for agent in AGENTS}
     simulator = Simulator(scenario, backend)
     simulator.reset()
