@@ -310,7 +310,20 @@ class SessionManager:
         self.runs_dir = runs_dir or runs_directory()
         self.sessions: dict[str, Session] = {}
 
+    def prune_idle(self) -> int:
+        """Drop sessions idle past the limit; returns how many were closed."""
+        now = time.monotonic()
+        stale = [
+            session_id
+            for session_id, session in self.sessions.items()
+            if now - session.last_active > IDLE_LIMIT
+        ]
+        for session_id in stale:
+            self.remove(session_id)
+        return len(stale)
+
     def create(self, request: SessionRequest) -> Session:
+        self.prune_idle()
         if len(self.sessions) >= MAX_SESSIONS:
             raise FleetForgeError("too many sessions (limit 8)")
         overrides: dict[str, Any] = dict(request.overrides)
