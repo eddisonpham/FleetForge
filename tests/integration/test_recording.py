@@ -37,7 +37,7 @@ def test_folder_contents_and_shapes(tmp_path: Path) -> None:
         "state",
         "active_events",
     ]
-    assert len(episode.trajectory[0]["state"]) == 53
+    assert len(episode.trajectory[0]["state"]) == 54
     assert episode.manifest["scenario_name"] == "nominal"
     assert episode.manifest["chain_digest"] == result.chain_digest
     assert episode.summary["counters"]["delivered"] >= 1

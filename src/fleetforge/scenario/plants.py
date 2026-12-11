@@ -1,10 +1,10 @@
-"""Named plant layouts the example runs simulate (docs/04, D-024, D-028).
+"""Named plant layouts the example runs simulate (docs/04, D-024, D-028, D-035).
 
-Every plant uses the full v1 conveyor budget: two five-cell lines that each turn at least once, so
-each system is ten cells with several corners. The second line starts next to the end of the first,
-the load cell sits next to the first line's entry, and the claw sits next to the last cell of the
-second line. Fleets run from four to six AMRs on standable cells, and each plant carries physical
-props (pallets, bins, chargers, barriers).
+A plant chains one to five-cell conveyor line after another; each line starts next to the end of
+the one before and the claw sits next to the end of the last. Any line may own a load cell next to
+its entry, and every load cell keeps one supplier AMR busy, so a long chain gives a large crew
+work instead of parking it. Fleets run from four to six AMRs on standable cells, and each plant
+carries physical props (pallets, bins, chargers, barriers).
 """
 
 from __future__ import annotations
@@ -30,18 +30,28 @@ def _layout(
     amr_starts: tuple[Cell, ...],
     obstacles: tuple[Cell, ...] = (),
     props: tuple[tuple[str, Cell], ...] = (),
+    extra_lines: tuple[tuple[Cell, ...], ...] = (),
+    extra_loads: tuple[Cell, ...] = (),
+    extra_picks: tuple[Cell, ...] = (),
 ) -> LayoutSpec:
+    paths = (belt_a, belt_b, *extra_lines)
+    belts = tuple(
+        BeltSpec(
+            id=f"belt_{index}",
+            path=path,
+            receives_from=None if index == 0 else f"belt_{index - 1}",
+        )
+        for index, path in enumerate(paths)
+    )
     return LayoutSpec(
         id=layout_id,
         width=20,
         height=12,
         infeed_buffer=infeed_buffer,
         infeed_pick=infeed_pick,
-        belt_load=belt_load,
-        belts=(
-            BeltSpec(id="belt_a", path=belt_a, receives_from=None),
-            BeltSpec(id="belt_b", path=belt_b, receives_from="belt_a"),
-        ),
+        infeed_picks=extra_picks,
+        belt_loads=(belt_load, *extra_loads),
+        belts=belts,
         claw_base=claw_base,
         staging=staging,
         staging_pick=staging_pick,
@@ -58,7 +68,7 @@ def _shelf(x: int, y0: int, y1: int) -> tuple[Cell, ...]:
 
 
 PLANT_LAYOUTS: dict[str, LayoutSpec] = {
-    # L: a straight run that drops into a second line running right.
+    # L: a straight run, a second line running right, and a short return line.
     "plant_l_shape": _layout(
         "plant_l_shape",
         infeed_buffer=(1, 1),
@@ -66,10 +76,10 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
         belt_load=(3, 1),
         belt_a=((4, 1), (5, 1), (6, 1), (7, 1), (7, 2)),
         belt_b=((7, 3), (7, 4), (8, 4), (9, 4), (10, 4)),
-        claw_base=(11, 4),
-        staging=(12, 4),
-        staging_pick=(13, 4),
-        shelf_drop=(14, 4),
+        claw_base=(12, 6),
+        staging=(13, 6),
+        staging_pick=(14, 6),
+        shelf_drop=(15, 6),
         shelf=_shelf(18, 3, 5) + _shelf(19, 3, 5),
         amr_starts=((2, 8), (11, 8), (16, 8), (2, 10), (16, 10)),
         obstacles=((8, 2), (9, 2)),
@@ -81,6 +91,9 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
             ("barrier", (7, 9)),
             ("charger", (2, 9)),
         ),
+        extra_lines=(((11, 4), (11, 5), (10, 5), (10, 6), (11, 6)),),
+        extra_loads=((8, 3), (11, 3)),
+        extra_picks=((1, 2), (0, 1)),
     ),
     # Zigzag: up, right, down, then a second line climbing back.
     "plant_zigzag": _layout(
@@ -175,7 +188,7 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
             ("charger", (9, 7)),
         ),
     ),
-    # Wide: a broad S across the middle with a long outbound run.
+    # Wide: a broad S feeding a third line that doubles back, with a crew of six.
     "plant_wide": _layout(
         "plant_wide",
         infeed_buffer=(1, 3),
@@ -183,12 +196,12 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
         belt_load=(3, 3),
         belt_a=((4, 3), (5, 3), (6, 3), (6, 4), (6, 5)),
         belt_b=((7, 5), (8, 5), (8, 4), (9, 4), (10, 4)),
-        claw_base=(11, 4),
-        staging=(12, 4),
-        staging_pick=(13, 4),
-        shelf_drop=(14, 4),
+        claw_base=(14, 6),
+        staging=(15, 6),
+        staging_pick=(16, 6),
+        shelf_drop=(17, 6),
         shelf=_shelf(18, 3, 5) + _shelf(19, 3, 5),
-        amr_starts=((2, 8), (12, 8), (16, 8), (16, 6)),
+        amr_starts=((2, 8), (9, 8), (16, 8), (2, 10), (16, 10), (9, 10)),
         obstacles=((4, 1), (5, 1)),
         props=(
             ("pallet", (15, 7)),
@@ -197,6 +210,9 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
             ("barrier", (11, 9)),
             ("charger", (2, 9)),
         ),
+        extra_lines=(((11, 4), (12, 4), (12, 5), (12, 6), (13, 6)),),
+        extra_loads=((7, 4), (11, 5)),
+        extra_picks=((1, 2), (1, 4)),
     ),
     # Serpentine: a U on the inbound side feeding a second line running right.
     "plant_serpentine": _layout(

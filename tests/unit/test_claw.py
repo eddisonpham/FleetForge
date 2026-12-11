@@ -33,10 +33,10 @@ def test_acquire_timeline() -> None:
     assert world.claw.phase == 1 and world.claw.timer == 2
     update_claw(world, 0, 0)
     assert world.claw.timer == 1
-    assert world.belt_b.slots[4] == box
+    assert world.belts[1].slots[4] == box
     update_claw(world, 0, 0)
     assert world.claw.phase == CLAW_HOLDING
-    assert world.belt_b.slots[4] == -1
+    assert world.belts[1].slots[4] == -1
     assert world.claw.held_box == box
     assert world.box(box).status == STATUS_HELD
     assert world.counters.exit_transport == 1
@@ -75,7 +75,7 @@ def test_grasp_failure_overlay() -> None:
     update_claw(world, 0, 0)
     update_claw(world, 0, 0)
     assert world.claw.phase == CLAW_IDLE
-    assert world.belt_b.slots[4] == box
+    assert world.belts[1].slots[4] == box
     assert world.counters.grasp_failures == 1
     assert world.claw.held_box == -1
 
@@ -136,5 +136,5 @@ def test_claw_masks_every_phase() -> None:
     world.claw.phase = CLAW_RELEASING
     assert claw_mask(world) == [True, False, False]
     world.claw.phase = CLAW_IDLE
-    world.belt_b.slots[4] = -1
+    world.belts[1].slots[4] = -1
     assert claw_mask(world) == [True, False, False]

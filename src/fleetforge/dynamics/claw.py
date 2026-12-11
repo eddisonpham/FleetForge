@@ -23,7 +23,7 @@ def update_claw(world: World, action: int, world_seed: int) -> None:
     """Evaluate the claw once, handling only its current phase."""
     phase = world.claw.phase
     if phase == CLAW_IDLE:
-        if action == CLAW_PICK and world.belt_b.slots[world.layout.claw_pick_slot()] >= 0:
+        if action == CLAW_PICK and world.output_belt().slots[world.layout.claw_pick_slot()] >= 0:
             world.claw.phase = CLAW_ACQUIRING
             world.claw.timer = 2
     elif phase == CLAW_ACQUIRING:
@@ -52,8 +52,9 @@ def _resolve_grasp(world: World, world_seed: int) -> None:
             world.claw.phase = CLAW_IDLE
             return
     slot = world.layout.claw_pick_slot()
-    box_id = world.belt_b.slots[slot]
-    world.belt_b.slots[slot] = -1
+    output = world.output_belt()
+    box_id = output.slots[slot]
+    output.slots[slot] = -1
     world.box(box_id).status = STATUS_HELD
     world.claw.held_box = box_id
     world.counters.bump("exit_transport")

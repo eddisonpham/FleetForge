@@ -5,6 +5,12 @@ from __future__ import annotations
 from typing import Any
 
 from fleetforge.catalogue.entities import COUNTER_NAMES
+from fleetforge.world.privileged import (
+    BELT_BLOCK,
+    BELT_COUNT_INDEX,
+    BELTS_START,
+    claw_offset,
+)
 
 
 def nearest_rank(values: list[int], permille: int) -> int:
@@ -18,10 +24,13 @@ def nearest_rank(values: list[int], permille: int) -> int:
 
 
 def queue_of_state(state: list[int]) -> int:
-    """Queue size from a privileged vector: infeed, both belts and staging."""
-    belt_a = sum(1 for value in state[21:26] if value >= 0)
-    belt_b = sum(1 for value in state[28:33] if value >= 0)
-    return state[12] + belt_a + belt_b + state[36]
+    """Queue size from a privileged vector: infeed, every belt and staging."""
+    on_belts = 0
+    for line in range(int(state[BELT_COUNT_INDEX])):
+        start = BELTS_START + BELT_BLOCK * line + 2
+        on_belts += sum(1 for value in state[start : start + 5] if value >= 0)
+    staging = claw_offset(state) + 3
+    return state[12] + on_belts + state[staging]
 
 
 def build_summary(
@@ -35,13 +44,13 @@ def build_summary(
     ticks = len(state_rows) - 1
     if ticks < 1:
         ticks = max(len(state_rows), 1)
-    final = state_rows[-1]["state"] if state_rows else [0] * 53
+    final = state_rows[-1]["state"] if state_rows else [0] * 54
     counters = {name: int(final[index + 1]) for index, name in enumerate(COUNTER_NAMES)}
     delivered_times = [
         int(row["time_in_system"]) for row in box_rows if int(row["final_status"]) == 5
     ]
     queue_total = sum(queue_of_state(row["state"]) for row in state_rows)
-    busy = sum(1 for row in state_rows if int(row["state"][33]) != 0)
+    busy = sum(1 for row in state_rows if int(row["state"][claw_offset(row["state"])]) != 0)
     events_by_type: dict[str, int] = {}
     for row in event_rows:
         events_by_type[row["type"]] = events_by_type.get(row["type"], 0) + 1

@@ -47,7 +47,7 @@ def test_state_vector_and_spaces() -> None:
     """T-ENV-3: state() equals the privileged vector; shapes and dtypes match."""
     environment = env()
     state = environment.state()
-    assert state.shape == (53,)
+    assert state.shape == (54,)
     assert state.dtype == np.int32
     assert list(state) == environment._sim.privileged_state()
     assert environment.observation_space("amr_0").shape == (34,)

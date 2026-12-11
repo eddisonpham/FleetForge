@@ -14,9 +14,8 @@ COMPONENT_NAMES = ("delivered", "rejected", "dropped", "queue", "invalid_action"
 
 
 def queue_size(world: World) -> int:
-    """Boxes in the infeed, on both belts and in staging at the end of the tick."""
-    belt_a, belt_b = world.belt_counts()
-    return len(world.infeed) + belt_a + belt_b + len(world.staging)
+    """Boxes in the infeed, on every belt and in staging at the end of the tick."""
+    return len(world.infeed) + sum(world.belt_counts()) + len(world.staging)
 
 
 def reward_components(

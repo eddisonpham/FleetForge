@@ -53,18 +53,16 @@ function alongPath(path: [number, number][], slot: number, offset: number): [num
 
 export function boxesFromState(state: SimState, layout: Layout): BoxPose[] {
   const boxes: BoxPose[] = [];
-  const beltAOffset = beltOffset(state.beltAProgress);
-  const beltBOffset = beltOffset(state.beltBProgress);
   const paths = beltPaths(layout);
-  state.beltASlots.forEach((id, slot) => {
-    if (id < 0 || !paths[0]) return;
-    const [x, y] = alongPath(paths[0], slot, beltAOffset);
-    boxes.push({ id, x, y, z: 0.4, status: 1 });
-  });
-  state.beltBSlots.forEach((id, slot) => {
-    if (id < 0 || !paths[1]) return;
-    const [x, y] = alongPath(paths[1], slot, beltBOffset);
-    boxes.push({ id, x, y, z: 0.4, status: 1 });
+  state.belts.forEach((belt, line) => {
+    const path = paths[line];
+    if (!path) return;
+    const offset = beltOffset(belt.progress);
+    belt.slots.forEach((id, slot) => {
+      if (id < 0) return;
+      const [x, y] = alongPath(path, slot, offset);
+      boxes.push({ id, x, y, z: 0.4, status: 1 });
+    });
   });
   const [ix, iy] = layout.cells.infeed_buffer;
   state.infeedIds.forEach((id, index) => {

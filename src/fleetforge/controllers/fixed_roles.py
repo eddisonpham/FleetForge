@@ -1,17 +1,17 @@
-"""The fixed_roles controller: one supplier, one taker, claw as specified (docs/08)."""
+"""The fixed_roles controller: one supplier per supply lane, one taker, claw as specified."""
 
 from __future__ import annotations
 
 from fleetforge.catalogue.entities import AMR_DROP, AMR_PICK
-from fleetforge.controllers.base import WORK_CELLS, Controller
+from fleetforge.controllers.base import Controller
 
 
 class FixedRoles(Controller):
-    """amr_0 supplies the belt, amr_1 takes from staging, the claw ping-pongs.
+    """AMR k supplies lane k, the next AMR takes from staging, the claw ping-pongs.
 
-    A plant has one infeed cell, one belt entry, one staging pickup and one shelf drop, so two
-    AMRs cover the whole chain. Any further AMR holds its start cell instead of queueing on the
-    taker's pickup cell, which used to wedge four- and six-AMR fleets on a single corridor.
+    A supply lane is one infeed pickup cell plus the conveyor load cell it feeds. A plant
+    therefore has ``lanes + 1`` working AMRs and any further AMR holds its start cell, instead of
+    queueing on the taker's pickup cell and wedging the corridor.
     """
 
     id = "fixed_roles"
@@ -22,13 +22,23 @@ class FixedRoles(Controller):
             return self._claw_action(mask)
         position = (obs[1], obs[2])
         carrying = obs[3]
-        if self.agent_index == 0:
-            pickup_goal, drop_goal = "infeed_pick", "belt_load"
-        elif self.agent_index < WORK_CELLS or carrying:
+        lanes = self.static_map.lanes
+        if carrying == 2:
+            pickup_goal, drop_goal = "staging_pick", "shelf_drop"
+        elif carrying == 1:
+            pickup_goal = "infeed_pick"
+            drop_goal = (
+                lanes[self.agent_index][1]
+                if self.agent_index < len(lanes)
+                else self.nearest_supply(position)
+            )
+        elif self.agent_index < len(lanes):
+            pickup_goal, drop_goal = lanes[self.agent_index]
+        elif self.agent_index == len(lanes):
             pickup_goal, drop_goal = "staging_pick", "shelf_drop"
         else:
             self.stalled = 0
-            return 0  # the chain has no work for a third AMR; keep the stations clear
+            return 0  # every station has an owner; keep the hand-off corridors clear
         if not carrying:
             if mask[AMR_PICK]:
                 self.stalled = 0
@@ -40,4 +50,4 @@ class FixedRoles(Controller):
         return self.advance(drop_goal, position, mask, carrying)
 
 
-__all__ = ["FixedRoles", "WORK_CELLS"]
+__all__ = ["FixedRoles"]

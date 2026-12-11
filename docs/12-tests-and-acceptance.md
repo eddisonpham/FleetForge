@@ -117,13 +117,13 @@ Every test ID referenced in docs/11 is defined here. Write each test before or w
 | T-CLI-3 | Export writes a CSV per table with the same row counts |
 | T-CLI-4 | `demo` records, deep-validates, and prints `OK` |
 | T-SRV-1 | `/api/scenarios` and `/api/scenarios/{name}` return the documented payloads |
-| T-SRV-2 | Session creation returns hello and the first frame with a 53-entry state |
+| T-SRV-2 | Session creation returns hello and the first frame with a state of the layout's documented length (54 on the default layout) |
 | T-SRV-3 | WebSocket: play, pause, step, set_speed and reset behave as documented (use a high speed and a bounded number of frames) |
 | T-SRV-4 | Human control: take_control, wait mode stalls until human_action arrives, then ticks once; release_control returns the agent to its controller |
 | T-SRV-5 | inject_event accepted and rejected paths; event_rejected carries the reason; `events_new` appears in the next frame |
 | T-SRV-6 | Save, episode list, frames chunking (cap 1000), validate, replay and counterfactual endpoints |
 | T-SRV-7 | Error codes, path traversal rejected, session limit enforced, sessions discarded when closed |
-| T-UI-1 | The state decoder maps all 53 indices to the documented fields |
+| T-UI-1 | The state decoder maps every documented field, including every belt block |
 | T-UI-2 | Layout and isometric projection functions return expected screen positions for known cells |
 | T-UI-3 | Keyboard mapping yields the documented action codes for AMRs and the claw and ignores unmapped keys |
 | T-UI-4 | Protocol message builders and the frame parser round-trip the documented shapes |

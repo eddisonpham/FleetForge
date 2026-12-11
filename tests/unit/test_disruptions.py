@@ -75,8 +75,8 @@ def test_overlay_effects_for_each_type() -> None:
         Event(5, 5, 5, 0, 10, 2000),
         Event(6, 6, 6, 0, 10, 1000, agents=5),
     ]
-    overlays, belt_a_speed, belt_b_speed = compute_overlays(events)
-    assert belt_a_speed == 250 and belt_b_speed == 0
+    overlays, speeds = compute_overlays(events, 2)
+    assert speeds == [250, 0]
     assert overlays.grasp_fail == 400
     assert overlays.payload_drop == 300
     assert overlays.amr_unavail == 1

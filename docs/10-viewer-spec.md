@@ -70,7 +70,7 @@ Loads an episode through the REST endpoints (frames in chunks of at most 1000), 
 ## 6. Quality bar
 
 - No console errors or unhandled promise rejections in normal operation.
-- All state decoding (the 53-entry privileged vector of docs/09 section 3, rejecting any other length), layout mapping, keyboard mapping and protocol message construction are pure functions covered by vitest tests.
+- All state decoding (the privileged vector of docs/09 section 3, whose length follows the layout's belt and AMR counts, rejecting any other length), layout mapping, keyboard mapping and protocol message construction are pure functions covered by vitest tests.
 - Responsive from 1280 px wide; panels collapse below that.
 - Basic accessibility: buttons are real buttons with labels, focus order is logical, status text is not color-only.
 - Works in current Chromium and Firefox.

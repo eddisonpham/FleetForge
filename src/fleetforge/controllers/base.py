@@ -10,9 +10,6 @@ from fleetforge.controllers.pathfinding import distance_field, next_move
 from fleetforge.scenario.layouts import DEFAULT_LAYOUT, LayoutSpec
 
 Cell = tuple[int, int]
-# One infeed cell, one belt entry, one staging pickup and one shelf drop: two AMRs cover the
-# whole chain, and any further AMR only queues on the single hand-off corridor.
-WORK_CELLS = 2
 STALL_TICKS = 3
 SIDESTEP_CODES = (1, 2, 3, 4)
 
@@ -25,14 +22,29 @@ def sidestep(mask: list[bool]) -> int:
     return 0
 
 
+def supply_goals(layout: LayoutSpec) -> tuple[str, ...]:
+    """Goal name of every load cell, in line order."""
+    return tuple(f"belt_load_{index}" for index in range(len(layout.belt_loads)))
+
+
+def pickup_goals(layout: LayoutSpec) -> tuple[str, ...]:
+    """Goal name of every infeed pickup cell, one per supply lane."""
+    return tuple(f"infeed_pick_{index}" for index in range(len(layout.pick_cells())))
+
+
 def goal_cells(layout: LayoutSpec) -> dict[str, Cell]:
-    """Named goal cells for a layout."""
-    return {
+    """Named goal cells: one pickup and one load goal per lane plus the three stations."""
+    goals = {
         "infeed_pick": layout.infeed_pick,
-        "belt_load": layout.belt_load,
         "staging_pick": layout.staging_pick,
         "shelf_drop": layout.shelf_drop,
     }
+    for index, cell in enumerate(layout.pick_cells()):
+        goals[f"infeed_pick_{index}"] = cell
+    for index, cell in enumerate(layout.belt_loads):
+        goals[f"belt_load_{index}"] = cell
+    goals["belt_load"] = layout.belt_loads[0]
+    return goals
 
 
 GOAL_CELLS: dict[str, Cell] = goal_cells(DEFAULT_LAYOUT)
@@ -46,6 +58,18 @@ class StaticMap:
     fields: dict[str, dict[Cell, int]]
     goals: dict[str, Cell] = field(default_factory=dict)
     size: int = 0
+    supply: tuple[str, ...] = ()
+    pickups: tuple[str, ...] = ()
+
+    @property
+    def lanes(self) -> tuple[tuple[str, str], ...]:
+        """Pair the pickup and load goal of every supply lane."""
+        return tuple(zip(self.pickups, self.supply, strict=True))
+
+    @property
+    def work_cells(self) -> int:
+        """AMRs that can work at once: one supplier per lane plus one taker."""
+        return len(self.supply) + 1
 
     def field(self, goal: str) -> dict[Cell, int]:
         return self.fields[goal]
@@ -69,7 +93,14 @@ def static_map_for(layout: LayoutSpec) -> StaticMap:
     )
     goals = goal_cells(layout)
     fields = {name: distance_field(cell, cells) for name, cell in goals.items()}
-    return StaticMap(standable=cells, fields=fields, goals=goals, size=layout.width * layout.height)
+    return StaticMap(
+        standable=cells,
+        fields=fields,
+        goals=goals,
+        size=layout.width * layout.height,
+        supply=supply_goals(layout),
+        pickups=pickup_goals(layout),
+    )
 
 
 def default_static_map() -> StaticMap:
@@ -96,6 +127,16 @@ class Controller:
     def reset(self) -> None:
         """Clear any episode state."""
         self.stalled = 0
+
+    def nearest_supply(self, position: Cell) -> str:
+        """The load goal closest to ``position`` (the first line on a tie)."""
+        return min(
+            self.static_map.supply,
+            key=lambda goal: (
+                self.static_map.distance(goal, position),
+                self.static_map.supply.index(goal),
+            ),
+        )
 
     def advance(self, goal: str, position: Cell, mask: list[bool], carrying: int) -> int:
         """Move toward a goal, sidestepping after a stall instead of freezing the floor.
@@ -131,10 +172,11 @@ __all__ = [
     "GOAL_CELLS",
     "SIDESTEP_CODES",
     "STALL_TICKS",
-    "WORK_CELLS",
     "StaticMap",
     "default_static_map",
     "goal_cells",
+    "pickup_goals",
     "sidestep",
     "static_map_for",
+    "supply_goals",
 ]

@@ -18,8 +18,8 @@ Versions: catalogue 1.0.0, simulator 0.1.0 (the first release's `version.py` val
 | Infeed buffer | (1,5) | no | FIFO of waiting boxes |
 | Infeed pick cell | (2,5) | yes | An AMR picks from the infeed here |
 | Belt load cell | (3,5) | yes | An AMR drops onto belt A slot 0 from here |
-| Belt A | (4..8,5) | no | Slots 0..4 at x = 4..8 |
-| Belt B | (9..13,5) | no | Slots 0..4 at x = 9..13; slot 4 is the claw pick slot |
+| Belt 0 (`belt_0`) | (4..8,5) | no | Slots 0..4 at x = 4..8 |
+| Belt 1 (`belt_1`) | (9..13,5) | no | Slots 0..4 at x = 9..13; slot 4 is the claw pick slot |
 | Claw base | (14,5) | no | Fixed |
 | Staging | (15,5) | no | FIFO of processed boxes |
 | Staging pick cell | (16,5) | yes | An AMR picks from staging here |
@@ -63,8 +63,8 @@ Location is implied by the container that holds the id (infeed list, belt slot, 
 ### Infeed
 FIFO list of box ids, at most 6.
 
-### Belt (A and B)
-`slots` (five entries, each a box id or -1), `progress` (permille accumulator), `speed_permille` (nominal 1000, set by overlays).
+### Belts
+One belt object per conveyor line, in layout order. A line has `slots` (one entry per path cell, each a box id or -1), `progress` (permille accumulator) and `speed_permille` (nominal 1000, set by overlays). A layout may declare any number of lines; each line has 1..5 cells, line `k` starts next to the end of line `k-1` and receives boxes from it, and the last line feeds the claw. A layout may give the first lines load cells (with one infeed pickup cell per load cell), so several AMRs can supply different lines at once; a line without a load cell only receives boxes by hand-off.
 
 ### Claw
 `phase` (IDLE 0, ACQUIRING 1, HOLDING 2, TRANSFERRING 3, RELEASING 4), `timer`, `held_box`.
@@ -93,7 +93,7 @@ At each tick a keyed draw (stream `demand`, keys = (tick,)) decides arrival: the
 
 ### Belts
 Each tick, a belt adds its `speed_permille` to `progress`. While `progress` is at least `belt_period_permille`, subtract that amount and perform one advance (with speeds at most 1000 this happens at most once per tick).
-An advance processes slots from the front (slot 4) toward slot 0. A box in slot i (i < 4) moves to slot i+1 if that slot is empty at that moment. A box in slot 4 of belt A moves to slot 0 of belt B if that slot is empty. A box in slot 4 of belt B stays (it waits for the claw). Because slots are processed front to back, a contiguous train moves together. Speed 0 never advances (a jam). Belt B is updated before belt A in each tick, so a hand-off can use a slot just freed. A box moving from belt A slot 4 to belt B slot 0 changes no status (both are ON_BELT).
+An advance processes slots from the front (the last slot) toward slot 0. A box in slot i moves to slot i+1 if that slot is empty at that moment. A box in the last slot of a line moves to slot 0 of the next line if that slot is empty; a box in the last slot of the final line stays (it waits for the claw). Because slots are processed front to back, a contiguous train moves together. Speed 0 never advances (a jam). Lines are updated last to first in each tick, so a hand-off can use a slot just freed. A box moving between lines changes no status (both are ON_BELT). Loading a line writes slot 0 of that line from its load cell.
 
 ### Claw
 Evaluated once per tick, handling only the current phase (no chaining within a tick):
@@ -126,7 +126,7 @@ For tick t, given the joint action vector:
 2. **Demand.**
 3. **Claw.**
 4. **AMRs**, in id order.
-5. **Belts**: belt B, then belt A.
+5. **Belts**: from the last line to the first line.
 6. **Rewards and counters** (docs/05).
 7. **Advance.** The tick counter becomes t + 1. If it equals the horizon, the episode is truncated.
 8. **Event refresh** for the new tick: deactivate events whose end tick equals the new tick; activate events whose onset equals the new tick; recompute overlays. An event is active on ticks onset..end-1.

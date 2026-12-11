@@ -81,9 +81,24 @@ def test_belt_b_updated_before_belt_a() -> None:
     world = base_world()
     box = add_belt_box(world, "belt_b", 0)
     add_belt_box(world, "belt_a", 4)
-    world.belt_a.progress = 1000
-    world.belt_b.progress = 1000
+    world.belts[0].progress = 1000
+    world.belts[1].progress = 1000
     advance_belts(world)
-    assert world.belt_b.slots[1] == box
-    assert world.belt_a.slots[4] == -1
-    assert world.belt_b.slots[0] != -1
+    assert world.belts[1].slots[1] == box
+    assert world.belts[0].slots[4] == -1
+    assert world.belts[1].slots[0] != -1
+
+
+def test_third_line_handoff_uses_the_same_chain() -> None:
+    """T-BLT-6: a three-line layout hands off through every line in one tick."""
+    from tests.unit.test_layouts import many_lines
+
+    from fleetforge.world.build import world_for_layout
+
+    world = world_for_layout(many_lines())
+    box = add_belt_box(world, 0, 2)
+    for belt in world.belts:
+        belt.progress = 1000
+    advance_belts(world)
+    assert world.belts[0].slots[2] == -1
+    assert world.belts[1].slots[0] == box

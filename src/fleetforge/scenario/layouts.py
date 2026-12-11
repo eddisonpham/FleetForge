@@ -56,7 +56,7 @@ class LayoutSpec:
     height: int
     infeed_buffer: Cell
     infeed_pick: Cell
-    belt_load: Cell
+    belt_loads: tuple[Cell, ...]
     belts: tuple[BeltSpec, ...]
     claw_base: Cell
     staging: Cell
@@ -66,6 +66,7 @@ class LayoutSpec:
     obstacles: tuple[Cell, ...]
     amr_starts: tuple[Cell, ...]
     props: tuple[tuple[str, Cell], ...] = ()
+    infeed_picks: tuple[Cell, ...] = ()
     _blocked: frozenset[Cell] = field(init=False, repr=False, compare=False, default=frozenset())
 
     def __post_init__(self) -> None:
@@ -100,6 +101,22 @@ class LayoutSpec:
     def belt(self, index: int) -> BeltSpec:
         return self.belts[index]
 
+    def pick_cells(self) -> tuple[Cell, ...]:
+        """One infeed pickup cell per supply lane, primary first."""
+        return (self.infeed_pick, *self.infeed_picks)
+
+    @property
+    def belt_load(self) -> Cell:
+        """The supply cell of the first line."""
+        return self.belt_loads[0]
+
+    def load_index(self, cell: Cell) -> int:
+        """Index of the conveyor line loaded from ``cell``, or -1."""
+        try:
+            return self.belt_loads.index(cell)
+        except ValueError:
+            return -1
+
     def belt_index(self, belt_id: str) -> int:
         for index, belt in enumerate(self.belts):
             if belt.id == belt_id:
@@ -120,10 +137,10 @@ DEFAULT_LAYOUT = LayoutSpec(
     height=GRID_HEIGHT,
     infeed_buffer=INFEED_BUFFER,
     infeed_pick=INFEED_PICK,
-    belt_load=BELT_LOAD,
+    belt_loads=(BELT_LOAD,),
     belts=(
-        BeltSpec(id="belt_a", path=BELT_A_CELLS, receives_from=None),
-        BeltSpec(id="belt_b", path=BELT_B_CELLS, receives_from="belt_a"),
+        BeltSpec(id="belt_0", path=BELT_A_CELLS, receives_from=None),
+        BeltSpec(id="belt_1", path=BELT_B_CELLS, receives_from="belt_0"),
     ),
     claw_base=CLAW_BASE,
     staging=STAGING_CELL,
@@ -152,12 +169,6 @@ def validate_layout(layout: LayoutSpec) -> None:
         raise ScenarioError("grid must be at least 3x3", path="layout.grid", rule="grid-size")
     if not layout.belts:
         raise ScenarioError("at least one belt is required", path="layout.belts", rule="belts")
-    if len(layout.belts) > 2:
-        raise ScenarioError(
-            "the simulator supports one or two conveyor lines",
-            path="layout.belts",
-            rule="belt-count",
-        )
     seen: set[Cell] = set()
     for index, belt in enumerate(layout.belts):
         _check_belt(layout, belt, index, seen)
@@ -166,6 +177,8 @@ def validate_layout(layout: LayoutSpec) -> None:
                 f"duplicate belt id {belt.id!r}", path="layout.belts", rule="belt-id"
             )
     _check_stations(layout, seen)
+    _check_picks(layout, seen)
+    _check_loads(layout, seen)
     _check_props(layout, seen)
     _check_amr_starts(layout)
 
@@ -230,7 +243,6 @@ def _check_stations(layout: LayoutSpec, seen: set[Cell]) -> None:
     stations = {
         "infeed_buffer": layout.infeed_buffer,
         "infeed_pick": layout.infeed_pick,
-        "belt_load": layout.belt_load,
         "claw_base": layout.claw_base,
         "staging": layout.staging,
         "staging_pick": layout.staging_pick,
@@ -259,12 +271,65 @@ def _check_stations(layout: LayoutSpec, seen: set[Cell]) -> None:
                     rule="overlap",
                 )
             seen.add(cell)
-    if layout.belt_load not in _neighbours(layout.belts[0].path[0]):
+    if not 1 <= len(layout.belt_loads) <= len(layout.belts):
         raise ScenarioError(
-            "belt_load must be next to the entry cell of the first belt",
-            path="layout.belt_load",
-            rule="load-cell",
+            f"1..{len(layout.belts)} load cells are required, one per loaded line",
+            path="layout.belt_loads",
+            rule="load-count",
         )
+    if len(layout.pick_cells()) != len(layout.belt_loads):
+        raise ScenarioError(
+            "every supply lane needs one infeed pickup cell",
+            path="layout.infeed_picks",
+            rule="pick-count",
+        )
+
+
+def _check_picks(layout: LayoutSpec, seen: set[Cell]) -> None:
+    """Extra pickup cells must touch the infeed buffer and be distinct."""
+    buffer = layout.infeed_buffer
+    for cell in layout.infeed_picks:
+        if not layout.in_grid(*cell):
+            raise ScenarioError(
+                f"infeed pickup {cell} is outside the grid",
+                path="layout.infeed_picks",
+                rule="in-grid",
+            )
+        if cell in seen:
+            raise ScenarioError(
+                f"infeed pickup {cell} overlaps another element",
+                path="layout.infeed_picks",
+                rule="overlap",
+            )
+        if cell not in _neighbours(buffer):
+            raise ScenarioError(
+                f"infeed pickup {cell} must be next to the infeed buffer",
+                path="layout.infeed_picks",
+                rule="pick-cell",
+            )
+        seen.add(cell)
+
+
+def _check_loads(layout: LayoutSpec, seen: set[Cell]) -> None:
+    """Every load cell must sit next to the entry of the line it loads."""
+    for index, cell in enumerate(layout.belt_loads):
+        if not layout.in_grid(*cell):
+            raise ScenarioError(
+                f"load cell {cell} is outside the grid", path="layout.belt_loads", rule="in-grid"
+            )
+        if cell in seen:
+            raise ScenarioError(
+                f"load cell {cell} overlaps another element",
+                path="layout.belt_loads",
+                rule="overlap",
+            )
+        if cell not in _neighbours(layout.belts[index].path[0]):
+            raise ScenarioError(
+                f"load cell {cell} must be next to the entry of {layout.belts[index].id}",
+                path="layout.belt_loads",
+                rule="load-cell",
+            )
+        seen.add(cell)
 
 
 def _check_props(layout: LayoutSpec, seen: set[Cell]) -> None:
@@ -310,9 +375,11 @@ def layout_to_dict(layout: LayoutSpec) -> dict[str, Any]:
         "cells": {
             "infeed_buffer": list(layout.infeed_buffer),
             "infeed_pick": list(layout.infeed_pick),
-            "belt_load": list(layout.belt_load),
+            "infeed_picks": [list(cell) for cell in layout.pick_cells()],
+            "belt_load": list(layout.belt_loads[0]),
+            "belt_loads": [list(cell) for cell in layout.belt_loads],
             "belt_a": [list(cell) for cell in layout.belts[0].path],
-            "belt_b": [list(cell) for cell in layout.belts[1].path]
+            "belt_b": [list(cell) for cell in layout.belts[-1].path]
             if len(layout.belts) > 1
             else [],
             "claw_base": list(layout.claw_base),
@@ -375,7 +442,10 @@ def layout_from_dict(data: dict[str, Any]) -> LayoutSpec:
         height=height,
         infeed_buffer=_cell(cells["infeed_buffer"], "layout.infeed_buffer"),
         infeed_pick=_cell(cells["infeed_pick"], "layout.infeed_pick"),
-        belt_load=_cell(cells["belt_load"], "layout.belt_load"),
+        infeed_picks=tuple(
+            _cell(cell, "layout.infeed_picks") for cell in cells.get("infeed_picks", [])[1:]
+        ),
+        belt_loads=_load_cells(cells),
         belts=belts,
         claw_base=_cell(cells["claw_base"], "layout.claw_base"),
         staging=_cell(cells["staging"], "layout.staging"),
@@ -390,6 +460,13 @@ def layout_from_dict(data: dict[str, Any]) -> LayoutSpec:
     )
     validate_layout(layout)
     return layout
+
+
+def _load_cells(cells: dict[str, Any]) -> tuple[Cell, ...]:
+    """Load cells from either the list form or the single-cell builder form."""
+    if "belt_loads" in cells:
+        return _cells(cells["belt_loads"], "layout.belt_loads")
+    return (_cell(cells["belt_load"], "layout.belt_load"),)
 
 
 def register_layout(layout: LayoutSpec) -> str:

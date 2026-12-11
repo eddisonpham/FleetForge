@@ -12,17 +12,23 @@ from fleetforge.world.events import Event
 from fleetforge.world.state import Overlays, World
 
 
-def compute_overlays(active_events: list[Event]) -> tuple[Overlays, int, int]:
-    """Overlay values implied by the active events, plus the two belt speeds."""
+def compute_overlays(active_events: list[Event], belt_count: int) -> tuple[Overlays, list[int]]:
+    """Overlay values implied by the active events, plus one speed per conveyor line.
+
+    The two conveyor targets address the ends of the chain: ``belt_a`` is the supply line
+    (index 0) and ``belt_b`` is the output line feeding the claw (last index). With a single
+    line both targets address that line.
+    """
     overlays = Overlays(
         grasp_fail=NEUTRAL_GRASP_FAIL,
         payload_drop=NEUTRAL_PAYLOAD_DROP,
         demand_mult=NEUTRAL_DEMAND_MULT,
     )
-    belt_speeds = {0: BELT_NOMINAL_SPEED, 1: BELT_NOMINAL_SPEED}
+    speeds = [BELT_NOMINAL_SPEED] * belt_count
     for event in active_events:
         if event.type in (0, 1):
-            belt_speeds[event.target] = event.severity
+            index = 0 if event.target == 0 else belt_count - 1
+            speeds[index] = event.severity
         elif event.type == 2:
             overlays.grasp_fail = event.severity
         elif event.type == 3:
@@ -33,7 +39,7 @@ def compute_overlays(active_events: list[Event]) -> tuple[Overlays, int, int]:
             overlays.demand_mult = event.severity
         elif event.type == 6:
             overlays.sensor_mask = event.agents
-    return overlays, belt_speeds[0], belt_speeds[1]
+    return overlays, speeds
 
 
 def active_on(schedule: list[Event], tick: int) -> list[Event]:
@@ -47,14 +53,14 @@ def refresh(world: World, schedule: list[Event], tick: int) -> tuple[list[int], 
     ended = sorted(event.event_id for event in schedule if event.end == tick)
     active = active_on(schedule, tick)
     world.active_events = sorted(event.event_id for event in active)
-    overlays, belt_a_speed, belt_b_speed = compute_overlays(active)
+    overlays, speeds = compute_overlays(active, len(world.belts))
     world.overlays.grasp_fail = overlays.grasp_fail
     world.overlays.payload_drop = overlays.payload_drop
     world.overlays.amr_unavail = overlays.amr_unavail
     world.overlays.demand_mult = overlays.demand_mult
     world.overlays.sensor_mask = overlays.sensor_mask
-    world.belt_a.speed = belt_a_speed
-    world.belt_b.speed = belt_b_speed
+    for belt, speed in zip(world.belts, speeds, strict=True):
+        belt.speed = speed
     return started, ended
 
 

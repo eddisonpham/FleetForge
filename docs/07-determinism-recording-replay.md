@@ -52,7 +52,7 @@ Seeds are four integers in the scenario: `world`, `events`, `sensor`, `controlle
 | `tick` | integer |
 | `counters` | dictionary with the eleven counters of docs/04 section 4, keyed by their names |
 | `infeed` | list of box ids in FIFO order (no padding) |
-| `belt_a`, `belt_b` | each a dictionary: `slots` (list of five ids or -1), `progress`, `speed` |
+| `belts` | list in layout order, one dictionary per line: `slots` (one id or -1 per path cell), `progress`, `speed` |
 | `claw` | dictionary: `phase`, `timer`, `held_box` |
 | `staging` | list of box ids in FIFO order (no padding) |
 | `amrs` | list of two dictionaries (amr_0 then amr_1): `x`, `y`, `carrying` |
@@ -98,7 +98,7 @@ One row per tick for ticks 0 to T inclusive. Row t is the state **after t ticks 
 | --- | --- | --- |
 | tick | int32 | t |
 | state_hash | string | State hash |
-| state | list of int32 | The privileged vector (docs/09 section 3), 53 entries |
+| state | list of int32 | The privileged vector (docs/09 section 3), 54 entries on the default layout plus 7 per extra belt and 4 per extra AMR |
 | active_events | list of int32 | Event ids active on tick t |
 
 ### 5.3 agent_steps.parquet
@@ -143,7 +143,7 @@ Shallow validation runs at save time and from the CLI. Deep validation additiona
 | V1 | All required files exist; manifest keys are present and versions are supported | shallow |
 | V2 | Each table has exactly the documented columns and types | shallow |
 | V3 | trajectory ticks are 0..T contiguous; agent_steps has 3 rows per tick 0..T-1; ids and agent names are valid | shallow |
-| V4 | Vector lengths are exact (state 53, AMR obs 34, claw obs 28, masks 7, 7, 3, reward components 5) | shallow |
+| V4 | Vector lengths are exact (state derived from the layout, AMR obs 34, claw obs 28, masks 7, 7, 3, reward components 5) | shallow |
 | V5 | Actions are within range; action_executed is NOOP when action_valid is false; the mask agrees with action_valid | shallow |
 | V6 | The scalar reward equals the sum of its components, and component values are among those allowed in docs/05 | shallow |
 | V7 | `truncated` is true exactly on the last step and `terminated` is never true; the last tick equals the manifest `ticks` | shallow |

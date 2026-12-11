@@ -11,12 +11,12 @@ HISTORY_DEPTH = 4
 DELAY_TICKS = 3
 
 SNAP_INFEED = 0
-SNAP_BELT_A = 1
-SNAP_BELT_B = 2
+SNAP_BELT_COUNT = 1
+SNAP_BELT_END_COUNT = 2
 SNAP_CLAW_PHASE = 3
 SNAP_STAGING = 4
-SNAP_BELT_B_END = 5
-SNAP_BELT_A_ENTRY_FREE = 6
+SNAP_BELT_END_OCCUPIED = 5
+SNAP_BELT_ENTRY_FREE = 6
 SNAP_DELIVERED = 7
 SNAP_AMR0_X = 8
 SNAP_AMR0_Y = 9
@@ -29,22 +29,26 @@ SNAPSHOT_LENGTH = 15
 
 
 def remote_snapshot(world: World) -> tuple[int, ...]:
-    """Raw remote field values of the world at one tick."""
-    belt_a_count, belt_b_count = world.belt_counts()
+    """Raw remote field values of the world at one tick.
+
+    ``belt_count`` is every box on every line; ``belt_end_count`` is the output line alone, and
+    ``belt_end_occupied`` reports its claw pick slot. A layout with any number of lines therefore
+    still fills the same fixed snapshot.
+    """
+    counts = world.belt_counts()
     carrying = []
     for amr in world.amrs:
         if amr.carrying < 0:
             carrying.append(0)
         else:
             carrying.append(2 if world.boxes[amr.carrying].processed else 1)
-    end_occupied = 0
-    if len(world.layout.belts) > 1 and world.belt_b.slots:
-        end_occupied = 1 if world.belt_b.slots[world.layout.claw_pick_slot()] >= 0 else 0
-    entry_free = 1 if not world.belt_a.slots or world.belt_a.slots[0] == -1 else 0
+    output = world.output_belt()
+    end_occupied = 1 if output.slots[world.layout.claw_pick_slot()] >= 0 else 0
+    entry_free = 1 if world.supply_belt().slots[0] == -1 else 0
     return (
         len(world.infeed),
-        belt_a_count,
-        belt_b_count,
+        sum(counts),
+        counts[-1],
         world.claw.phase,
         len(world.staging),
         end_occupied,
@@ -106,10 +110,10 @@ __all__ = [
     "SNAP_AMR1_CARRYING",
     "SNAP_AMR1_X",
     "SNAP_AMR1_Y",
-    "SNAP_BELT_A",
-    "SNAP_BELT_A_ENTRY_FREE",
-    "SNAP_BELT_B",
-    "SNAP_BELT_B_END",
+    "SNAP_BELT_COUNT",
+    "SNAP_BELT_END_COUNT",
+    "SNAP_BELT_END_OCCUPIED",
+    "SNAP_BELT_ENTRY_FREE",
     "SNAP_CLAW_PHASE",
     "SNAP_DELIVERED",
     "SNAP_INFEED",

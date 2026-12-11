@@ -28,15 +28,17 @@ def amr_mask(world: World, index: int) -> list[bool]:
     cell = (amr.x, amr.y)
     layout = world.layout
     can_pick = amr.carrying < 0 and (
-        (cell == layout.infeed_pick and len(world.infeed) > 0)
+        (cell in layout.pick_cells() and len(world.infeed) > 0)
         or (cell == layout.staging_pick and len(world.staging) > 0)
     )
     can_drop = False
     if amr.carrying >= 0:
         box = world.box(amr.carrying)
-        can_drop = (
-            cell == layout.belt_load and box.processed == 0 and world.belt_a.slots[0] == -1
-        ) or (cell == layout.shelf_drop and box.processed == 1)
+        loads = layout.belt_loads
+        can_load = (
+            box.processed == 0 and cell in loads and world.belts[loads.index(cell)].slots[0] == -1
+        )
+        can_drop = can_load or (cell == layout.shelf_drop and box.processed == 1)
     mask.append(can_pick)
     mask.append(can_drop)
     return mask
@@ -44,9 +46,10 @@ def amr_mask(world: World, index: int) -> list[bool]:
 
 def claw_mask(world: World) -> list[bool]:
     """Mask for the claw station."""
+    output = world.output_belt()
     return [
         True,
-        world.claw.phase == CLAW_IDLE and world.belt_b.slots[world.layout.claw_pick_slot()] >= 0,
+        world.claw.phase == CLAW_IDLE and output.slots[world.layout.claw_pick_slot()] >= 0,
         world.claw.phase == CLAW_HOLDING,
     ]
 

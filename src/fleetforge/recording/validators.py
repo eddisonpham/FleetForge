@@ -16,6 +16,14 @@ from fleetforge.recording.summary import build_summary
 from fleetforge.scenario.layouts import DEFAULT_LAYOUT
 from fleetforge.version import CATALOGUE_VERSION, SCHEMA_VERSION, SIMULATOR_VERSION
 from fleetforge.world.canonical import chain_next, chain_start
+from fleetforge.world.privileged import (
+    BELT_BLOCK,
+    BELTS_START,
+    amr_offset,
+    belt_count_of,
+    claw_offset,
+    vector_length,
+)
 
 CHECK_IDS = (
     "V1",
@@ -159,7 +167,7 @@ def _v3(episode: Any) -> list[tuple[str, str, int, str]]:
 
 def _v4(episode: Any) -> list[tuple[str, str, int, str]]:
     problems = []
-    expected_state = 53 + 4 * (len(episode.layout.amr_starts) - 2)
+    expected_state = vector_length(len(episode.layout.belts), len(episode.layout.amr_starts))
     for index, row in enumerate(episode.trajectory):
         if len(row["state"]) != expected_state:
             problems.append(
@@ -266,29 +274,34 @@ def _v9(episode: Any) -> list[tuple[str, str, int, str]]:
                 if after < before:
                     problems.append(("V9", "trajectory.parquet", index, f"{name} decreased"))
         previous = counters
-        for slot in state[21:26]:
-            if not -1 <= slot < max(admitted, 1):
-                problems.append(("V9", "trajectory.parquet", index, "belt A slot id invalid"))
-                break
-        for slot in state[28:33]:
-            if not -1 <= slot < max(admitted, 1):
-                problems.append(("V9", "trajectory.parquet", index, "belt B slot id invalid"))
-                break
-        if len({value for value in state[21:26] if value >= 0}) != len(
-            [value for value in state[21:26] if value >= 0]
-        ):
-            problems.append(("V9", "trajectory.parquet", index, "duplicate box on belt A"))
-        if len({value for value in state[28:33] if value >= 0}) != len(
-            [value for value in state[28:33] if value >= 0]
-        ):
-            problems.append(("V9", "trajectory.parquet", index, "duplicate box on belt B"))
+        problems.extend(_v9_belts(state, index, admitted))
         layout = episode.layout or DEFAULT_LAYOUT
-        if not layout.standable(state[39], state[40]) or not layout.standable(state[43], state[44]):
-            problems.append(("V9", "trajectory.parquet", index, "AMR on a non-standable cell"))
-        if (state[39], state[40]) == (state[43], state[44]):
+        first = amr_offset(state)
+        cells = [(state[first + 4 * i], state[first + 4 * i + 1]) for i in range(2)]
+        for cell in cells:
+            if not layout.standable(*cell):
+                problems.append(("V9", "trajectory.parquet", index, "AMR on a non-standable cell"))
+                break
+        if len(set(cells)) != len(cells):
             problems.append(("V9", "trajectory.parquet", index, "AMRs share a cell"))
-        if state[33] in (2, 3, 4) and state[35] < 0:
+        claw = claw_offset(state)
+        if state[claw] in (2, 3, 4) and state[claw + 2] < 0:
             problems.append(("V9", "trajectory.parquet", index, "claw phase without payload"))
+    return problems
+
+
+def _v9_belts(state: list[int], index: int, admitted: int) -> list[tuple[str, str, int, str]]:
+    """Validate every conveyor line block of one privileged vector."""
+    problems: list[tuple[str, str, int, str]] = []
+    limit = max(admitted, 1)
+    for line in range(belt_count_of(state)):
+        start = BELTS_START + BELT_BLOCK * line + 2
+        slots = state[start : start + 5]
+        if any(not -1 <= slot < limit for slot in slots):
+            problems.append(("V9", "trajectory.parquet", index, f"belt {line} slot id invalid"))
+        present = [slot for slot in slots if slot >= 0]
+        if len(set(present)) != len(present):
+            problems.append(("V9", "trajectory.parquet", index, f"duplicate box on belt {line}"))
     return problems
 
 

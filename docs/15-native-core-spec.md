@@ -57,7 +57,7 @@ Both engines (Python and native) are used through the same internal interface by
 | reset() | Return to tick 0 with the scenario seeds; regenerate the schedule; return observations and masks |
 | step(actions) | Three action codes in agent order. Returns observations, masks, rewards, components, executed actions, validity flags, truncated, started and ended event ids |
 | observe(agent), masks() | Current tick, no stepping |
-| privileged_state() | 53 integers |
+| privileged_state() | The integer vector of docs/09 section 3, length 54 + 7 per belt beyond two + 4 per AMR beyond two |
 | state_hash(), canonical_state_json() | Hex digest and exact canonical bytes. The hash is computed on request, not on every tick |
 | events() | The full event table as integer and string tuples in the order of docs/07 section 5.4 |
 | inject_event(type, target, duration, severity, agents) | Returns the event id or a rejection reason code (docs/06 section 5) |
@@ -135,7 +135,7 @@ An opaque handle type `ff_sim`. Function names and semantics are fixed here; exa
 | `ff_reset` | As reset |
 | `ff_step` | Takes three int32 actions; fills caller-provided output buffers |
 | `ff_observe`, `ff_masks` | Fill caller buffers for one agent |
-| `ff_state` | Fill 53 int32 values |
+| `ff_state` | Fill the documented int32 vector for the engine's layout |
 | `ff_state_hash` | Write the 64-character hex hash plus terminator |
 | `ff_canonical_json` | Write the canonical bytes to a caller buffer; report the required size when too small |
 | `ff_event_count`, `ff_event_get` | Read the event table |

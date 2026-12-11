@@ -83,7 +83,7 @@ def test_drop_onto_belt_and_shelf() -> None:
     world.amrs[0].carrying = box_id
     world.box(box_id).status = STATUS_CARRIED
     resolve_amr(world, 0, AMR_DROP)
-    assert world.belt_a.slots[0] == box_id
+    assert world.belts[0].slots[0] == box_id
     assert world.box(box_id).status == STATUS_ON_BELT
     assert world.counters.exit_supply == 1
 
@@ -104,7 +104,7 @@ def test_illegal_drops_raise() -> None:
     with pytest.raises(SimulationError):
         resolve_amr(world, 0, AMR_DROP)
     world.amrs[0].x, world.amrs[0].y = 3, 5
-    world.belt_a.slots[0] = 99
+    world.belts[0].slots[0] = 99
     with pytest.raises(SimulationError):
         resolve_amr(world, 0, AMR_DROP)
 

@@ -42,11 +42,11 @@ function paintMetrics(values: string[], activeIndex = -1): void {
 }
 
 export function renderMetrics(state: SimState, activeCount: number): void {
-  const waiting =
-    state.infeedCount +
-    state.beltASlots.filter((id) => id >= 0).length +
-    state.beltBSlots.filter((id) => id >= 0).length +
-    state.stagingCount;
+  const onBelts = state.belts.reduce(
+    (total, belt) => total + belt.slots.filter((id) => id >= 0).length,
+    0,
+  );
+  const waiting = state.infeedCount + onBelts + state.stagingCount;
   paintMetrics(
     [
       String(waiting),

@@ -12,8 +12,8 @@ ZERO = dict.fromkeys(("arrivals", "admitted", "rejected", "delivered", "dropped"
 def test_queue_penalty_counts_every_container() -> None:
     world = base_world()
     add_infeed_box(world, 2)
-    add_belt_box(world, "belt_a", 0)
-    add_belt_box(world, "belt_b", 3)
+    add_belt_box(world, 0, 0)
+    add_belt_box(world, 1, 3)
     add_staging_box(world, 1)
     assert queue_size(world) == 5
     components = reward_components(world, ZERO, [False, False, False])

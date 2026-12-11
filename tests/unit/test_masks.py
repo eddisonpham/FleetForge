@@ -30,7 +30,7 @@ def test_pick_and_drop_masks() -> None:
     world.amrs[0].carrying = box_id
     world.box(box_id).status = STATUS_CARRIED
     assert amr_mask(world, 0)[6] is True
-    world.belt_a.slots[0] = 0
+    world.belts[0].slots[0] = 0
     assert amr_mask(world, 0)[6] is False
 
     staged = add_staging_box(world, 1)[0]

@@ -48,13 +48,15 @@ Last updated: 2026-12-11, recording throughput pass (step 32)
 | 30 | Robot liveness and builder prop placement | PASS | work/reports/step-30.md |
 | 31 | Controller liveness on every plant | PASS | work/reports/step-31.md |
 | 32 | Recording throughput | PASS | work/reports/step-32.md |
+| 33 | Conveyor lines as a list, per-lane stations, scene modules | PASS | work/reports/step-33.md |
 
 ## Last gate results
-- `uv run ruff check src tests` — All checks passed
-- `uv run ruff format --check src tests` — 94 files already formatted
-- `uv run mypy` — Success: no issues found in 72 source files
-- `uv run pytest` — 288 passed in 41.75s (includes the Playwright e2e, layout/fleet/plant/prop tests, the custom-layout round trip and a four-AMR record/replay); all 14 goldens reproduce unchanged
-- `cd frontend && npx vitest run` — 22 passed; `npx tsc --noEmit` clean; `npm run build` and `scripts/copy_frontend.py` clean
+- `uv run ruff check src tests scripts` — All checks passed
+- `uv run ruff format --check src tests scripts` — 109 files already formatted
+- `uv run mypy` — Success: no issues found in 75 source files
+- `uv run pytest -p no:cacheprovider` — 388 passed in 51.02 s (includes the Playwright e2e); all 14 goldens regenerate deliberately at step 33 and reproduce
+- `cd frontend && npx vitest run` — 24 passed; `npx tsc --noEmit` clean; `npm run build` and `scripts/copy_frontend.py` clean
+- `scripts/diagnose.py --ticks 400` — all nine plants plus `default_workflow` deliver 31 boxes with 0 frozen carriers for all four navigating controllers
 - `work/builder_check.py` — 23/23 browser checks: builder opens with 240 cells and 16 tools, empty floor blocks start, painted obstacles and a hand-painted L-shaped belt reach the server intact, both floors run, four AMR starts produce five agents and five agent cards, the episode saves; no console errors
 - `work/examples_check.py` — 66/66: each of the nine example runs starts its own named plant with a full ten-cell two-line conveyor, lists 5-7 agents (4-6 AMRs plus the claw), advances the simulation, carries placed objects and paints a distinct floor; no console errors
 - `work/check_envs.py` — six example runs render six distinct canvases, no page errors, twice in a row on one server (no 409 after the session-close fix)
@@ -63,13 +65,12 @@ Last updated: 2026-12-11, recording throughput pass (step 32)
 - Golden traces: 14 files, all reproduce (digest, counters, 100-tick samples)
 
 ## Next action
-B-006 (M): split the 1,200-line viewer renderer into scene modules (belts, stations, props,
-agents) now that the belt accessor is shared; it is the largest remaining file and the main
-feature-extension bottleneck in the frontend.
-B-005 (L): three or more independent conveyor lines. This replaces the two-belt world state with a
-list of lines, per-line slots in the privileged vector, per-line observation fields and viewer
-decoding; two lines is the structural cap today (D-025). B-004 covers a second claw with its own
-hand-off.
+Sandbox environments (M): persist named floor + scenario bundles and allow manual and randomized
+fault injection, so a run can be set up, broken and re-run without hand-editing YAML. Then B-008
+(partially open): a crew larger than `lanes + 1` still parks extras because the takeaway side is a
+single corridor; B-004 (a second claw with its own staging and shelf) is the spec-compatible way
+to employ more robots. B-010 (backlog) records that only the two ends of a conveyor chain can be
+faulted today.
 
 Steps 16-21 (native core) remain unimplemented; the toolchain is available (CMake + Ninja + `cl.exe`
 from `C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools`). Post-MVP work is in

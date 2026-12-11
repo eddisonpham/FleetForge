@@ -33,7 +33,7 @@ Nothing in this list may appear in the code, even partly or behind a flag:
 - Any learning algorithm, training loop, policy network, reward shaping tool, or experiment grid.
 - A drag-and-drop scenario builder or any editor that places entities in the 3D view.
 - Blueprint, CAD or mesh import; articulated robots; physics beyond the rules in docs/04.
-- More than two AMRs, more than one claw, more than two belt segments, or any second topology.
+- More than six AMRs, more than one claw, or any belt topology other than one chained conveyor run (any number of lines, each up to five cells).
 - Battery, charging, diverters, junctions, or additional entity types.
 - Offline dataset packaging, dataset cards, train/test split tooling, or statistics and plotting for research.
 - Rendered video or image dataset export; sensor camera simulation.

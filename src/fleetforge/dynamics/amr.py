@@ -49,9 +49,17 @@ def _pick(world: World, index: int) -> None:
     if amr.carrying >= 0:
         raise SimulationError(f"amr_{index} picked while already carrying")
     cell = (amr.x, amr.y)
-    if cell == world.layout.infeed_pick and world.infeed:
+    if cell in world.layout.pick_cells():
+        if not world.infeed:
+            # Another AMR emptied the shared queue earlier this tick; the mask was true at the
+            # start of the tick, so the action is lost rather than invalid.
+            world.counters.bump("blocked_moves")
+            return
         box_id = world.infeed.pop(0)
-    elif cell == world.layout.staging_pick and world.staging:
+    elif cell == world.layout.staging_pick:
+        if not world.staging:
+            world.counters.bump("blocked_moves")
+            return
         box_id = world.staging.pop(0)
     else:
         raise SimulationError(f"amr_{index} picked at {cell} with nothing to pick")
@@ -65,12 +73,15 @@ def _drop(world: World, index: int) -> None:
         raise SimulationError(f"amr_{index} dropped while carrying nothing")
     box = world.box(amr.carrying)
     cell = (amr.x, amr.y)
-    if cell == world.layout.belt_load and box.processed == 0 and world.belt_a.slots[0] == -1:
-        world.belt_a.slots[0] = box.id
-        box.status = STATUS_ON_BELT
-        world.counters.bump("exit_supply")
-        amr.carrying = -1
-        return
+    loads = world.layout.belt_loads
+    if cell in loads and box.processed == 0:
+        line = world.belts[loads.index(cell)]
+        if line.slots[0] == -1:
+            line.slots[0] = box.id
+            box.status = STATUS_ON_BELT
+            world.counters.bump("exit_supply")
+            amr.carrying = -1
+            return
     if cell == world.layout.shelf_drop and box.processed == 1:
         box.status = STATUS_DELIVERED
         box.delivered_tick = world.tick

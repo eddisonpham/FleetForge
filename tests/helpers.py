@@ -49,12 +49,25 @@ def add_staging_box(world: World, count: int = 1) -> list[int]:
     return ids
 
 
-def add_belt_box(world: World, belt: str, slot: int, processed: int = 0) -> int:
+def belt_index(world: World, line: str | int) -> int:
+    """Index of a conveyor line given its position, layout id or legacy A/B name."""
+    if isinstance(line, int):
+        return line
+    if line in ("belt_a", "belt_b"):
+        return 0 if line == "belt_a" else 1
+    for index, spec in enumerate(world.layout.belts):
+        if spec.id == line:
+            return index
+    return int(line.rsplit("_", 1)[-1])
+
+
+def add_belt_box(world: World, belt: str | int, slot: int, processed: int = 0) -> int:
     """Place a new box in a belt slot."""
     box = world.add_box(STATUS_ON_BELT, world.tick, processed=processed)
-    target = getattr(world, belt)
+    index = belt_index(world, belt)
+    target = world.belts[index]
     if target.slots[slot] != -1:
-        raise AssertionError(f"{belt} slot {slot} already occupied")
+        raise AssertionError(f"belt {index} slot {slot} already occupied")
     target.slots[slot] = box.id
     world.counters.bump("arrivals")
     world.counters.bump("admitted")

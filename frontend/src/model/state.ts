@@ -1,6 +1,9 @@
-import type { Counters, SimState } from "./types";
+import type { BeltState, Counters, SimState } from "./types";
 
-export const STATE_LENGTH = 53;
+export const STATE_LENGTH = 54;
+export const BELT_COUNT_INDEX = 19;
+export const BELTS_START = 20;
+export const BELT_BLOCK = 7;
 
 const COUNTER_NAMES: (keyof Counters)[] = [
   "arrivals",
@@ -17,51 +20,56 @@ const COUNTER_NAMES: (keyof Counters)[] = [
 ];
 
 export function decodeState(state: number[]): SimState {
-  const extra = Array.isArray(state) ? state.length - STATE_LENGTH : -1;
-  if (extra < 0 || extra % 4 !== 0) {
-    throw new Error(
-      `state vector must have ${STATE_LENGTH} + 4 per extra AMR entries, got ${state?.length}`,
-    );
+  if (!Array.isArray(state) || state.length < STATE_LENGTH) {
+    throw new Error(`state vector must have at least ${STATE_LENGTH} entries, got ${state?.length}`);
   }
   const counters = {} as Counters;
   COUNTER_NAMES.forEach((name, index) => {
     counters[name] = state[1 + index];
   });
+  const beltCount = state[BELT_COUNT_INDEX];
+  const belts: BeltState[] = Array.from({ length: beltCount }, (_, index) => {
+    const base = BELTS_START + BELT_BLOCK * index;
+    return {
+      speed: state[base],
+      progress: state[base + 1],
+      slots: state.slice(base + 2, base + BELT_BLOCK),
+    };
+  });
+  const clawBase = BELTS_START + BELT_BLOCK * beltCount;
+  const stagingCount = clawBase + 3;
+  const amrBase = stagingCount + 3;
+  const amrCount = (state.length - amrBase - 6) / 4;
+  if (!Number.isInteger(amrCount) || amrCount < 1) {
+    throw new Error(`state vector has an invalid AMR block, got ${state.length} entries`);
+  }
+  const overlayBase = amrBase + 4 * amrCount;
   return {
     tick: state[0],
     counters,
     infeedCount: state[12],
     infeedIds: state.slice(13, 19).filter((id) => id >= 0),
-    beltASpeed: state[19],
-    beltAProgress: state[20],
-    beltASlots: state.slice(21, 26),
-    beltBSpeed: state[26],
-    beltBProgress: state[27],
-    beltBSlots: state.slice(28, 33),
-    clawPhase: state[33],
-    clawTimer: state[34],
-    clawHeld: state[35],
-    stagingCount: state[36],
-    stagingIds: state.slice(37, 39).filter((id) => id >= 0),
-    amrs: [
-      { x: state[39], y: state[40], carrying: state[41], processed: state[42] },
-      { x: state[43], y: state[44], carrying: state[45], processed: state[46] },
-      ...Array.from({ length: extra / 4 }, (_, index) => {
-        const base = STATE_LENGTH + index * 4;
-        return {
-          x: state[base],
-          y: state[base + 1],
-          carrying: state[base + 2],
-          processed: state[base + 3],
-        };
-      }),
-    ],
-    graspFail: state[47],
-    payloadDrop: state[48],
-    amrUnavail: state[49],
-    demandMult: state[50],
-    sensorMask: state[51],
-    activeEventCount: state[52],
+    belts,
+    clawPhase: state[clawBase],
+    clawTimer: state[clawBase + 1],
+    clawHeld: state[clawBase + 2],
+    stagingCount: state[stagingCount],
+    stagingIds: state.slice(stagingCount + 1, stagingCount + 3).filter((id) => id >= 0),
+    amrs: Array.from({ length: amrCount }, (_, index) => {
+      const base = amrBase + index * 4;
+      return {
+        x: state[base],
+        y: state[base + 1],
+        carrying: state[base + 2],
+        processed: state[base + 3],
+      };
+    }),
+    graspFail: state[overlayBase],
+    payloadDrop: state[overlayBase + 1],
+    amrUnavail: state[overlayBase + 2],
+    demandMult: state[overlayBase + 3],
+    sensorMask: state[overlayBase + 4],
+    activeEventCount: state[overlayBase + 5],
   };
 }
 
@@ -78,7 +86,9 @@ export const BOX_STATUS = [
 ];
 
 export function queueSize(state: SimState): number {
-  const beltA = state.beltASlots.filter((value) => value >= 0).length;
-  const beltB = state.beltBSlots.filter((value) => value >= 0).length;
-  return state.infeedCount + beltA + beltB + state.stagingCount;
+  const onBelts = state.belts.reduce(
+    (total, belt) => total + belt.slots.filter((value) => value >= 0).length,
+    0,
+  );
+  return state.infeedCount + onBelts + state.stagingCount;
 }

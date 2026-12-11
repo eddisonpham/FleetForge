@@ -58,11 +58,11 @@ def test_one_box_through_every_status() -> None:
     sim.step({"amr_0": AMR_RIGHT, "amr_1": 0, "claw_0": 0})
     sim.step({"amr_0": AMR_DROP, "amr_1": 0, "claw_0": 0})
     assert world.box(box_id).status == STATUS_ON_BELT
-    assert world.belt_a.slots[0] == box_id
+    assert world.belts[0].slots[0] == box_id
     assert world.counters.exit_supply == 1
 
     step_n(sim, NOOP, 20)
-    assert world.belt_b.slots[4] == box_id
+    assert world.belts[1].slots[4] == box_id
 
     sim.step({"amr_0": 0, "amr_1": 0, "claw_0": CLAW_PICK})
     step_n(sim, NOOP, 2)
@@ -113,10 +113,10 @@ def test_amrs_run_before_belts() -> None:
     world.amrs[0].x, world.amrs[0].y = 3, 5
     world.amrs[0].carrying = box.id
     world.box(box.id).status = STATUS_CARRIED
-    world.belt_a.progress = 1000
+    world.belts[0].progress = 1000
     sim.step({"amr_0": AMR_DROP, "amr_1": 0, "claw_0": 0})
-    assert world.belt_a.slots[1] == box.id
-    assert world.belt_a.slots[0] == -1
+    assert world.belts[0].slots[1] == box.id
+    assert world.belts[0].slots[0] == -1
 
 
 def test_claw_runs_before_belts() -> None:
@@ -127,10 +127,10 @@ def test_claw_runs_before_belts() -> None:
     behind = add_belt_box(world, "belt_b", 3)
     world.claw.phase = CLAW_ACQUIRING
     world.claw.timer = 1
-    world.belt_b.progress = 1000
+    world.belts[1].progress = 1000
     sim.step(NOOP)
     assert world.claw.held_box == taken
-    assert world.belt_b.slots[4] == behind
+    assert world.belts[1].slots[4] == behind
 
 
 def test_determinism_double_run_and_snapshot() -> None:

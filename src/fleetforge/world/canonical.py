@@ -15,16 +15,14 @@ def canonical_state(world: World) -> dict[str, Any]:
         "tick": int(world.tick),
         "counters": world.counters.as_dict(),
         "infeed": [int(value) for value in world.infeed],
-        "belt_a": {
-            "slots": [int(value) for value in world.belt_a.slots],
-            "progress": int(world.belt_a.progress),
-            "speed": int(world.belt_a.speed),
-        },
-        "belt_b": {
-            "slots": [int(value) for value in world.belt_b.slots],
-            "progress": int(world.belt_b.progress),
-            "speed": int(world.belt_b.speed),
-        },
+        "belts": [
+            {
+                "slots": [int(value) for value in belt.slots],
+                "progress": int(belt.progress),
+                "speed": int(belt.speed),
+            }
+            for belt in world.belts
+        ],
         "claw": {
             "phase": int(world.claw.phase),
             "timer": int(world.claw.timer),

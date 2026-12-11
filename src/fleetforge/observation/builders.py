@@ -17,10 +17,10 @@ from fleetforge.observation.history import (
     SNAP_AMR0_Y,
     SNAP_AMR1_X,
     SNAP_AMR1_Y,
-    SNAP_BELT_A,
-    SNAP_BELT_A_ENTRY_FREE,
-    SNAP_BELT_B,
-    SNAP_BELT_B_END,
+    SNAP_BELT_COUNT,
+    SNAP_BELT_END_COUNT,
+    SNAP_BELT_END_OCCUPIED,
+    SNAP_BELT_ENTRY_FREE,
     SNAP_CLAW_PHASE,
     SNAP_DELIVERED,
     SNAP_INFEED,
@@ -44,17 +44,17 @@ AMR_REMOTE_MAP = {
     10: None,
     11: None,
     12: SNAP_INFEED,
-    13: SNAP_BELT_A,
-    14: SNAP_BELT_B,
+    13: SNAP_BELT_COUNT,
+    14: SNAP_BELT_END_COUNT,
     15: SNAP_CLAW_PHASE,
     16: SNAP_STAGING,
-    17: SNAP_BELT_B_END,
-    18: SNAP_BELT_A_ENTRY_FREE,
+    17: SNAP_BELT_END_OCCUPIED,
+    18: SNAP_BELT_ENTRY_FREE,
     19: SNAP_DELIVERED,
 }
 CLAW_REMOTE_MAP = {
-    5: SNAP_BELT_B,
-    6: SNAP_BELT_A,
+    5: SNAP_BELT_END_COUNT,
+    6: SNAP_BELT_COUNT,
     7: SNAP_STAGING,
     8: SNAP_STAGING_FREE,
     9: SNAP_INFEED,
@@ -123,7 +123,7 @@ def _amr_local(world: World, scenario: Scenario, index: int) -> list[int]:
         amr.y,
         carrying,
         (world.overlays.amr_unavail >> index) & 1,
-        1 if cell == layout.infeed_pick else 0,
+        1 if cell in layout.pick_cells() else 0,
         1 if cell == layout.belt_load else 0,
         1 if cell == layout.staging_pick else 0,
         1 if cell == layout.shelf_drop else 0,
@@ -146,12 +146,12 @@ def _amr_remote(
         snapshot[key]
         for key in (
             SNAP_INFEED,
-            SNAP_BELT_A,
-            SNAP_BELT_B,
+            SNAP_BELT_COUNT,
+            SNAP_BELT_END_COUNT,
             SNAP_CLAW_PHASE,
             SNAP_STAGING,
-            SNAP_BELT_B_END,
-            SNAP_BELT_A_ENTRY_FREE,
+            SNAP_BELT_END_OCCUPIED,
+            SNAP_BELT_ENTRY_FREE,
             SNAP_DELIVERED,
         )
     )
@@ -211,12 +211,13 @@ def _apply_dropout(
 
 def _claw_local(world: World, scenario: Scenario) -> list[int]:
     holding = world.claw.phase in (CLAW_HOLDING, CLAW_TRANSFERRING, CLAW_RELEASING)
+    output = world.output_belt()
     return [
         _tick_permille(world, scenario),
         world.claw.phase,
         world.claw.timer,
         1 if holding else 0,
-        1 if world.belt_b.slots and world.belt_b.slots[world.layout.claw_pick_slot()] >= 0 else 0,
+        1 if output.slots and output.slots[world.layout.claw_pick_slot()] >= 0 else 0,
     ]
 
 

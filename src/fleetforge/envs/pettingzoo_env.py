@@ -17,7 +17,8 @@ from fleetforge.sim.simulator import Simulator
 
 AMR_LENGTH = 34
 CLAW_LENGTH = 28
-STATE_LENGTH = 53
+# Fixed prefix, seven integers per conveyor line, four per AMR, plus the closing overlays.
+STATE_LENGTH = 54
 
 
 class FleetForgeParallelEnv(ParallelEnv):  # type: ignore[misc]
@@ -46,7 +47,7 @@ class FleetForgeParallelEnv(ParallelEnv):  # type: ignore[misc]
         self.render_mode = render_mode
         layout = layout_for(base.layout)
         self.possible_agents = list(agent_names(len(layout.amr_starts)))
-        state_length = STATE_LENGTH + 4 * (len(layout.amr_starts) - 2)
+        state_length = STATE_LENGTH + 7 * (len(layout.belts) - 2) + 4 * (len(layout.amr_starts) - 2)
         self.agents: list[str] = []
         self._sim = Simulator(base, backend)
         self.observation_spaces = {

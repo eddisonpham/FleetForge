@@ -20,9 +20,9 @@ def container_of(world: World, box_id: int) -> set[str]:
         found.add("infeed")
     if box_id in world.staging:
         found.add("staging")
-    for belt_name, belt in (("belt_a", world.belt_a), ("belt_b", world.belt_b)):
+    for index, belt in enumerate(world.belts):
         if box_id in belt.slots:
-            found.add(belt_name)
+            found.add(f"belt_{index}")
     if world.claw.held_box == box_id:
         found.add("claw")
     for index, amr in enumerate(world.amrs):
@@ -33,10 +33,10 @@ def container_of(world: World, box_id: int) -> set[str]:
 
 STATUS_CONTAINER = {
     0: "infeed",
-    1: "belt_a|belt_b",
+    1: "belt",
     2: "claw",
     3: "staging",
-    4: "amr_0|amr_1",
+    4: "amr",
 }
 
 
@@ -76,9 +76,15 @@ def _check_boxes(world: World) -> list[str]:
                 problems.append(f"box {box.id} is terminal but still in a container")
         else:
             found = container_of(world, box.id)
-            if not found:
+            if expected == "amr":
+                containers = {name for name in found if name.startswith("amr_")}
+            elif expected == "belt":
+                containers = {name for name in found if name.startswith("belt_")}
+            else:
+                containers = found
+            if not containers:
                 problems.append(f"box {box.id} (status {box.status}) is in no container")
-            elif not found <= set(expected.split("|")):
+            elif containers != found or expected not in ("amr", "belt") and found != {expected}:
                 problems.append(
                     f"box {box.id} status {box.status} disagrees with container {sorted(found)}"
                 )
@@ -93,12 +99,13 @@ def _check_containers(world: World) -> list[str]:
         problems.append("infeed over capacity")
     if len(world.staging) > STAGING_CAPACITY:
         problems.append("staging over capacity")
+    if len(world.belts) != len(world.layout.belts):
+        problems.append("belt list disagrees with the layout")
     seen: dict[int, str] = {}
     places: list[tuple[str, list[int]]] = [
         ("infeed", world.infeed),
         ("staging", world.staging),
-        ("belt_a", world.belt_a.slots),
-        ("belt_b", world.belt_b.slots),
+        *((f"belt_{index}", belt.slots) for index, belt in enumerate(world.belts)),
     ]
     for name, container in places:
         for value in container:
@@ -158,8 +165,8 @@ def _check_counters(world: World) -> list[str]:
 
 def _check_belts(world: World) -> list[str]:
     problems: list[str] = []
-    belts = (("belt_a", world.belt_a), ("belt_b", world.belt_b))[: len(world.layout.belts)]
-    for index, (name, belt) in enumerate(belts):
+    for index, belt in enumerate(world.belts):
+        name = f"belt_{index}"
         expected = len(world.layout.belt(index).path)
         if len(belt.slots) != expected:
             problems.append(f"{name} does not have {expected} slots")

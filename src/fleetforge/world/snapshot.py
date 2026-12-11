@@ -30,8 +30,7 @@ def from_dict(data: dict[str, Any], layout: LayoutSpec | None = None) -> World:
         tick=int(data["tick"]),
         counters=Counters(**{key: int(value) for key, value in data["counters"].items()}),
         infeed=[int(value) for value in data["infeed"]],
-        belt_a=_belt_from(data["belt_a"]),
-        belt_b=_belt_from(data["belt_b"]),
+        belts=[_belt_from(row) for row in data["belts"]],
         claw=Claw(
             phase=int(data["claw"]["phase"]),
             timer=int(data["claw"]["timer"]),
@@ -71,16 +70,14 @@ def _as_mapping(world: World) -> dict[str, Any]:
         "tick": world.tick,
         "counters": world.counters.as_dict(),
         "infeed": list(world.infeed),
-        "belt_a": {
-            "slots": list(world.belt_a.slots),
-            "progress": world.belt_a.progress,
-            "speed": world.belt_a.speed,
-        },
-        "belt_b": {
-            "slots": list(world.belt_b.slots),
-            "progress": world.belt_b.progress,
-            "speed": world.belt_b.speed,
-        },
+        "belts": [
+            {
+                "slots": list(belt.slots),
+                "progress": belt.progress,
+                "speed": belt.speed,
+            }
+            for belt in world.belts
+        ],
         "claw": {
             "phase": world.claw.phase,
             "timer": world.claw.timer,

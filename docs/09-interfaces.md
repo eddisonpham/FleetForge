@@ -33,7 +33,7 @@ Observation vectors are plain integer lists in the core API; they become int32 N
 
 ## 3. Privileged state vector
 
-Fixed-length vector of 53 integers, the same everywhere it appears (recorder, replay, environment `state()`, viewer frames).
+Integer vector, the same everywhere it appears (recorder, replay, environment `state()`, viewer frames). Its length is `54 + 7 * (belts - 2) + 4 * (amrs - 2)`, so it is 54 on every two-belt, two-AMR layout; the field order below is fixed.
 
 | Index | Name |
 | --- | --- |
@@ -41,29 +41,22 @@ Fixed-length vector of 53 integers, the same everywhere it appears (recorder, re
 | 1 to 11 | counters in order: arrivals, admitted, rejected, delivered, dropped, grasp_failures, blocked_moves, invalid_actions, exit_supply, exit_transport, exit_transfer |
 | 12 | infeed_count |
 | 13 to 18 | infeed box ids in FIFO order, padded with -1 |
-| 19 | belt_a_speed |
-| 20 | belt_a_progress |
-| 21 to 25 | belt_a slots 0..4 (box id or -1) |
-| 26 | belt_b_speed |
-| 27 | belt_b_progress |
-| 28 to 32 | belt_b slots 0..4 |
-| 33 | claw_phase |
-| 34 | claw_timer |
-| 35 | claw_held_box |
-| 36 | staging_count |
-| 37 to 38 | staging box ids in FIFO order, padded with -1 |
-| 39, 40 | amr_0 x, y |
-| 41 | amr_0 carrying (box id or -1) |
-| 42 | amr_0 carrying_processed (0 or 1) |
-| 43, 44 | amr_1 x, y |
-| 45 | amr_1 carrying (box id or -1) |
-| 46 | amr_1 carrying_processed (0 or 1) |
-| 47 | claw grasp-failure overlay (permille) |
-| 48 | claw payload-drop overlay (permille) |
-| 49 | AMR unavailability mask (bit 0 amr_0, bit 1 amr_1) |
-| 50 | demand multiplier (permille) |
-| 51 | sensor mask (bit 0 amr_0, bit 1 amr_1, bit 2 claw_0) |
-| 52 | active event count |
+| 19 | belt_count (number of conveyor lines, n) |
+| 20 + 7k | line k speed (k = 0..n-1) |
+| 21 + 7k | line k progress |
+| 22 + 7k to 26 + 7k | line k slots, padded with -1 to five entries |
+| 20 + 7n | claw_phase |
+| 21 + 7n | claw_timer |
+| 22 + 7n | claw_held_box |
+| 23 + 7n | staging_count |
+| 24 + 7n to 25 + 7n | staging box ids in FIFO order, padded with -1 |
+| 26 + 7n + 4j | amr_j x, y, carrying, carrying_processed (j = 0..m-1) |
+| 26 + 7n + 4m | claw grasp-failure overlay (permille) |
+| 27 + 7n + 4m | claw payload-drop overlay (permille) |
+| 28 + 7n + 4m | AMR unavailability mask |
+| 29 + 7n + 4m | demand multiplier (permille) |
+| 30 + 7n + 4m | sensor mask |
+| 31 + 7n + 4m | active event count |
 
 The vector is a derived view. The canonical state and the state hash are defined in docs/07 section 3.
 
@@ -80,7 +73,7 @@ The vector is a derived view. The canonical state and the state hash are defined
 | reset(seed, options) | `seed`, if given, sets all four scenario seeds to it; `options` may carry `scenario_overrides`. Returns observations and infos |
 | step(actions) | Returns observations, rewards (float, milli-reward divided by 1000), terminations (always false), truncations (true for every agent at the horizon), and infos. After truncation the active agent list is empty |
 | infos | Per agent: `action_mask` (int8 array), `executed_action`, `action_valid`, `reward_components` (list of milli values), `events_started` and `events_ended` (event ids) |
-| state() | The privileged vector as an int32 array; `state_space` is a Box of shape (53 + 4 per AMR beyond the first two,) |
+| state() | The privileged vector as an int32 array; `state_space` is a Box of shape (54 + 7 per belt beyond the first two + 4 per AMR beyond the first two,) |
 | Rendering | None (`render_mode` is None). The viewer is the visualization |
 | Seeding | Same scenario and seed gives identical rollouts |
 

@@ -40,7 +40,7 @@ const LAYOUT: Layout = {
 
 function vector(): number[] {
   const state = new Array<number>(STATE_LENGTH).fill(0);
-  for (const index of [13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 37, 38]) {
+  for (const index of [13, 14, 15, 16, 17, 18, 22, 23, 24, 25, 26, 29, 30, 31, 32, 33, 38, 39]) {
     state[index] = -1;
   }
   state[0] = 7;
@@ -48,23 +48,24 @@ function vector(): number[] {
   state[5] = 3;
   state[12] = 1;
   state[13] = 101;
-  state[19] = 1000;
-  state[20] = 500;
-  state[21] = 42;
-  state[26] = 1000;
-  state[33] = 2;
-  state[35] = 42;
-  state[36] = 0;
-  state[39] = 4;
-  state[40] = 7;
-  state[41] = -1;
-  state[43] = 16;
-  state[44] = 7;
-  state[45] = 55;
-  state[47] = 1;
-  state[50] = 1500;
-  state[51] = 3;
-  state[52] = 2;
+  state[19] = 2;
+  state[20] = 1000;
+  state[21] = 500;
+  state[22] = 42;
+  state[27] = 1000;
+  state[34] = 2;
+  state[36] = 42;
+  state[37] = 0;
+  state[40] = 4;
+  state[41] = 7;
+  state[42] = -1;
+  state[44] = 16;
+  state[45] = 7;
+  state[46] = 55;
+  state[48] = 1;
+  state[51] = 1500;
+  state[52] = 3;
+  state[53] = 2;
   return state;
 }
 
@@ -76,8 +77,8 @@ describe("decodeState", () => {
     expect(state.counters.dropped).toBe(3);
     expect(state.infeedCount).toBe(1);
     expect(state.infeedIds).toEqual([101]);
-    expect(state.beltASlots[0]).toBe(42);
-    expect(state.beltBSlots.every((slot) => slot < 0)).toBe(true);
+    expect(state.belts[0].slots[0]).toBe(42);
+    expect(state.belts[1].slots.every((slot) => slot < 0)).toBe(true);
     expect(state.clawPhase).toBe(2);
     expect(state.clawHeld).toBe(42);
     expect(state.amrs[0]).toEqual({ x: 4, y: 7, carrying: -1, processed: 0 });
@@ -87,7 +88,7 @@ describe("decodeState", () => {
   });
 
   it("rejects a short vector", () => {
-    expect(() => decodeState([1, 2, 3])).toThrow(/53/);
+    expect(() => decodeState([1, 2, 3])).toThrow(/54/);
   });
 
   it("names claw phases", () => {
@@ -114,7 +115,7 @@ describe("layout helpers", () => {
 
   it("places belt boxes using the belt slots", () => {
     const state = { ...decodeState(vector()) } as SimState;
-    state.beltASlots = [10, -1, 11, -1, -1];
+    state.belts[0].slots = [10, -1, 11, -1, -1];
     state.stagingIds = [12];
     state.infeedIds = [];
     state.amrs[1].carrying = -1;

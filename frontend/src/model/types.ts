@@ -15,17 +15,18 @@ export interface Counters {
   exit_transfer: number;
 }
 
+export interface BeltState {
+  speed: number;
+  progress: number;
+  slots: number[];
+}
+
 export interface SimState {
   tick: number;
   counters: Counters;
   infeedCount: number;
   infeedIds: number[];
-  beltASpeed: number;
-  beltAProgress: number;
-  beltASlots: number[];
-  beltBSpeed: number;
-  beltBProgress: number;
-  beltBSlots: number[];
+  belts: BeltState[];
   clawPhase: number;
   clawTimer: number;
   clawHeld: number;
@@ -47,6 +48,7 @@ export interface Layout {
     infeed_buffer: [number, number];
     infeed_pick: [number, number];
     belt_load: [number, number];
+    belt_loads?: [number, number][];
     belt_a: [number, number][];
     belt_b: [number, number][];
     claw_base: [number, number];

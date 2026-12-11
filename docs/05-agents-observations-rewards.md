@@ -73,12 +73,12 @@ Field kinds: **local** (the agent's own state or static position flags; never de
 | 10 | peer_y | remote | other AMR y |
 | 11 | peer_carrying | remote | 0 none, 1 unprocessed, 2 processed |
 | 12 | infeed_count | remote | 0..6 |
-| 13 | belt_a_count | remote | 0..5 |
-| 14 | belt_b_count | remote | 0..5 |
+| 13 | belt_count | remote | 0..250 (boxes on every conveyor line) |
+| 14 | belt_end_count | remote | 0..5 (boxes on the output line) |
 | 15 | claw_phase | remote | 0..4 |
 | 16 | staging_count | remote | 0..2 |
-| 17 | belt_b_end_occupied | remote | 0 or 1 |
-| 18 | belt_a_entry_free | remote | 0 or 1 (slot 0 of belt A empty) |
+| 17 | belt_end_occupied | remote | 0 or 1 (the output line's last slot is full) |
+| 18 | belt_entry_free | remote | 0 or 1 (slot 0 of the supply line empty) |
 | 19 | delivered_count | remote | boxes delivered so far |
 | 20..26 | fault_flag[0..6] | oracle | 0 or 1 per target (section 4.3) |
 | 27..33 | fault_severity[0..6] | oracle | permille value, 0 if inactive |
@@ -90,9 +90,9 @@ Field kinds: **local** (the agent's own state or static position flags; never de
 | 1 | claw_phase | local | 0..4 |
 | 2 | claw_timer | local | ticks remaining in the current phase |
 | 3 | holding | local | 1 in HOLDING, TRANSFERRING, RELEASING |
-| 4 | belt_b_end_occupied | local | 0 or 1 (the claw's own pick slot) |
-| 5 | belt_b_count | remote | 0..5 |
-| 6 | belt_a_count | remote | 0..5 |
+| 4 | belt_end_occupied | local | 0 or 1 (the claw's own pick slot) |
+| 5 | belt_end_count | remote | 0..5 |
+| 6 | belt_count | remote | 0..250 |
 | 7 | staging_count | remote | 0..2 |
 | 8 | staging_free | remote | 1 if staging has space |
 | 9 | infeed_count | remote | 0..6 |
@@ -104,7 +104,7 @@ Field kinds: **local** (the agent's own state or static position flags; never de
 | 21..27 | fault_severity[0..6] | oracle | as in 4.3 |
 
 ### 4.3 Oracle block targets
-Index 0 belt_a, 1 belt_b, 2 claw, 3 amr_0, 4 amr_1, 5 demand, 6 sensor. The severity is the event's numeric severity (docs/06): speed permille for belts, failure probability for the claw, 1000 for AMR unavailability, the multiplier for demand, 1000 for sensor dropout.
+Index 0 belt_a (the supply line, line 0), 1 belt_b (the output line, the last line), 2 claw, 3 amr_0, 4 amr_1, 5 demand, 6 sensor. The severity is the event's numeric severity (docs/06): speed permille for belts, failure probability for the claw, 1000 for AMR unavailability, the multiplier for demand, 1000 for sensor dropout.
 
 ### 4.4 Delay, dropout and missing values
 - **Delay (O2):** a remote field reports the value from tick t-3, using the initial world for ticks before 3. The simulator keeps a history of the last 3 remote snapshots, and that history is part of the snapshot and restore contract (docs/07).

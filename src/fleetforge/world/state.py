@@ -30,7 +30,7 @@ class Box:
 
 @dataclass(slots=True)
 class Belt:
-    """One conveyor segment: five slots, a permille progress accumulator and a speed."""
+    """One conveyor line: one state per layout cell, a permille accumulator and a speed."""
 
     slots: list[int] = field(default_factory=lambda: [-1] * BELT_SLOTS)
     progress: int = 0
@@ -100,13 +100,16 @@ class Counters:
 
 @dataclass(slots=True)
 class World:
-    """Complete simulation state at one tick."""
+    """Complete simulation state at one tick.
+
+    ``belts`` holds one entry per conveyor line, in layout order. A layout may declare any number
+    of lines; line 0 is the supply line and the last line feeds the claw.
+    """
 
     tick: int = 0
     counters: Counters = field(default_factory=Counters)
     infeed: list[int] = field(default_factory=list)
-    belt_a: Belt = field(default_factory=Belt)
-    belt_b: Belt = field(default_factory=Belt)
+    belts: list[Belt] = field(default_factory=list)
     claw: Claw = field(default_factory=Claw)
     staging: list[int] = field(default_factory=list)
     amrs: list[Amr] = field(default_factory=list)
@@ -129,12 +132,21 @@ class World:
         """Boxes that are neither delivered nor dropped."""
         return sum(1 for box in self.boxes if box.status not in (5, 6))
 
-    def belt_counts(self) -> tuple[int, int]:
-        """Occupied slot counts for belt A and belt B."""
-        return (
-            sum(1 for value in self.belt_a.slots if value >= 0),
-            sum(1 for value in self.belt_b.slots if value >= 0),
-        )
+    def belt_counts(self) -> list[int]:
+        """Occupied slot counts, one per conveyor line in layout order."""
+        return [sum(1 for value in belt.slots if value >= 0) for belt in self.belts]
+
+    def belt(self, index: int) -> Belt:
+        """The conveyor line at ``index``."""
+        return self.belts[index]
+
+    def supply_belt(self) -> Belt:
+        """The line an AMR loads: the first line."""
+        return self.belts[0]
+
+    def output_belt(self) -> Belt:
+        """The line the claw unloads: the last line."""
+        return self.belts[-1]
 
 
 __all__ = ["Amr", "Belt", "Box", "Claw", "Counters", "Overlays", "World"]

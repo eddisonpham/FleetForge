@@ -1,4 +1,4 @@
-"""T-LAY-1..5: layout spec, validation and path-based conveyor transport."""
+"""T-LAY-1..6: layout spec, validation and path-based conveyor transport."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from fleetforge.catalogue.entities import (
     BELT_B_CELLS,
     LAYOUT_ID,
 )
+from fleetforge.disruptions.effects import compute_overlays
 from fleetforge.dynamics.belts import advance_belts
 from fleetforge.errors import ScenarioError
 from fleetforge.scenario.layouts import (
@@ -22,6 +23,7 @@ from fleetforge.scenario.layouts import (
 )
 from fleetforge.server.protocol import layout_payload
 from fleetforge.world.build import empty_world, world_for_layout
+from fleetforge.world.events import Event
 
 
 def l_shaped() -> LayoutSpec:
@@ -32,10 +34,10 @@ def l_shaped() -> LayoutSpec:
         height=8,
         infeed_buffer=(0, 0),
         infeed_pick=(1, 0),
-        belt_load=(2, 0),
+        belt_loads=((2, 0),),
         belts=(
-            BeltSpec(id="belt_a", path=((3, 0), (4, 0), (5, 0), (5, 1), (5, 2))),
-            BeltSpec(id="belt_b", path=((6, 2), (7, 2)), receives_from="belt_a"),
+            BeltSpec(id="belt_0", path=((3, 0), (4, 0), (5, 0), (5, 1), (5, 2))),
+            BeltSpec(id="belt_1", path=((6, 2), (7, 2)), receives_from="belt_0"),
         ),
         claw_base=(8, 2),
         staging=(9, 2),
@@ -47,13 +49,40 @@ def l_shaped() -> LayoutSpec:
     )
 
 
+def many_lines() -> LayoutSpec:
+    """A four-line chain with a load cell on each of the first three lines."""
+    return LayoutSpec(
+        id="many_lines",
+        width=10,
+        height=8,
+        infeed_buffer=(0, 1),
+        infeed_pick=(1, 1),
+        infeed_picks=((0, 0), (0, 2)),
+        belt_loads=((2, 0), (7, 0), (5, 3)),
+        belts=(
+            BeltSpec(id="belt_0", path=((3, 0), (4, 0), (5, 0))),
+            BeltSpec(id="belt_1", path=((6, 0), (6, 1), (6, 2)), receives_from="belt_0"),
+            BeltSpec(id="belt_2", path=((6, 3), (6, 4), (6, 5)), receives_from="belt_1"),
+            BeltSpec(id="belt_3", path=((7, 5), (8, 5)), receives_from="belt_2"),
+        ),
+        claw_base=(9, 5),
+        staging=(9, 6),
+        staging_pick=(8, 6),
+        shelf_drop=(7, 6),
+        shelf=((9, 7), (8, 7)),
+        obstacles=(),
+        amr_starts=((1, 2), (3, 2), (2, 5), (4, 5)),
+    )
+
+
 def test_default_layout_matches_the_world_spec() -> None:
     layout = layout_for(LAYOUT_ID)
     assert layout is DEFAULT_LAYOUT
     assert layout.belt(0).path == BELT_A_CELLS
     assert layout.belt(1).path == BELT_B_CELLS
-    assert layout.belt(1).receives_from == "belt_a"
+    assert layout.belt(1).receives_from == "belt_0"
     assert layout.claw_pick() == (13, 5)
+    assert layout.belt_loads == ((3, 5),)
     assert layout.standable(2, 5) and not layout.standable(4, 5)
     validate_layout(layout)
 
@@ -66,7 +95,7 @@ def test_unknown_layout_is_rejected() -> None:
 def test_validation_rejects_a_broken_path() -> None:
     broken = replace(
         l_shaped(),
-        belts=(BeltSpec(id="belt_a", path=((3, 0), (4, 0), (6, 0))),),
+        belts=(BeltSpec(id="belt_0", path=((3, 0), (4, 0), (6, 0))),),
     )
     with pytest.raises(ScenarioError) as error:
         validate_layout(broken)
@@ -87,30 +116,48 @@ def test_validation_rejects_an_amr_start_on_a_belt() -> None:
     assert "not standable" in str(error.value)
 
 
+def test_layout_accepts_many_conveyor_lines() -> None:
+    """T-LAY-5: any number of chained lines validates and builds one belt each."""
+    layout = many_lines()
+    validate_layout(layout)
+    world = world_for_layout(layout)
+    assert len(world.belts) == 4
+    assert [len(belt.slots) for belt in world.belts] == [3, 3, 3, 2]
+    assert layout.claw_pick() == (8, 5)
+
+
+def test_faults_address_the_first_and_last_line() -> None:
+    """T-LAY-5: belt_a slows the supply line, belt_b jams the line feeding the claw."""
+    world = world_for_layout(many_lines())
+    events = [Event(0, 0, 0, 0, 10, 250), Event(1, 1, 1, 0, 10, 0)]
+    _overlays, speeds = compute_overlays(events, len(world.belts))
+    assert speeds == [250, 1000, 1000, 0]
+
+
 def test_world_uses_layout_slots_and_starts() -> None:
     world = world_for_layout(l_shaped())
-    assert len(world.belt_a.slots) == 5
-    assert len(world.belt_b.slots) == 2
+    assert len(world.belts[0].slots) == 5
+    assert len(world.belts[1].slots) == 2
     assert [(amr.x, amr.y) for amr in world.amrs] == [(1, 2), (7, 5)]
     assert world.layout.id == "l_shape"
 
 
 def test_boxes_travel_around_the_corner_and_hand_off() -> None:
     world = world_for_layout(l_shaped())
-    world.belt_a.slots[0] = 42
+    world.belts[0].slots[0] = 42
     for _ in range(4):
-        world.belt_a.progress = 1000
+        world.belts[0].progress = 1000
         advance_belts(world)
-    assert world.belt_a.slots[4] == 42
-    world.belt_a.progress = 1000
+    assert world.belts[0].slots[4] == 42
+    world.belts[0].progress = 1000
     advance_belts(world)
-    assert world.belt_a.slots[4] == -1
-    assert world.belt_b.slots[0] == 42
+    assert world.belts[0].slots[4] == -1
+    assert world.belts[1].slots[0] == 42
 
 
 def test_default_world_is_unchanged() -> None:
     world = empty_world()
-    assert len(world.belt_a.slots) == 5 and len(world.belt_b.slots) == 5
+    assert [len(belt.slots) for belt in world.belts] == [5, 5]
     assert world.layout is DEFAULT_LAYOUT
     assert [(amr.x, amr.y) for amr in world.amrs] == [(2, 7), (16, 7)]
 
@@ -119,5 +166,6 @@ def test_payload_exposes_paths_and_starts() -> None:
     payload = layout_payload(l_shaped())
     assert payload["id"] == "l_shape"
     assert payload["cells"]["belt_a"] == [[3, 0], [4, 0], [5, 0], [5, 1], [5, 2]]
-    assert payload["belts"][1]["receives_from"] == "belt_a"
+    assert payload["cells"]["belt_loads"] == [[2, 0]]
+    assert payload["belts"][1]["receives_from"] == "belt_0"
     assert payload["amr_starts"] == [[1, 2], [7, 5]]

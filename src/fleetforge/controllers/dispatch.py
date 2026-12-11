@@ -1,8 +1,9 @@
 """The dispatch controller: fixed roles per AMR with deadlock breaking (docs/08).
 
-The plant has one infeed cell, two staging slots and one shelf drop, so at most one AMR can
-supply and two can take at a time. ``dispatch`` assigns those roles by agent index and keeps
-every other AMR parked at its start, instead of sending the whole fleet at one cell.
+A plant has one infeed cell, one load cell per conveyor line, two staging slots and one shelf
+drop, so ``load cells`` AMRs can supply in parallel and one takes. ``dispatch`` assigns those
+roles by agent index and keeps every other AMR parked at its start, instead of sending the whole
+fleet at one cell.
 
 Two behaviours keep the floor moving when it is crowded:
 
@@ -81,28 +82,36 @@ class Dispatch(Controller):
     def _goal(self, carrying: int, role: int) -> str | None:
         """Where this AMR should be, given what it carries and the role it owns."""
         if carrying == 1:
-            return "belt_load"
+            return self._supply_goal()
         if carrying == 2:
             return "shelf_drop"
         if role == SUPPLY_ROLE:
-            return "infeed_pick"
+            return self.static_map.lanes[self.agent_index][0]
         if role == TAKE_ROLE:
             return "staging_pick"
         return None
 
+    def _supply_goal(self) -> str:
+        """The load cell of this AMR's lane, or the nearest one for a spare carrier."""
+        lanes = self.static_map.lanes
+        if self.agent_index < len(lanes):
+            return lanes[self.agent_index][1]
+        return self.nearest_supply(self.home or (0, 0))
+
     def _owns_pickup(self, role: int, position: tuple[int, int]) -> bool:
         """True when this role may pick at the cell it stands on."""
         if role == SUPPLY_ROLE:
-            return position == self.static_map.goal_cell("infeed_pick")
+            pickup = self.static_map.lanes[self.agent_index][0]
+            return position == self.static_map.goal_cell(pickup)
         if role == TAKE_ROLE:
             return position == self.static_map.goal_cell("staging_pick")
         return False
 
     def _role(self) -> int:
         index = self.agent_index
-        if index == 0:
+        if index < len(self.static_map.supply):
             return SUPPLY_ROLE
-        if index <= MAX_TAKERS:
+        if index < len(self.static_map.supply) + MAX_TAKERS:
             return TAKE_ROLE
         return PARK_ROLE
 

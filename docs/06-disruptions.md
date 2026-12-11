@@ -8,8 +8,8 @@ World effects below are applied through overlays recomputed by the event refresh
 
 | Index | Type | Family | Eligible targets (index) | Severity meaning | Duration ticks (default band) | Severity (default band) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0 | belt_slowdown | conveyor | belt_a (0), belt_b (1) | belt speed in permille | 20..60 | 300..700 |
-| 1 | belt_jam | conveyor | belt_a (0), belt_b (1) | fixed 0 (speed zero) | 10..30 | 0 |
+| 0 | belt_slowdown | conveyor | belt_a (0, the supply line), belt_b (1, the output line) | belt speed in permille | 20..60 | 300..700 |
+| 1 | belt_jam | conveyor | belt_a (0, the supply line), belt_b (1, the output line) | fixed 0 (speed zero) | 10..30 | 0 |
 | 2 | claw_grasp_failure | claw | claw (2) | failure probability in permille | 30..80 | 300..700 |
 | 3 | claw_payload_drop | claw | claw (2) | drop probability in permille at release | 20..60 | 200..500 |
 | 4 | amr_unavailable | amr | amr_0 (3), amr_1 (4) | fixed 1000 | 20..60 | 1000 |
@@ -105,7 +105,7 @@ Expected sanity (tested): over seeds 0..9, each non-nominal generated preset yie
 
 Every event record is itself a ground-truth label. Derived consequence labels are computed by counterfactual replay (docs/07 section 8), never by the generator.
 
-Stages: supply 0, transport 1, transfer 2, takeaway 3. The cumulative stage exit counts are `exit_supply`, `exit_transport`, `exit_transfer`, `delivered` (docs/04 counters). Root stages by target: belt_a, belt_b → {1}; claw → {2}; amr_0, amr_1 → {0, 3}; demand → {0}; sensor → {} (no physical stage).
+Stages: supply 0, transport 1, transfer 2, takeaway 3. The cumulative stage exit counts are `exit_supply`, `exit_transport`, `exit_transfer`, `delivered` (docs/04 counters). Root stages by target: belt_a (line 0), belt_b (the last line) → {1}; claw → {2}; amr_0, amr_1 → {0, 3}; demand → {0}; sensor → {} (no physical stage).
 
 For an event k, let F be the run with it and C the run with it removed (same seeds, same controllers or recorded actions). Let the window be [onset, min(end + 30, horizon)]. For each stage s, the deficit at tick t is exit_s(C, t) - exit_s(F, t).
 

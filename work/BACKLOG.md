@@ -26,15 +26,15 @@ Out-of-scope ideas, deferred work and discovered debt. Nothing here is built dur
 - Roadmap match: 0.5 Builder
 - Size: L
 
-### B-005: Three or more independent conveyor lines
-- Found at: step 26 (more conveyor belts)
-- Description: Replace the two-belt world state with a list of lines, per-line slots in the privileged vector, per-line observation fields, a hand-off graph and viewer decoding. Needed before any plant can show more than two simulated belts.
+### B-005: RESOLVED at step 33 (conveyor lines are a list; per-lane stations)
+- Found at: step 26 (more conveyor belts); closed at step 33
+- Description: The world held exactly two belts. Step 33 replaced them with `World.belts`, a list of chained lines of 1..5 cells; each line may own a load cell and an infeed pickup cell (a supply lane). The privileged vector, observations, faults, plants, controllers and the viewer all follow the list (D-035). `plant_l_shape` now runs three lines with three lanes and `plant_wide` three lines with six AMRs; both keep four AMRs busy at once.
 - Roadmap match: 0.5 Builder
 - Size: L
 
-### B-006: Split the viewer renderer into scene modules
-- Found at: step 29 (code review)
-- Description: `frontend/src/scene/renderer.ts` is ~1,200 lines and mixes floor, stations, belts, props, agents and frame interpolation. Extract props/fixtures and conveyor builders into modules and keep the renderer as the frame orchestrator, so new floor entities do not keep growing one file.
+### B-006: RESOLVED at step 33 (scene modules)
+- Found at: step 29 (code review); closed at step 33
+- Description: `frontend/src/scene/renderer.ts` was 1,203 lines and mixed floor, stations, belts, props, agents and frame interpolation. It is now 350 lines of orchestration over `pieces.ts` (geometry helpers), `floor.ts` (plate and conveyor runs), `stations.ts` (station pads, props, claw), `site.ts` (environment dressing) and `agents.ts` (AMR bodies, markers, delivered stack).
 - Roadmap match: 0.5 Viewer
 - Size: M
 
@@ -44,9 +44,9 @@ Out-of-scope ideas, deferred work and discovered debt. Nothing here is built dur
 - Roadmap match: 0.4 Throughput at scale
 - Size: S
 
-### B-008: Extra AMRs have no work on a single-station plant
-- Found at: step 30 (robot diagnosis)
-- Description: Every plant has one infeed cell, one belt entry, one staging cell and one shelf drop, so at most two AMRs can work at once; the other four park. Step 31 made that explicit (`WORK_CELLS`, docs/08 section 2) so no fleet jams, but the example fleets of 4-6 AMRs still show parked robots. Real work for them needs more than one independent work cell per plant, i.e. B-005 (three or more conveyor lines, each with its own stations).
+### B-008: PARTIAL at step 33 (lanes employ crews; fleets larger than lanes + 1 still park)
+- Found at: step 30 (robot diagnosis); partially closed at step 33
+- Description: A supply lane now employs one AMR, so a plant with three lanes works four AMRs (three suppliers plus one taker) instead of two. The taker side is still one staging pickup and one shelf drop, and the infeed buffer still holds six boxes, so `lanes + 1` is the crew cap and any extra AMR parks by design. Employing six AMRs needs more takeaway stations (B-004's second claw and its own staging/shelf) or a faster infeed; nothing in the current spec supports it.
 - Roadmap match: 0.5 Builder
 - Size: L
 

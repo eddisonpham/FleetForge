@@ -131,7 +131,7 @@ class Simulator:
         return compute_masks(self._world)
 
     def privileged_state(self) -> list[int]:
-        """The ground-truth vector: 53 base fields plus four per extra AMR (D-022)."""
+        """The ground-truth vector: a fixed prefix, seven integers per belt, four per AMR."""
         return privileged_vector(self._world)
 
     def state_hash(self) -> str:

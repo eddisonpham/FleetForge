@@ -31,8 +31,8 @@ def test_initial_world_matches_spec() -> None:
         (16, 7, -1),
     ]
     assert world.infeed == [] and world.staging == [] and world.boxes == []
-    assert world.belt_a.slots == [-1] * 5 and world.belt_b.slots == [-1] * 5
-    assert world.belt_a.speed == 1000 and world.belt_b.speed == 1000
+    assert [belt.slots for belt in world.belts] == [[-1] * 5, [-1] * 5]
+    assert [belt.speed for belt in world.belts] == [1000, 1000]
     assert (world.claw.phase, world.claw.timer, world.claw.held_box) == (0, 0, -1)
     assert world.counters.as_dict() == dict.fromkeys(world.counters.as_dict(), 0)
     assert (
@@ -111,7 +111,7 @@ def test_snapshot_is_deep_and_roundtrips() -> None:
     world = add_everything_world()
     snap = snapshot_world(world)
     before = state_hash(world)
-    world.belt_a.slots[0] = -1
+    world.belts[0].slots[0] = -1
     world.counters.arrivals += 5
     world.amrs[0].x = 5
     assert state_hash(snap) == before
@@ -121,12 +121,13 @@ def test_snapshot_is_deep_and_roundtrips() -> None:
 def test_privileged_vector_shape() -> None:
     world = add_everything_world()
     vector = privileged_vector(world)
-    assert len(vector) == VECTOR_LENGTH == 53
+    assert len(vector) == VECTOR_LENGTH == 54
     assert vector[0] == 0
     assert vector[12] == 1
-    assert vector[39:43] == [2, 7, -1, 0]
-    assert vector[47:52] == [0, 0, 0, 1000, 0]
-    assert vector[52] == 0
+    assert vector[19] == 2
+    assert vector[40:44] == [2, 7, -1, 0]
+    assert vector[48:53] == [0, 0, 0, 1000, 0]
+    assert vector[53] == 0
 
 
 @pytest.mark.parametrize(
@@ -145,7 +146,7 @@ def test_privileged_vector_shape() -> None:
         ),
         ("negative counter", lambda w: setattr(w.counters, "arrivals", -1)),
         ("broken conservation", lambda w: setattr(w.counters, "admitted", 7)),
-        ("belt speed", lambda w: setattr(w.belt_a, "speed", 1001)),
+        ("belt speed", lambda w: setattr(w.belts[0], "speed", 1001)),
         ("terminal box in container", lambda w: (setattr(w.boxes[0], "status", 5), None)),
     ],
 )

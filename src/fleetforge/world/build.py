@@ -13,13 +13,12 @@ def _belt(slots: int) -> Belt:
 
 
 def world_for_layout(layout: LayoutSpec) -> World:
-    """The tick-0 world for a layout: AMRs at their starts, empty containers."""
+    """The tick-0 world for a layout: AMRs at their starts, empty containers and lines."""
     return World(
         tick=0,
         counters=Counters(),
         infeed=[],
-        belt_a=_belt(len(layout.belt(0).path)),
-        belt_b=_belt(len(layout.belt(1).path)) if len(layout.belts) > 1 else _belt(0),
+        belts=[_belt(len(spec.path)) for spec in layout.belts],
         claw=Claw(phase=0, timer=0, held_box=-1),
         staging=[],
         amrs=[Amr(x=x, y=y, carrying=-1) for x, y in layout.amr_starts],

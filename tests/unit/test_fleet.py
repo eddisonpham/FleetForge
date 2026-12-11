@@ -44,7 +44,7 @@ def test_four_amr_fleet_is_deterministic() -> None:
     scenario = fleet_scenario(4)
     observed, state_length, hashes = run(scenario)
     assert observed == list(agent_names(4))
-    assert state_length == 61
+    assert state_length == 62
     assert run(scenario)[2] == hashes
 
 
@@ -52,7 +52,7 @@ def test_six_amr_fleet_is_deterministic() -> None:
     scenario = fleet_scenario(6)
     observed, state_length, hashes = run(scenario)
     assert observed == list(agent_names(6))
-    assert state_length == 69
+    assert state_length == 70
     assert run(scenario)[2] == hashes
 
 

@@ -62,11 +62,11 @@ def test_level_one_values_on_hand_built_world() -> None:
     assert amr0[0] == 0
     assert amr0[1:5] == [2, 7, 0, 0]
     assert amr0[5:9] == [0, 0, 0, 0]
-    assert amr0[9:20] == [16, 7, 0, 2, 1, 1, 0, 1, 1, 0, 3]
+    assert amr0[9:20] == [16, 7, 0, 2, 2, 1, 0, 1, 1, 0, 3]
     assert amr0[20:] == [0] * 14
     claw = obs["claw_0"]
     assert claw[1] == 0 and claw[2] == 0 and claw[3] == 0 and claw[4] == 1
-    assert claw[5:14] == [1, 1, 1, 1, 2, 2, 7, 16, 7]
+    assert claw[5:14] == [1, 2, 1, 1, 2, 2, 7, 16, 7]
 
 
 def test_oracle_block_levels() -> None:
@@ -95,7 +95,7 @@ def test_no_leakage_from_privileged_fields() -> None:
     history.push(0, remote_snapshot(world))
     baseline1 = build_observations(world, LEVEL1, history, 7, [])
     baseline2 = build_observations(world, LEVEL2, history, 7, [])
-    world.belt_a.progress = 1999
+    world.belts[0].progress = 1999
     world.boxes[0].arrival_tick = 42
     world.boxes[0].delivered_tick = -1
     world.counters.exit_supply = 77
