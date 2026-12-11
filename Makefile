@@ -4,16 +4,22 @@
 UV ?= uv
 FF = $(UV) run fleetforge
 
-.PHONY: setup check test-fast test bench native native-test native-sanitize \
+.PHONY: setup check hook test-fast test bench native native-test native-sanitize \
         frontend frontend-test serve demo e2e all clean clean-runs
 
 setup:
 	$(UV) sync --all-extras
 
 check:
-	$(UV) run ruff check src tests
-	$(UV) run ruff format --check src tests
+	$(UV) run ruff check src tests scripts
+	$(UV) run ruff format --check src tests scripts
 	$(UV) run mypy
+
+# Local pre-commit gate (the committed CI workflow runs the same checks).
+hook:
+	@printf '#!/bin/sh\nuv run ruff check src tests scripts || exit 1\nuv run ruff format --check src tests scripts || exit 1\nuv run mypy || exit 1\n' > .git/hooks/pre-commit
+	@chmod +x .git/hooks/pre-commit
+	@echo "pre-commit hook installed: lint, format and types on every commit"
 
 test-fast:
 	$(UV) run pytest -m "not slow and not e2e"

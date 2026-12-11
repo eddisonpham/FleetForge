@@ -1,6 +1,6 @@
 {
   "catalogue_version": "1.0.0",
-  "chain_digest": "f649c2f3649ce481db42f7c4891f863fe3ddc69b664adb72443a4553efa0adbe",
+  "chain_digest": "539a1c10252ca4fcd16057920c4fbcf40669a02e5a4bff123e7a71a0e2bab6bc",
   "controller": "fixed_roles",
   "final_counters": {
     "admitted": 66,

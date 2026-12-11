@@ -10,6 +10,19 @@ from fleetforge.controllers.pathfinding import distance_field, next_move
 from fleetforge.scenario.layouts import DEFAULT_LAYOUT, LayoutSpec
 
 Cell = tuple[int, int]
+# One infeed cell, one belt entry, one staging pickup and one shelf drop: two AMRs cover the
+# whole chain, and any further AMR only queues on the single hand-off corridor.
+WORK_CELLS = 2
+STALL_TICKS = 3
+SIDESTEP_CODES = (1, 2, 3, 4)
+
+
+def sidestep(mask: list[bool]) -> int:
+    """First legal move in UP, DOWN, LEFT, RIGHT order; used only to break a stall."""
+    for code in SIDESTEP_CODES:
+        if mask[code]:
+            return code
+    return 0
 
 
 def goal_cells(layout: LayoutSpec) -> dict[str, Cell]:
@@ -75,12 +88,35 @@ class Controller:
         self.static_map = static_map
         self.seed = seed
         self.agent_index = int(agent_id.split("_", 1)[1]) if agent_id != "claw_0" else -1
+        self.stalled = 0
 
     def act(self, obs: list[int], mask: list[bool], tick: int) -> int:
         raise NotImplementedError
 
     def reset(self) -> None:
         """Clear any episode state."""
+        self.stalled = 0
+
+    def advance(self, goal: str, position: Cell, mask: list[bool], carrying: int) -> int:
+        """Move toward a goal, sidestepping after a stall instead of freezing the floor.
+
+        A carrier whose drop is masked (a full belt slot, an occupied shelf drop) or an empty
+        AMR that cannot reach its goal would otherwise hold its cell forever, and on every
+        plant those cells sit on the only corridor. Waiting on a pickup cell for stock is not
+        a stall and never triggers a sidestep.
+        """
+        action = self.static_map.step_toward(goal, position, mask)
+        if action:
+            self.stalled = 0
+            return action
+        if not carrying and position == self.static_map.goal_cell(goal):
+            self.stalled = 0
+            return 0
+        self.stalled += 1
+        if self.stalled < STALL_TICKS:
+            return 0
+        self.stalled = 0
+        return sidestep(mask)
 
     def _claw_action(self, mask: list[bool]) -> int:
         if len(mask) > CLAW_PICK and mask[CLAW_PICK]:
@@ -93,8 +129,12 @@ class Controller:
 __all__ = [
     "Controller",
     "GOAL_CELLS",
+    "SIDESTEP_CODES",
+    "STALL_TICKS",
+    "WORK_CELLS",
     "StaticMap",
     "default_static_map",
     "goal_cells",
+    "sidestep",
     "static_map_for",
 ]

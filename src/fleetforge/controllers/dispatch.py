@@ -18,13 +18,12 @@ so the controller is deterministic (docs/07).
 from __future__ import annotations
 
 from fleetforge.catalogue.entities import AMR_DROP, AMR_PICK
-from fleetforge.controllers.base import Controller, StaticMap
+from fleetforge.controllers.base import Controller, StaticMap, sidestep
 
 SUPPLY_ROLE = 0
 TAKE_ROLE = 1
 PARK_ROLE = 2
 BREAK_AFTER = 3
-MOVE_CODES = (1, 2, 3, 4)
 # The staging cell, its pickup cell and the shelf drop form a single corridor in every plant,
 # so a second taker only blocks the first. One taker keeps the chain moving.
 MAX_TAKERS = 1
@@ -77,7 +76,7 @@ class Dispatch(Controller):
         if self.stuck < BREAK_AFTER:
             return 0
         self.stuck = 0
-        return self._step_aside(mask)
+        return sidestep(mask)
 
     def _goal(self, carrying: int, role: int) -> str | None:
         """Where this AMR should be, given what it carries and the role it owns."""
@@ -106,13 +105,6 @@ class Dispatch(Controller):
         if index <= MAX_TAKERS:
             return TAKE_ROLE
         return PARK_ROLE
-
-    def _step_aside(self, mask: list[bool]) -> int:
-        """First legal move in a fixed order, used only to break a blockage."""
-        for code in MOVE_CODES:
-            if mask[code]:
-                return code
-        return 0
 
 
 __all__ = ["Dispatch"]

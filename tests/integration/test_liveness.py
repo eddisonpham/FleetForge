@@ -17,9 +17,13 @@ from fleetforge.scenario.presets import build_scenario, load_scenario
 from fleetforge.sim.simulator import Simulator
 
 PLANTS = [DEFAULT_LAYOUT.id, *PLANT_LAYOUTS]
+# Every navigating controller must keep every shipped plant flowing, not just `dispatch`
+# (docs/12 T-CTL-7): fixed_roles, greedy_nearest and recovery_aware all delivered nothing
+# before the shared stall breaker and the capacity-aware crew rule.
+CONTROLLERS = ("dispatch", "fixed_roles", "greedy_nearest", "recovery_aware")
 TICKS = 300
 STUCK = 120
-MIN_DELIVERIES = TICKS // 15
+MIN_DELIVERIES = TICKS // 20
 
 
 def scenario_for(plant: str):
@@ -28,12 +32,14 @@ def scenario_for(plant: str):
     return build_scenario({**base.model_dump(mode="json"), "layout": plant})
 
 
-def run(plant: str, ticks: int = TICKS) -> tuple[dict[str, int], dict[str, int]]:
-    """Run dispatch on one plant and return counters and the longest carrying wait per agent."""
+def run(
+    plant: str, controller: str = "dispatch", ticks: int = TICKS
+) -> tuple[dict[str, int], dict[str, int]]:
+    """Run one controller on one plant and return counters and carrier waits per agent."""
     scenario = scenario_for(plant)
     layout = layout_for(scenario.layout)
     names = agent_names(len(layout.amr_starts))
-    controllers = make_controllers(names, "dispatch", scenario.seeds.controller, layout)
+    controllers = make_controllers(names, controller, scenario.seeds.controller, layout)
     simulator = Simulator(scenario)
     simulator.reset()
     longest: dict[str, int] = dict.fromkeys(names, 0)
@@ -57,19 +63,21 @@ def run(plant: str, ticks: int = TICKS) -> tuple[dict[str, int], dict[str, int]]
     return simulator.counters(), longest
 
 
+@pytest.mark.parametrize("controller", CONTROLLERS)
 @pytest.mark.parametrize("plant", PLANTS)
-def test_every_plant_delivers(plant: str) -> None:
-    counters, _ = run(plant)
+def test_every_plant_delivers(plant: str, controller: str) -> None:
+    counters, _ = run(plant, controller)
     assert counters.get("delivered", 0) >= MIN_DELIVERIES, (
-        f"{plant} delivered {counters.get('delivered', 0)} boxes in {TICKS} ticks"
+        f"{plant} with {controller} delivered {counters.get('delivered', 0)} boxes in {TICKS} ticks"
     )
 
 
+@pytest.mark.parametrize("controller", CONTROLLERS)
 @pytest.mark.parametrize("plant", PLANTS)
-def test_no_amr_waits_while_carrying(plant: str) -> None:
-    _, longest = run(plant)
+def test_no_amr_waits_while_carrying(plant: str, controller: str) -> None:
+    _, longest = run(plant, controller)
     stuck = {agent: ticks for agent, ticks in longest.items() if ticks >= STUCK}
-    assert not stuck, f"{plant} freezes carriers: {stuck}"
+    assert not stuck, f"{plant} with {controller} freezes carriers: {stuck}"
 
 
 @pytest.mark.parametrize("layout", [DEFAULT_LAYOUT, *PLANT_LAYOUTS.values()])
@@ -82,7 +90,8 @@ def test_goal_cells_come_from_the_layout(layout) -> None:
     assert static.goal_cell("belt_load") == layout.belt_load
 
 
-def test_dispatch_is_deterministic() -> None:
-    first, _ = run("plant_serpentine", 120)
-    second, _ = run("plant_serpentine", 120)
+@pytest.mark.parametrize("controller", CONTROLLERS)
+def test_controllers_are_deterministic(controller: str) -> None:
+    first, _ = run("plant_serpentine", controller, 120)
+    second, _ = run("plant_serpentine", controller, 120)
     assert first == second

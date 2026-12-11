@@ -89,7 +89,7 @@ Every test ID referenced in docs/11 is defined here. Write each test before or w
 | T-CTL-4 | Scripted unit scenarios for each role of fixed_roles, greedy_nearest and recovery_aware (pick, carry, drop, wait on a blocked move, missing-value memory) |
 | T-CTL-5 | The quality bar of docs/08 section 4 (marked slow) |
 | T-CTL-6 | The human controller returns the pending action or NOOP, and never reads the world |
-| T-CTL-7 | Liveness on every built-in plant: `dispatch` delivers at least one box per fifteen ticks over 300 ticks, no AMR waits 120 ticks while carrying, and goal cells come from the layout, not from constants |
+| T-CTL-7 | Liveness on every built-in plant for every navigating controller (`dispatch`, `fixed_roles`, `greedy_nearest`, `recovery_aware`): at least one box per twenty ticks over 300 ticks, no AMR waits 120 ticks while carrying, deterministic repeat runs, and goal cells come from the layout, not from constants |
 | T-REC-1 | An episode folder has exactly the files of docs/07 section 5, with the documented columns and types, and the right row counts |
 | T-REC-2 | Round trip: read_episode returns what was recorded, for every preset |
 | T-REC-3 | The summary agrees with the tables and with an independent recomputation |

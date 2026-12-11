@@ -29,6 +29,8 @@ Assignment: the CLI, scenario and server accept either one controller id for all
 - For each goal, compute once a distance field with breadth-first search from the goal over standable cells, using 4-neighbors. Cache it for the episode.
 - **Next move:** from the current cell, list the neighbor moves in the fixed order UP, DOWN, LEFT, RIGHT whose distance is exactly the current distance minus 1. Return the first one whose mask is true. If none are true, return NOOP.
 - If the current distance field value is unreachable, return NOOP (not expected on the default layout).
+- **Stall breaking.** A carrier whose drop action is masked (belt slot full, shelf drop occupied) and an empty AMR whose only approach is masked would otherwise hold its cell forever; on every plant those cells sit on the single approach to a station. After three consecutive ticks without a move the AMR takes the first mask-true move in UP, DOWN, LEFT, RIGHT order and resumes its normal plan. Standing on a pickup cell waiting for stock is not a stall and never triggers a sidestep. `dispatch` uses its own three-tick counter with the same move order.
+- **Crew capacity.** A plant has one infeed cell, one belt entry, one staging pickup and one shelf drop, so two AMRs cover the chain. In `fixed_roles`, `greedy_nearest` and `recovery_aware` the first two AMRs work and any further AMR holds its start cell; an AMR that is already carrying a box still delivers it.
 
 ## 3. Controllers
 
@@ -47,7 +49,7 @@ Role-based planning for the multi-AMR plants, with deadlock breaking.
 - The claw behaves as in fixed_roles.
 
 ### fixed_roles
-A scripted two-role line.
+A scripted two-role line; AMRs above the second hold their start cell (see crew capacity in section 2).
 - **amr_0 (supplier).** If not carrying: if the mask allows PICK, PICK; otherwise move toward the infeed pick cell. If carrying: if the mask allows DROP, DROP; otherwise move toward the belt load cell. (It only ever carries unprocessed boxes.)
 - **amr_1 (taker).** If not carrying: if the mask allows PICK, PICK; otherwise move toward the staging pick cell. If carrying: if the mask allows DROP, DROP; otherwise move toward the shelf drop cell.
 - **claw_0.** If the mask allows PICK, PICK; otherwise if the mask allows RELEASE, RELEASE; otherwise NOOP.
@@ -55,12 +57,12 @@ A scripted two-role line.
 
 ### greedy_nearest
 Both AMRs can do both jobs; the claw behaves as in fixed_roles.
-- **Not carrying.** If the mask allows PICK, PICK. Otherwise choose a pickup goal among {infeed pick cell, staging pick cell}, using remembered counts (infeed_count and staging_count; a missing value -1 keeps the last known value, initially 0). A goal is a candidate if its count is above zero. Among candidates choose the smaller Manhattan distance from the AMR; ties go to the staging goal. If the peer AMR is not carrying, is nearer to that goal, and another candidate exists, take the other candidate. If there is no candidate, move toward the infeed pick cell. Then take the next move toward the chosen goal.
+- **Not carrying.** If the mask allows PICK, PICK. Otherwise choose a pickup goal among {infeed pick cell, staging pick cell}, using remembered counts (infeed_count and staging_count; a missing value -1 keeps the last known value, initially 0). Both goals are always candidates, ranked by stock first (a remembered count above zero), then by the smaller Manhattan distance from the AMR, with ties going to the staging goal. Ranking both goals is what splits an empty crew: excluding the unstocked pickup sent every AMR at the same loaded cell, and the second AMR then blocked the first against the belt entry. If the peer AMR is not carrying and is nearer to the chosen goal, take the other candidate. Then take the next move toward the chosen goal.
 - **Carrying.** Carrying code 1 (unprocessed) goes to the belt load cell and DROPs when the mask allows; code 2 (processed) goes to the shelf drop cell and DROPs when the mask allows.
 
 ### recovery_aware
 Like greedy_nearest, with these differences:
-- Pickup choice uses a pressure score instead of distance: score(infeed) = 4 * infeed_count - distance; score(staging) = 12 * staging_count - distance (remembered counts as above). The highest score wins; ties go to staging.
+- Pickup choice uses a pressure score instead of distance: score(infeed) = 4 * infeed_count - distance; score(staging) = 12 * staging_count - distance (remembered counts as above). The highest score wins; ties go to staging. Both goals are always scored, so an idle crew splits by distance instead of queueing at one pickup.
 - At observation level 0, if the peer's oracle flag shows it unavailable, the peer is ignored in the "peer is nearer" rule.
 - If the AMR itself is unavailable (own_unavailable = 1) it returns NOOP.
 - The claw behaves as in fixed_roles.

@@ -1,6 +1,6 @@
 {
   "catalogue_version": "1.0.0",
-  "chain_digest": "4a51ca800b6cea5a1ffdcc05cdf599e71f863744971443e7635da8117c641c9d",
+  "chain_digest": "3abc18a9903d87596ab8a666c370adef8ca747cee6bb9a07c2c4e384cb391704",
   "controller": "fixed_roles",
   "final_counters": {
     "admitted": 78,
@@ -41,7 +41,7 @@
       "tick": 500
     },
     {
-      "state_hash": "271bab05b1727f1b0aa4ff7634595209873fca636f77a5f2a10423e20ed1e485",
+      "state_hash": "333f637c93be073c263443f61b9268ee32cab20ab5020a89b9642b3d34cc2368",
       "tick": 600
     }
   ],

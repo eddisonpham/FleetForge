@@ -38,15 +38,15 @@ Out-of-scope ideas, deferred work and discovered debt. Nothing here is built dur
 - Roadmap match: 0.5 Viewer
 - Size: M
 
-### B-007: greedy_nearest and recovery_aware still deadlock; their goal cells were hard-coded
-- Found at: step 30 (robot diagnosis)
-- Description: Both heuristics park on the pickup and drop cells and have no way out of a head-on block, so on the default layout they deliver 0 boxes in 400 ticks while every invariant holds. Their hard-coded goal cells were fixed at step 30 (now layout-derived), but the deadlock behaviour is pinned by `nominal_greedy_nearest.json` and `nominal_recovery_aware.json`. Fixing it needs the same deadlock breaker as `dispatch`, deliberate regeneration of those two golden traces, and an update to docs/08.
+### B-007: RESOLVED at step 31 (shared stall breaker; goldens regenerated)
+- Found at: step 30 (robot diagnosis); closed at step 31
+- Description: Both heuristics used to park on the pickup and drop cells with no way out of a head-on block and delivered 0 boxes in 400 ticks while every invariant held. Step 31 added the shared three-tick stall breaker, the crew-capacity rule and always-candidate pickup ranking, and regenerated `nominal_greedy_nearest.json` and `nominal_recovery_aware.json` deliberately (D-033). Both now deliver 51 boxes per 600 ticks and 31 per 400 ticks on every plant.
 - Roadmap match: 0.4 Throughput at scale
 - Size: S
 
 ### B-008: Extra AMRs have no work on a single-station plant
 - Found at: step 30 (robot diagnosis)
-- Description: Every plant has one infeed cell, one belt entry, one staging cell and one shelf drop, so at most two AMRs can work at once; the other four park. The example fleets of 4-6 AMRs therefore look idle. Fixing it means more than one independent work cell per plant, i.e. B-005 (three or more conveyor lines, each with its own stations).
+- Description: Every plant has one infeed cell, one belt entry, one staging cell and one shelf drop, so at most two AMRs can work at once; the other four park. Step 31 made that explicit (`WORK_CELLS`, docs/08 section 2) so no fleet jams, but the example fleets of 4-6 AMRs still show parked robots. Real work for them needs more than one independent work cell per plant, i.e. B-005 (three or more conveyor lines, each with its own stations).
 - Roadmap match: 0.5 Builder
 - Size: L
 
