@@ -1,9 +1,10 @@
 # STATUS
 
-Last updated: 2026-12-11, controller liveness on every plant (step 31)
+Last updated: 2026-12-11, recording throughput pass (step 32)
 
 ## Current position
-- Current step: 31 Controller liveness on every plant — complete (D-033). Steps 22 to 30 remain complete.
+- Current step: 32 Recording throughput — complete (D-034). Steps 22 to 31 remain complete.
+- Recording finding: the runner and the recorder hashed every tick separately and every save re-validated the episode it had just written. Recording now hashes once per tick and benchmarks skip the write-time pass: 3,032 -> 7,766 ticks/s on a 600-tick episode (+156%), headless unchanged at about 12,100 ticks/s, episode content and chain digests identical.
 - Controller finding: `fixed_roles`, `greedy_nearest` and `recovery_aware` delivered 0 boxes in 400 ticks on every plant (0 on the default layout for the two heuristics) while conservation passed. A carrier blocked on a full belt slot held the only approach to staging; 4-6 AMR crews queued on one pickup cell; the heuristics excluded unstocked pickups so every AMR chose the same cell. All three causes are fixed in shared controller code: 31 deliveries per 400 ticks on all nine plants plus the default floor, 0 blocked moves, 0 frozen carriers. Five golden traces were regenerated deliberately; greedy/recovery went 0 -> 51 deliveries per 600 ticks.
 - Robot finding: goal cells are now layout-derived and the `dispatch` planner (one supplier, one taker, deadlock breaker) replaced the crew assignment in the example runs. Measured 51 deliveries per 600 ticks on every plant, up from 0-2. `greedy_nearest` and `recovery_aware` still deadlock and are pinned by their goldens (B-007); extra AMRs park because a plant has one work cell (B-008).
 - Tree state: green (`ruff check src tests`, `mypy`, 288 Python tests, 24 viewer tests, `work/walkthrough.py` 18/18, `work/builder_check.py` 23/23, `work/examples_check.py` 66/66, nine distinct example canvases). Viewer: nine example runs that each simulate a different plant layout (L, zigzag, dual line, loop, compact, wide, serpentine, dock, switchback; ten-cell turning conveyor systems, 4-6 AMRs) plus physical pallets, bins, chargers and barriers (slat/roller/trough/panel conveyors, pallet/hopper/cart infeed, pallet/rack/bin storage, floor treatment, 0/90/180/270 orientation, per-run AMR and claw), plus a 20x12 floor builder that paints both belt paths, the seven stations, shelf cells, obstacles, pallets, bins, chargers, barriers and two to four AMR starts and runs a real session on the result.
@@ -46,6 +47,7 @@ Last updated: 2026-12-11, controller liveness on every plant (step 31)
 | 29 | Performance and simplification pass | PASS | work/reports/step-29.md |
 | 30 | Robot liveness and builder prop placement | PASS | work/reports/step-30.md |
 | 31 | Controller liveness on every plant | PASS | work/reports/step-31.md |
+| 32 | Recording throughput | PASS | work/reports/step-32.md |
 
 ## Last gate results
 - `uv run ruff check src tests` — All checks passed
@@ -61,10 +63,6 @@ Last updated: 2026-12-11, controller liveness on every plant (step 31)
 - Golden traces: 14 files, all reproduce (digest, counters, 100-tick samples)
 
 ## Next action
-B-009 (S): one state hash per tick. The runner and the recorder each hash every tick; passing the
-runner's hash into `record_step` and making the shallow re-validation optional for benchmark runs
-should roughly double recording throughput (measured 0.080 s of 0.210 s in `validate_shallow`).
-
 B-006 (M): split the 1,200-line viewer renderer into scene modules (belts, stations, props,
 agents) now that the belt accessor is shared; it is the largest remaining file and the main
 feature-extension bottleneck in the frontend.

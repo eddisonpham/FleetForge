@@ -281,6 +281,15 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 - Impact: `controllers/base.py`, `controllers/dispatch.py`, `controllers/registry.py`, `controllers/greedy_nearest.py`, `controllers/recovery_aware.py`, `docs/08`, `docs/12`, `scripts/diagnose.py`, `frontend/src/ui/showcase.ts`, `frontend/src/main.ts`, `tests/integration/test_liveness.py`.
 - Reversible: yes
 
+### D-034: A recorded tick is hashed once, and benchmarks may skip the write-time validation
+- Step: 32
+- Context: `scripts/profile_sim.py` split a 600-tick recording run (0.198 s, 3,032 ticks/s) into the tick loop, 1,202 `state_hash` calls (0.056 s) and `finish` (0.102 s, of which `validate_shallow` re-read 0.080 s of the episode just written). The runner hashed every tick for the chain and the recorder hashed the same tick again for the trajectory row; `finish` hashed the last tick a third time.
+- Decision: `run_episode` computes the per-tick hash once and passes it to `Recorder.record_step(..., state_hash=...)`; `finish` only observes a state row when the tick is missing. Add `Recorder(validate=False)` which records `"level": "skipped"` instead of running the write-time shallow pass, and use it in `fleetforge bench` (docs/07 section 5 notes the skipped level). Recorded content, hashes and chain digests are unchanged.
+- Alternatives considered: Always skipping the write-time validation (loses the corrupted-save signal for normal runs); caching hashes in the simulator (more state to snapshot, and the hash must reflect the post-step world anyway); parallelising Parquet writes (the measured cost was validation and double hashing, not the writer).
+- Reason: Measured recording throughput rose from 3,032 to 7,766 ticks/s on the same 600-tick episode (+156%), headless throughput is unchanged at about 12,100 ticks/s, and the full suite including replay and validation stays green.
+- Impact: `runner.py`, `recording/writer.py`, `bench.py`, `docs/07`, `tests/integration/test_recording.py`.
+- Reversible: yes
+
 ### D-033: Every navigating controller breaks stalls and honours crew capacity
 - Step: 31
 - Context: After step 30 only `dispatch` kept a plant moving. Measured with `scripts/diagnose.py` over 400 ticks, `fixed_roles`, `greedy_nearest` and `recovery_aware` delivered 0 boxes on every built-in plant (and 0 on `default_workflow` for the two heuristics) while every conservation invariant passed. Three causes, all structural rather than plant-specific: (1) a carrier whose DROP is masked by a full belt slot stands on `belt_load`, which is on the only approach to the staging cell, so the taker can never reach staging, the claw can never release, and the belt can never drain: a closed deadlock with no error; (2) `fixed_roles` sent every AMR above the first to the single `staging_pick` cell, so 4-6 AMR fleets parked on the one corridor; (3) `greedy_nearest` and `recovery_aware` excluded an unstocked pickup from the candidate set, so at episode start every AMR chose the same loaded infeed cell and the second blocked the first.

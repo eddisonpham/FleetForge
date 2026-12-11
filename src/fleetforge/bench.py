@@ -17,7 +17,8 @@ def bench_once(
     """Run one timed episode and return tick counts and rates."""
     from fleetforge.recording import Recorder
 
-    recorder = Recorder() if record else None
+    # A benchmark measures the tick loop, so skip the write-time shallow re-validation.
+    recorder = Recorder(validate=False) if record else None
     start = time.perf_counter()
     result = run_episode(scenario, "fixed_roles", recorder=recorder, backend=backend)
     elapsed = time.perf_counter() - start

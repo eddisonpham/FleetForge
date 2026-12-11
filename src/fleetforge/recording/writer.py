@@ -43,8 +43,10 @@ def runs_directory() -> Path:
 class Recorder:
     """Captures one episode in memory and writes it once at the end."""
 
-    def __init__(self, runs_dir: Path | str | None = None) -> None:
+    def __init__(self, runs_dir: Path | str | None = None, validate: bool = True) -> None:
         self.runs_dir = Path(runs_dir) if runs_dir is not None else runs_directory()
+        # Benchmarks skip the write-time shallow pass; the episode still validates later.
+        self.validate = validate
         self.scenario: Scenario | None = None
         self.controller_ids: dict[str, str] = {}
         self.controller_sources: dict[str, str] = {}
@@ -73,11 +75,15 @@ class Recorder:
         self.agents = agent_names(len(simulator.world.amrs))
         self.observe_state(simulator)
 
-    def observe_state(self, simulator: Simulator) -> None:
-        """Capture (or refresh) the trajectory row for the current tick."""
+    def observe_state(self, simulator: Simulator, state_hash: str | None = None) -> None:
+        """Capture (or refresh) the trajectory row for the current tick.
+
+        ``state_hash`` lets the runner hand over the hash it already computed for the chain, so
+        a recorded episode hashes each tick once instead of twice.
+        """
         self.state_rows[simulator.tick] = {
             "tick": simulator.tick,
-            "state_hash": simulator.state_hash(),
+            "state_hash": state_hash if state_hash is not None else simulator.state_hash(),
             "state": simulator.privileged_state(),
             "active_events": simulator.active_event_ids(),
         }
@@ -89,6 +95,7 @@ class Recorder:
         masks: dict[str, list[bool]],
         actions: dict[str, int],
         result: StepResult,
+        state_hash: str | None = None,
     ) -> None:
         tick = simulator.tick - 1
         for agent in self.agents:
@@ -114,13 +121,14 @@ class Recorder:
                     "truncated": bool(result.truncated),
                 }
             )
-        self.observe_state(simulator)
+        self.observe_state(simulator, state_hash)
 
     # -- writing -----------------------------------------------------------
     def finish(self, simulator: Simulator) -> Path:
         if self.scenario is None:
             raise RuntimeError("recorder.begin was not called")
-        self.observe_state(simulator)
+        if simulator.tick not in self.state_rows:
+            self.observe_state(simulator)
         state_rows = [self.state_rows[tick] for tick in sorted(self.state_rows)]
         digest = self._chain_digest(state_rows)
         event_rows = [event.as_row() for event in sort_events(simulator.events)]
@@ -157,9 +165,12 @@ class Recorder:
                 temporary / "validation.json",
                 {"ok": True, "level": "shallow", "checks": [], "errors": []},
             )
-            from fleetforge.recording.validators import validate_shallow
+            if self.validate:
+                from fleetforge.recording.validators import validate_shallow
 
-            report = validate_shallow(temporary)
+                report = validate_shallow(temporary)
+            else:
+                report = {"ok": True, "level": "skipped", "checks": [], "errors": []}
             _write_json(temporary / "validation.json", report)
             temporary.rename(target)
         except Exception:

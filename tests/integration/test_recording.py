@@ -189,3 +189,24 @@ def test_incomplete_episode_is_rebuilt_not_reused(tmp_path: Path) -> None:
     _result, _recorder = record(tmp_path)
     assert (path / "layout.json").is_file()
     assert read_episode(path).layout is not None
+
+
+def test_recorder_reuses_the_runner_state_hash(tmp_path: Path) -> None:
+    """The runner hands its per-tick hash to the recorder, so each tick is hashed once."""
+    result, recorder = record(tmp_path)
+    hashes = [row["state_hash"] for tick, row in sorted(recorder.state_rows.items())]
+    assert len(hashes) == result.ticks + 1
+    assert all(isinstance(value, str) and len(value) == 64 for value in hashes)
+    assert len(set(hashes)) > 1
+    assert result.chain_digest
+
+
+def test_benchmark_recording_skips_shallow_validation(tmp_path: Path) -> None:
+    """Skipping the write-time pass speeds benchmarks up without producing a bad episode."""
+    scenario = load_scenario("nominal", {"horizon": 120})
+    recorder = Recorder(runs_dir=tmp_path, validate=False)
+    result = run_episode(scenario, "fixed_roles", recorder=recorder)
+    assert result.path is not None
+    written = json.loads((result.path / "validation.json").read_text("utf-8"))
+    assert written["level"] == "skipped"
+    assert validate_shallow(result.path)["ok"]

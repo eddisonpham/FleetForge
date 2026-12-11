@@ -32,6 +32,7 @@ class RecorderProtocol(Protocol):
         masks: dict[str, list[bool]],
         actions: dict[str, int],
         result: StepResult,
+        state_hash: str | None = None,
     ) -> None: ...
 
     def finish(self, simulator: Simulator) -> Path: ...
@@ -104,10 +105,13 @@ def run_episode(
         result = simulator.step(actions)
         for agent in names:
             rewards[agent] += result.rewards[agent]
+        tick_hash = simulator.state_hash() if compute_digest else None
         if recorder is not None:
-            recorder.record_step(simulator, observations, masks, actions, result)
-        if compute_digest:
-            digest = chain_next(digest, simulator.state_hash())
+            recorder.record_step(
+                simulator, observations, masks, actions, result, state_hash=tick_hash
+            )
+        if tick_hash is not None:
+            digest = chain_next(digest, tick_hash)
         if result.truncated:
             break
     path = recorder.finish(simulator) if recorder is not None else None

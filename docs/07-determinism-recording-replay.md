@@ -81,7 +81,7 @@ Written once at the end of an episode (an episode is held in memory while runnin
 | events.parquet | The event table (section 5.4) |
 | boxes.parquet | One row per admitted box (section 5.5) |
 | summary.json | Integer summary (section 5.6) |
-| validation.json | The shallow validation report written at save time |
+| validation.json | The shallow validation report written at save time (a benchmark recording may skip that pass and record `"level": "skipped"`; the episode still validates on demand) |
 | labels.json | Optional. Written by `counterfactual --all` (section 8) |
 
 **Episode id:** the scenario name, a hyphen, and the first 10 hex characters of the final chain digest. It is content-addressed. If the folder exists with the same id, the content is identical by construction; skip the write.

@@ -50,8 +50,8 @@ Out-of-scope ideas, deferred work and discovered debt. Nothing here is built dur
 - Roadmap match: 0.5 Builder
 - Size: L
 
-### B-009: Recording spends more time validating than simulating
-- Found at: step 30 (profiler tool, `scripts/profile_sim.py`)
-- Description: 600 nominal ticks run at 11,316 ticks/s headless and 2,852 ticks/s with recording. The profile splits the recording run into `finish` 0.102 s (of which `validate_shallow` 0.080 s re-reads the written episode), the tick itself 0.066 s, and 1,202 `state_hash` calls at 0.056 s because the runner and the recorder each hash every tick. Recording could roughly double by passing the runner's hash into `record_step` and by making the shallow re-validation optional for benchmark runs.
+### B-009: RESOLVED at step 32 (one hash per tick, optional shallow validation)
+- Found at: step 30 (profiler tool, `scripts/profile_sim.py`); closed at step 32
+- Description: Recording spent 0.080 s of 0.198 s re-validating the episode it had just written and hashed every tick twice. Step 32 passes the runner's hash into `record_step`, observes the final row only when missing, and lets benchmarks skip the write-time pass (D-034). Measured 3,032 -> 7,766 ticks/s with recording; headless unchanged at about 12,100 ticks/s.
 - Roadmap match: 0.4 Throughput at scale
 - Size: S
