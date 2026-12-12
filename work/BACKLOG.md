@@ -65,9 +65,10 @@ Out-of-scope ideas, deferred work and discovered debt. Nothing here is built dur
 - Roadmap match: 0.5 Builder
 - Size: M
 
-## B-013: A database for episode queries
-- Description: episodes are immutable folders (`manifest.json`, Parquet tables, `summary.json`). Nothing queries them except a directory listing. A SQLite or DuckDB index over `runs/` would make history, leaderboards and multi-episode analysis fast, and a small cache would help the episode list. Not built now: the workload is append-only and file-based, the spec keeps runs as folders (docs/07), and adding a database would not change a single simulation result.
-- Why: useful once there are hundreds of episodes or a multi-user service.
+## B-013: RESOLVED at step 40 (SQLite index beside the runs folder)
+- Found at: step 39; closed at step 40
+- Description: episodes are immutable folders (`manifest.json`, Parquet tables, `summary.json`), and the episode list re-read all three files of every run on every request. `recording/index.py` now keeps `runs/.index.sqlite` with one row per episode (counters, revenue, cost, profit, events, validation, mtime), rebuilt only when a manifest changes, and `GET /api/episodes` filters and sorts from it (`scenario`, `sort`, `limit`). The index is derived: delete it and the next call rebuilds it. SQLite is in the standard library, so no dependency was added (D-049).
+- Why: history and comparisons stay fast as runs accumulate.
 
 ## B-014: Cache derived episode views
 - Description: `read_episode` re-reads Parquet on every request. A bounded in-process cache keyed by episode id and mtime would cut replay and validation latency. Not needed at the current sizes (600 ticks, one viewer).

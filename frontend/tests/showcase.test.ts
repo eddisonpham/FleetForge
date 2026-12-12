@@ -1,60 +1,47 @@
 import { describe, expect, it } from "vitest";
 
-import { DEMOS, presetById } from "../src/ui/showcase";
+import type { ExampleRun } from "../src/model/types";
+import { cardSpec, profitLabel } from "../src/ui/showcase";
 
-const SCENARIOS = new Set([
-  "nominal",
-  "single_conveyor",
-  "single_claw",
-  "single_demand",
-  "single_amr",
-  "single_sensor",
-  "compound_conveyor_claw",
-  "compound_amr_demand",
-  "shifted_severe",
-  "recovery_scripted",
-]);
+function demo(overrides: Partial<ExampleRun> = {}): ExampleRun {
+  return {
+    id: "first-shift",
+    title: "Nominal baseline",
+    blurb: "Calm line.",
+    badge: "Baseline",
+    scenario: "nominal",
+    seed: 7,
+    layout: "plant_l_shape",
+    theme: "sunny",
+    speed: 5,
+    controllers: { amr_0: "dispatch", amr_1: "dispatch", claw_0: "fixed_roles" },
+    profit: 13268,
+    revenue: 17000,
+    cost_total: 3732,
+    shipped: 17,
+    ...overrides,
+  };
+}
 
-const CONTROLLERS = new Set([
-  "idle",
-  "random_valid",
-  "dispatch",
-  "fixed_roles",
-  "greedy_nearest",
-  "recovery_aware",
-  "human",
-]);
-
-const THEMES = new Set(["sunny", "sky", "mint", "coral", "grape", "lemon"]);
-
-describe("demo presets", () => {
-  it("ships nine unique demos across different scenarios and plants", () => {
-    expect(DEMOS).toHaveLength(9);
-    expect(new Set(DEMOS.map((demo) => demo.id)).size).toBe(9);
-    expect(new Set(DEMOS.map((demo) => demo.scenario)).size).toBeGreaterThanOrEqual(7);
-    expect(new Set(DEMOS.map((demo) => demo.layout)).size).toBe(9);
+describe("example run cards", () => {
+  it("shows the measured profit, revenue, cost and shipments", () => {
+    const spec = cardSpec(demo());
+    expect(spec.profit).toBe("13,268 cr profit");
+    expect(spec.detail).toContain("17,000");
+    expect(spec.detail).toContain("3,732");
+    expect(spec.detail).toContain("17 products shipped");
+    expect(spec.title).toBe("Nominal baseline");
+    expect(spec.tone).toBe("sunny");
   });
 
-  it("only references scenarios, controllers and themes that exist", () => {
-    for (const demo of DEMOS) {
-      expect(SCENARIOS.has(demo.scenario)).toBe(true);
-      expect(THEMES.has(demo.theme)).toBe(true);
-      expect(demo.seed).toBeGreaterThanOrEqual(0);
-      expect(demo.seed).toBeLessThanOrEqual(999);
-      for (const controller of Object.values(demo.controllers)) {
-        expect(CONTROLLERS.has(controller)).toBe(true);
-      }
-      const agents = Object.keys(demo.controllers);
-      expect(agents).toEqual(expect.arrayContaining(["amr_0", "amr_1", "claw_0"]));
-      for (const agent of agents) {
-        expect(agent).toMatch(/^(amr_[0-3]|claw_0)$/);
-      }
-      expect(demo.layout).toMatch(/^plant_/);
-    }
+  it("formats a loss with a minus sign", () => {
+    expect(profitLabel(-4200)).toBe("-4,200 cr profit");
   });
 
-  it("looks presets up by id", () => {
-    expect(presetById("first-shift")?.scenario).toBe("nominal");
-    expect(presetById("nope")).toBeUndefined();
+  it("keeps a run's id, badge and blurb on the card", () => {
+    const spec = cardSpec(demo({ id: "dock-rush", badge: "Layout", blurb: "Long inbound run." }));
+    expect(spec.id).toBe("dock-rush");
+    expect(spec.badge).toBe("Layout");
+    expect(spec.blurb).toBe("Long inbound run.");
   });
 });

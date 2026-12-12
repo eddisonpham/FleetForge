@@ -1,4 +1,10 @@
 import type { Economics, EventRecord, Frame, Hello, SimState } from "../model/types";
+import {
+  MATERIAL_LABELS,
+  PRODUCT_MATERIALS,
+  RAW_MATERIALS,
+  cssMaterialColor,
+} from "../scene/palette";
 import { byId } from "./dom";
 import {
   agentLabel,
@@ -46,6 +52,40 @@ function paintMetrics(values: string[], activeIndex = -1): void {
       wrapper.append(term, detail);
       return wrapper;
     }),
+  );
+}
+
+function legendChip(material: number, count: number | null): HTMLElement {
+  const chip = document.createElement("span");
+  chip.className = "legend-chip";
+  const dot = document.createElement("i");
+  dot.className = "dot";
+  dot.style.background = cssMaterialColor(material);
+  const label = document.createElement("b");
+  label.textContent = MATERIAL_LABELS[material];
+  chip.append(dot, label);
+  if (count !== null) {
+    const value = document.createElement("em");
+    value.textContent = String(count);
+    chip.append(value);
+    chip.title = `${MATERIAL_LABELS[material]}: ${count} made`;
+  } else {
+    chip.title = `raw material: ${MATERIAL_LABELS[material]}`;
+  }
+  return chip;
+}
+
+/**
+ * Material legend: the three raw materials, then one chip per recipe with the count made so far.
+ * A live frame and a replay both call this, so the legend always matches the scene.
+ */
+export function renderLegend(counts?: Record<string, number>): void {
+  const legend = byId<HTMLDivElement>("legend");
+  legend.replaceChildren(
+    ...RAW_MATERIALS.map((material) => legendChip(material, null)),
+    ...PRODUCT_MATERIALS.map((material) =>
+      legendChip(material, counts ? (counts[MATERIAL_LABELS[material]] ?? 0) : null),
+    ),
   );
 }
 

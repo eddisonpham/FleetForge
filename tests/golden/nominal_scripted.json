@@ -1,6 +1,6 @@
 {
   "catalogue_version": "1.0.0",
-  "chain_digest": "498877b16fbd388c1c8ce7c7e2325214b76046647c800a9e2a39d7de1f09f3b9",
+  "chain_digest": "49b6ce6b41ddc650e4d7c4be7e09d33e52f515f3c2b1e3dd7705533520a35024",
   "controller": "scripted_plan",
   "final_counters": {
     "admitted": 6,
@@ -23,27 +23,27 @@
       "tick": 0
     },
     {
-      "state_hash": "c12acfbf6152f15abf4188b6258a89b49ab08f3ec194381983ed89d28160be72",
+      "state_hash": "6fcac9af73aeda61092f8eb391f59da561c4c981baa4e89fada14f60840cc4dc",
       "tick": 100
     },
     {
-      "state_hash": "15a30198d0b61d3da9110969635b0f3bc70a95e735a4a58fb85b2306cc1896d6",
+      "state_hash": "ff64918355dc8fdecfe272f634249f2b2124440193b35100357bec6f9bbfc9f2",
       "tick": 200
     },
     {
-      "state_hash": "f405a7baa0345837961af692c94f29d20a688736baa61705b98b7dd4b4969f4d",
+      "state_hash": "bffd07200d7c1564df68fd9aeae98f33dc1585171003bfa274318148d92f165c",
       "tick": 300
     },
     {
-      "state_hash": "2c9d8a1e1a095c55d1f590e3c7796e6b8ce8295d850d91436e1d01034ee9b4c7",
+      "state_hash": "f80fc6929d2fe678f7431b8814b8e22e7e92ea162a0c5639b3d3890bb58fb186",
       "tick": 400
     },
     {
-      "state_hash": "43532c14c687df5c2aa128fec10126c21782c1e70380a158a76a7c307da8422c",
+      "state_hash": "a0ed1f5c0143db6ecd47df051760f77ac5a4f7e209cd1f1ac6fc27f2f6f095d4",
       "tick": 500
     },
     {
-      "state_hash": "2136e943f4710b112a20ccfc905a60b045a22a526ec508c48bdbdb852386bb75",
+      "state_hash": "ec3efaeb6f3ac3cd4d4225471aba141e81bb5943b43a9194a5d24e203af03c76",
       "tick": 600
     }
   ],

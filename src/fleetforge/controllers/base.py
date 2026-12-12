@@ -119,6 +119,7 @@ class Controller:
         self.static_map = static_map
         self.seed = seed
         self.agent_index = int(agent_id.split("_", 1)[1]) if agent_id != "claw_0" else -1
+        self.fleet_size = 0
         self.stalled = 0
 
     def act(self, obs: list[int], mask: list[bool], tick: int) -> int:

@@ -72,8 +72,23 @@ function alongPath(path: [number, number][], slot: number, offset: number): [num
   return [ax + (bx - ax) * fraction, ay + (by - ay) * fraction];
 }
 
-export function boxesFromState(state: SimState, layout: Layout): BoxPose[] {
+/** Material of a raw box, from its id, when the frame carries no material map (docs/04 9.1). */
+function rawMaterialOf(id: number): number {
+  return id % 3;
+}
+
+/**
+ * Box poses for one frame. ``materials`` maps box id to material, which the live frame sends and
+ * a replay rebuilds from the episode's boxes table; without it a product cannot be told apart
+ * from a raw box.
+ */
+export function boxesFromState(
+  state: SimState,
+  layout: Layout,
+  materials?: Map<number, number>,
+): BoxPose[] {
   const boxes: BoxPose[] = [];
+  const materialOf = (id: number): number => materials?.get(id) ?? rawMaterialOf(id);
   const paths = beltPaths(layout);
   state.belts.forEach((belt, line) => {
     const path = paths[line];
@@ -82,58 +97,96 @@ export function boxesFromState(state: SimState, layout: Layout): BoxPose[] {
     belt.slots.forEach((id, slot) => {
       if (id < 0) return;
       const [x, y] = alongPath(path, slot, offset);
-      boxes.push({ id, x, y, z: 0.4, status: 1, material: id % 3, product: false });
+      const material = materialOf(id);
+      boxes.push({ id, x, y, z: 0.4, status: 1, material, product: material >= 3 });
     });
   });
   const [ix, iy] = layout.cells.infeed_buffer;
   state.infeedIds.forEach((id, index) => {
-    boxes.push({ id, x: ix + index * 0.16, y: iy, z: 0.42, status: 0, material: id % 3, product: false });
+    const material = materialOf(id);
+    boxes.push({
+      id,
+      x: ix + index * 0.16,
+      y: iy,
+      z: 0.42,
+      status: 0,
+      material,
+      product: material >= 3,
+    });
   });
   const [sx, sy] = layout.cells.staging;
   state.stagingIds.forEach((id, index) => {
-    boxes.push({ id, x: sx + index * 0.16, y: sy, z: 0.44, status: 3, material: id % 3, product: true });
+    const material = materialOf(id);
+    boxes.push({
+      id,
+      x: sx + index * 0.16,
+      y: sy,
+      z: 0.44,
+      status: 3,
+      material,
+      product: material >= 3,
+    });
   });
   state.amrs.forEach((amr) => {
     if (amr.carrying >= 0) {
-      const product = amr.processed === 1;
+      const material = materialOf(amr.carrying);
       boxes.push({
         id: amr.carrying,
         x: amr.x,
         y: amr.y,
         z: 0.62,
         status: 4,
-        material: amr.carrying % 3,
-        product,
+        material,
+        product: material >= 3,
       });
     }
   });
   if (state.clawHeld >= 0) {
     const [cx, cy] = layout.cells.claw_base;
+    const material = materialOf(state.clawHeld);
     boxes.push({
       id: state.clawHeld,
       x: cx,
       y: cy,
       z: 1.15,
       status: 2,
-      material: state.clawHeld % 3,
-      product: false,
+      material,
+      product: material >= 3,
     });
   }
   return boxes;
+}
+
+/** Shelf stack materials, one entry per product in recipe order (docs/04 section 9.1). */
+export function stackMaterials(mix: Record<string, number> | undefined): number[] {
+  const names = ["crate", "panel", "bin", "plank", "ingot", "shell"];
+  const materials: number[] = [];
+  names.forEach((name, index) => {
+    const count = Math.max(mix?.[name] ?? 0, 0);
+    for (let i = 0; i < count; i += 1) materials.push(3 + index);
+  });
+  return materials;
 }
 
 /** Products resting on the shelf cells: the stock the van has not taken yet. */
 export function deliveredStack(
   state: SimState,
   layout: Layout,
-): { x: number; y: number; z: number }[] {
-  const stacks: { x: number; y: number; z: number }[] = [];
+  mix?: Record<string, number>,
+): { x: number; y: number; z: number; material: number }[] {
+  const stacks: { x: number; y: number; z: number; material: number }[] = [];
   const cells = layout.cells.shelf;
   if (cells.length === 0) return stacks;
   const stock = Math.min(Math.max(state.counters.delivered - state.counters.shipped, 0), 12);
+  const materials = stackMaterials(mix).filter((material) => material >= 3);
   for (let index = 0; index < stock; index += 1) {
     const [x, y] = cells[index % cells.length];
-    stacks.push({ x, y, z: 0.62 + Math.floor(index / cells.length) * 0.32 });
+    stacks.push({
+      x,
+      y,
+      z: 0.62 + Math.floor(index / cells.length) * 0.32,
+      material: materials[index] ?? 3,
+    });
   }
   return stacks;
 }

@@ -13,10 +13,12 @@ from fastapi.staticfiles import StaticFiles
 
 from fleetforge.controllers.registry import list_controllers
 from fleetforge.errors import BackendUnavailable, EpisodeError, FleetForgeError, ScenarioError
+from fleetforge.recording import index as episode_index
 from fleetforge.recording import read_episode, runs_directory
 from fleetforge.replay import replay_counterfactual, replay_exact, validate_episode
 from fleetforge.scenario.layouts import layout_for
 from fleetforge.scenario.presets import list_presets, load_scenario, scenario_to_json
+from fleetforge.server.examples import example_rows
 from fleetforge.server.protocol import (
     CounterfactualRequest,
     SessionRequest,
@@ -133,40 +135,24 @@ def create_app(
         return {"episode_id": episode_id}
 
     @app.get("/api/episodes")
-    def episodes() -> list[dict[str, Any]]:
-        root = sessions.runs_dir
-        rows: list[dict[str, Any]] = []
-        if root.is_dir():
-            for path in sorted(root.iterdir(), reverse=True):
-                if not path.is_dir() or path.name.startswith("."):
-                    continue
-                manifest_file = path / "manifest.json"
-                if not manifest_file.is_file():
-                    continue
-                manifest = json.loads(manifest_file.read_text("utf-8"))
-                summary_file = path / "summary.json"
-                summary = (
-                    json.loads(summary_file.read_text("utf-8")) if summary_file.is_file() else {}
-                )
-                validation_file = path / "validation.json"
-                validation = (
-                    json.loads(validation_file.read_text("utf-8"))
-                    if validation_file.is_file()
-                    else {}
-                )
-                rows.append(
-                    {
-                        "episode_id": manifest.get("episode_id", path.name),
-                        "scenario": manifest.get("scenario_name"),
-                        "seeds": manifest.get("seeds"),
-                        "ticks": manifest.get("ticks"),
-                        "delivered": summary.get("counters", {}).get("delivered"),
-                        "events": summary.get("events_total", 0),
-                        "validation_ok": bool(validation.get("ok", False)),
-                        "human_involved": bool(manifest.get("human_involved", False)),
-                    }
-                )
-        return rows
+    def episodes(
+        scenario: str | None = None,
+        sort: str = "recent",
+        limit: int | None = None,
+    ) -> list[dict[str, Any]]:
+        if sort not in episode_index.SORTS:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "error": "bad_sort",
+                    "detail": f"sort must be one of {episode_index.SORTS}",
+                },
+            )
+        return episode_index.query(sessions.runs_dir, scenario=scenario, sort=sort, limit=limit)
+
+    @app.get("/api/examples")
+    def examples() -> list[dict[str, Any]]:
+        return example_rows()
 
     @app.get("/api/episodes/{episode_id}")
     def episode_detail(episode_id: str) -> dict[str, Any]:

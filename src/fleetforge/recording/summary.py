@@ -6,7 +6,7 @@ from typing import Any
 
 from fleetforge.catalogue.economics import build_economics
 from fleetforge.catalogue.entities import COUNTER_NAMES
-from fleetforge.catalogue.materials import material_price
+from fleetforge.catalogue.materials import MATERIAL_NAMES, PRODUCTS, material_price
 from fleetforge.world.privileged import (
     BELT_BLOCK,
     BELT_COUNT_INDEX,
@@ -70,6 +70,15 @@ def build_summary(
     events_by_type: dict[str, int] = {}
     for row in event_rows:
         events_by_type[row["type"]] = events_by_type.get(row["type"], 0) + 1
+    products = {MATERIAL_NAMES[material]: 0 for material in PRODUCTS}
+    shipped_products = {MATERIAL_NAMES[material]: 0 for material in PRODUCTS}
+    for row in box_rows:
+        material = int(row["material"])
+        if material not in PRODUCTS:
+            continue
+        products[MATERIAL_NAMES[material]] += 1
+        if int(row["final_status"]) == 8:
+            shipped_products[MATERIAL_NAMES[material]] += 1
     rewards_by_agent: dict[str, int] = {}
     components: dict[str, int] = {
         "delivered": 0,
@@ -95,6 +104,8 @@ def build_summary(
         "max_infeed_count": max((int(row["state"][12]) for row in state_rows), default=0),
         "queue_mean_x1000": queue_total * 1000 // ticks if ticks else 0,
         "claw_busy_permille": busy * 1000 // ticks if ticks else 0,
+        "products": products,
+        "shipped_products": shipped_products,
         "events_total": len(event_rows),
         "events_by_type": events_by_type,
         "degraded_ticks": sum(1 for row in state_rows if row["active_events"]),

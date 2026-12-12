@@ -476,6 +476,29 @@ summary:focus-visible {
   gap: 5px;
 }
 
+.legend-chip b {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.legend-chip em {
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #f1f3f7;
+}
+
+.demo-profit {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #116b4f;
+}
+
 .dot {
   width: 8px;
   height: 8px;

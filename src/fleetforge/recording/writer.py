@@ -14,6 +14,7 @@ import pyarrow.parquet as pq
 
 from fleetforge.catalogue.entities import CONTROLLER_SOURCES, agent_names
 from fleetforge.disruptions.injection import sort_events
+from fleetforge.recording.index import record_episode
 from fleetforge.recording.schema import (
     AGENT_STEPS_SCHEMA,
     BOXES_SCHEMA,
@@ -177,6 +178,7 @@ class Recorder:
         except Exception:
             shutil.rmtree(temporary, ignore_errors=True)
             raise
+        record_episode(target)
         return target
 
     def _chain_digest(self, state_rows: list[dict[str, Any]]) -> str:

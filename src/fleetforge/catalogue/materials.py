@@ -7,6 +7,7 @@ Every value is an integer; nothing here holds runtime state.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Final
 
 # --- Materials (docs/04 section 9.1) ---------------------------------------
@@ -23,6 +24,7 @@ MATERIAL_NAMES: Final = (
 )
 RAW_MATERIALS: Final = (0, 1, 2)
 PRODUCTS: Final = (3, 4, 5, 6, 7, 8)
+PRODUCT_NAMES: Final = tuple(MATERIAL_NAMES[material] for material in PRODUCTS)
 MATERIAL_COUNT: Final = len(MATERIAL_NAMES)
 
 # (input a, input b, product). Mixed pairs pay best; two of a kind still sell for less, which
@@ -42,7 +44,7 @@ ASSEMBLY_CAPACITY: Final = 4
 # --- Delivery van (docs/04 section 9.4) ------------------------------------
 VAN_AWAY: Final = 0
 VAN_DOCKED: Final = 1
-VAN_CYCLE_TICKS: Final = 90
+VAN_CYCLE_TICKS: Final = 60
 VAN_LOAD_TICKS: Final = 8
 VAN_CAPACITY: Final = 6
 VAN_FIRST_DOCK: Final = 50
@@ -65,6 +67,26 @@ def recipe_product(first: int, second: int) -> int:
         if (a, b) == (low, high):
             return product
     return -1
+
+
+def best_pair(materials: Sequence[int]) -> tuple[int, int, int]:
+    """Indices and product of the most valuable pair in a buffer (docs/04 section 9.2).
+
+    The assembler builds the product that sells for most, not just the two oldest boxes. A tie
+    keeps the earliest pair, so the choice is a pure function of the buffer contents.
+    """
+    best: tuple[int, int, int] = (-1, -1, -1)
+    best_price = 0
+    for first in range(len(materials)):
+        for second in range(first + 1, len(materials)):
+            product = recipe_product(materials[first], materials[second])
+            if product < 0:
+                continue
+            price = material_price(product)
+            if price > best_price:
+                best = (first, second, product)
+                best_price = price
+    return best
 
 
 def balanced_material(box_id: int) -> int:
@@ -90,6 +112,7 @@ __all__ = [
     "INVALID_ACTION_PENALTY",
     "MATERIAL_COUNT",
     "MATERIAL_NAMES",
+    "PRODUCT_NAMES",
     "MATERIAL_PRICE",
     "OPERATING_COST",
     "PRODUCTS",
@@ -103,6 +126,7 @@ __all__ = [
     "VAN_FIRST_DOCK",
     "VAN_LOAD_TICKS",
     "balanced_material",
+    "best_pair",
     "material_price",
     "recipe_product",
 ]

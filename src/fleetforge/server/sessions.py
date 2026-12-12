@@ -132,11 +132,22 @@ class Session:
             world.counters.as_dict(), revenue, self.simulator.tick, self.holding_ticks
         )
 
+    def products(self) -> dict[str, int]:
+        """Products made so far, one count per recipe (docs/04 section 9.1)."""
+        return self.simulator.world.product_counts()
+
+    def box_materials(self) -> dict[str, int]:
+        """Material of every box still inside the building, so the viewer colours each box."""
+        world = self.simulator.world
+        return {str(box.id): box.material for box in world.boxes if box.status not in (6, 8, 9)}
+
     def current_frame(self) -> dict[str, Any]:
         masks = self.simulator.masks()
         return {
             "type": "frame",
             "economics": self.economics(),
+            "products": self.products(),
+            "box_materials": self.box_materials(),
             "tick": self.simulator.tick,
             "state": self.simulator.privileged_state(),
             "active_events": self.simulator.active_event_ids(),
@@ -198,6 +209,8 @@ class Session:
             frame = {
                 "type": "frame",
                 "economics": self.economics(),
+                "products": self.products(),
+                "box_materials": self.box_materials(),
                 "tick": self.simulator.tick,
                 "state": self.simulator.privileged_state(),
                 "active_events": self.simulator.active_event_ids(),

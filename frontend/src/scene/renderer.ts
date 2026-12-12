@@ -5,7 +5,7 @@ import { decodeState } from "../model/state";
 import type { EventRecord, Frame, Layout, SimState } from "../model/types";
 import { buildAmr, buildDelivered, buildMarker } from "./agents";
 import { buildBeltRun, buildPlate, type FloorContext } from "./floor";
-import { PALETTE, PRODUCT_COLOR, RAW_COLORS, getTheme, type SceneTheme } from "./palette";
+import { PALETTE, getTheme, materialColor, type SceneTheme } from "./palette";
 import { BOX_GEO, material } from "./pieces";
 import { buildEnvironment } from "./site";
 import { buildClaw, buildDecorations, buildStations, buildVan, type VanParts } from "./stations";
@@ -53,6 +53,8 @@ export class FactoryScene {
   private active: EventRecord[] = [];
   private controlled: string[] = [];
   private showFaults = true;
+  private boxMaterialsById = new Map<number, number>();
+  private productMix: Record<string, number> = {};
   private speed = 5;
   private interpolate = false;
   private frameTime = 0;
@@ -156,6 +158,16 @@ export class FactoryScene {
   }
 
   // -- data --------------------------------------------------------------
+  /** Box id to material, so every box draws in its own colour (live frame or replay). */
+  setBoxMaterials(materials: Map<number, number>): void {
+    this.boxMaterialsById = materials;
+  }
+
+  /** Products made so far per recipe, which colours the shelf stack. */
+  setProductMix(mix: Record<string, number> | undefined): void {
+    this.productMix = mix ?? {};
+  }
+
   setTheme(themeId: string): void {
     const theme = getTheme(themeId);
     if (theme.id === this.theme.id) return;
@@ -262,9 +274,11 @@ export class FactoryScene {
   }
 
   private applyBoxes(state: SimState, previous: SimState | null, alpha: number): void {
-    const poses = boxesFromState(state, this.layout);
+    const poses = boxesFromState(state, this.layout, this.boxMaterialsById);
     const previousPoses = new Map(
-      previous ? boxesFromState(previous, this.layout).map((pose) => [pose.id, pose]) : [],
+      previous
+        ? boxesFromState(previous, this.layout, this.boxMaterialsById).map((pose) => [pose.id, pose])
+        : [],
     );
     const seen = new Set<number>();
     for (const pose of poses) {
@@ -278,8 +292,7 @@ export class FactoryScene {
       } else {
         mesh.position.set(wx, pose.z, wz);
       }
-      const color = pose.product ? PRODUCT_COLOR : RAW_COLORS[pose.material % RAW_COLORS.length];
-      mesh.material = this.boxMaterial(color);
+      mesh.material = this.boxMaterial(materialColor(pose.material));
       mesh.visible = true;
     }
     for (const [id, mesh] of this.boxMeshes) {
@@ -288,7 +301,7 @@ export class FactoryScene {
   }
 
   private applyDelivered(state: SimState): void {
-    const stacks = deliveredStack(state, this.layout).slice(0, DELIVERED_SLOTS);
+    const stacks = deliveredStack(state, this.layout, this.productMix).slice(0, DELIVERED_SLOTS);
     this.deliveredMeshes.forEach((mesh, index) => {
       const stack = stacks[index];
       if (!stack) {
@@ -297,6 +310,7 @@ export class FactoryScene {
       }
       const [wx, wz] = this.cell(stack.x, stack.y);
       mesh.position.set(wx, stack.z, wz);
+      mesh.material = this.boxMaterial(materialColor(stack.material));
       mesh.visible = true;
     });
   }

@@ -70,6 +70,10 @@ def make_controllers(
     for agent_id in agent_ids:
         controller_id = assignment if isinstance(assignment, str) else assignment[agent_id]
         result[agent_id] = make_controller(controller_id, agent_id, static_map, seed)
+    fleet = sum(1 for agent_id in agent_ids if not agent_id.startswith("claw"))
+    for controller in result.values():
+        # Controllers plan roles from the AMR count, which is configuration, not world state.
+        controller.fleet_size = fleet
     return result
 
 

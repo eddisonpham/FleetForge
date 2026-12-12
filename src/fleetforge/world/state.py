@@ -14,6 +14,7 @@ from fleetforge.catalogue.entities import (
     NEUTRAL_PAYLOAD_DROP,
     NEUTRAL_SENSOR_MASK,
 )
+from fleetforge.catalogue.materials import MATERIAL_NAMES, PRODUCTS
 from fleetforge.scenario.layouts import DEFAULT_LAYOUT, LayoutSpec
 
 
@@ -156,6 +157,14 @@ class World:
     def shelf_stock(self) -> int:
         """Delivered boxes the van has not taken yet."""
         return sum(1 for box in self.boxes if box.status == 5)
+
+    def product_counts(self) -> dict[str, int]:
+        """Products made so far, one count per recipe (docs/04 section 9.1)."""
+        counts = {MATERIAL_NAMES[material]: 0 for material in PRODUCTS}
+        for box in self.boxes:
+            if box.material in PRODUCTS:
+                counts[MATERIAL_NAMES[box.material]] += 1
+        return counts
 
     def belt_counts(self) -> list[int]:
         """Occupied slot counts, one per conveyor line in layout order."""

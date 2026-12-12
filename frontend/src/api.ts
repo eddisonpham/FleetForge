@@ -1,5 +1,6 @@
 import type {
   EpisodeSummary,
+  ExampleRun,
   Frame,
   Hello,
   Layout,
@@ -79,6 +80,10 @@ export function saveSession(sessionId: string): Promise<{ episode_id: string }> 
 
 export function fetchEpisodes(): Promise<EpisodeSummary[]> {
   return request("/api/episodes");
+}
+
+export function fetchExamples(): Promise<ExampleRun[]> {
+  return request("/api/examples");
 }
 
 export interface EpisodeDetail {

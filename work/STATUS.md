@@ -1,8 +1,9 @@
 # STATUS
 
-Last updated: 2026-12-12, materials, assembly, delivery van, profit and the new viewer (step 39)
+Last updated: 2026-12-12, profitable recipes, the 60-tick van, the SQLite episode index and the per-recipe viewer (step 40)
 
 ## Current position
+- Step 40 (profit, index and viewer) is complete. The assembler builds the most valuable pair in its buffer (D-047); the van returns every 60 ticks and dispatch always keeps one taker, so every example shift now ends with 0 products on the shelf (D-048). Nine example runs: total net profit 139,821 -> 171,115 credits, shipments 197 -> 222. `runs/.index.sqlite` indexes every episode and `GET /api/episodes` gains `scenario`, `sort` and `limit` (D-049); `GET /api/examples` serves the nine example runs with their measured profit (D-050). The viewer draws one colour per recipe and a legend that counts products live (D-051). All 14 goldens were regenerated on purpose.
 - Step 39 (materials and economics) is complete. Three raw materials (wood, metal, plastic) combine in an assembler into six products; the shelf is a real buffer and a delivery van ships products out of the building; every episode and every live frame reports revenue, costs and net profit (D-044, D-045). The viewer draws products on real shelf cells, shows the van, colours boxes by material, leads the Metrics panel with shelf stock, products, shipments and profit, and uses a generated logo (D-046). Measured on nominal seed 7 at 600 ticks: 38 admitted, 17 combined, 17 delivered, 15 shipped, revenue 13,700, cost 4,254, profit 9,446; all 14 goldens were regenerated on purpose.
 - Current step: 38 Second supply lane in the builder — complete (D-038). Steps 22 to 37 are complete.
 - Black-box swarm: `work/swarm/master.py` runs nine isolated agents (107 cases) in parallel against the installed CLI, the real HTTP/WebSocket server, the built viewer in Chromium, and the documented Python API. Measured 107 passed, 0 failed, 0 skipped in 190 s. The master refuses to pass when a planned case did not run, and each stage of the pipeline has at least one case. Two product bugs surfaced and are fixed with tests: `sensor_dropout` injections always failed from the viewer (the `agents` count was not sent, and the field defaulted to 7 on a two-AMR floor), and `native_available` reported true while the native backend refused to run, which also made `fleetforge bench` exit 2 (D-041 to D-043).
@@ -62,15 +63,17 @@ Last updated: 2026-12-12, materials, assembly, delivery van, profit and the new 
 | 36 | Native toolchain and bridge | PASS | work/reports/step-36.md |
 | 37 | Fault any conveyor line | PASS | work/reports/step-37.md |
 | 38 | Second supply lane in the builder | PASS | work/reports/step-38.md |
+| 39 | Materials, assembly, delivery van and profit | PASS | work/reports/step-39.md |
+| 40 | Profitable recipes, episode index and per-recipe viewer | PASS | work/reports/step-40.md |
 
 ## Last gate results
 - `uv run ruff check src tests scripts` — All checks passed
 - `uv run ruff format --check src tests scripts` — 109 files already formatted
 - `uv run mypy` — Success: no issues found in 75 source files
-- `uv run pytest -p no:cacheprovider` — 424 passed (includes the Playwright e2e and the native bridge, bench and audit tests); all 14 goldens reproduce and none was regenerated after step 35
-- `uv run python work/swarm/master.py` — 107 passed, 0 failed, 0 skipped of 107 across nine parallel agents in 190 s; five Python agents finish in 20 s, the three browser agents take 91 s, 32 s and 20 s. Report: `work/swarm/report.md`.
+- `uv run pytest -p no:cacheprovider` — 458 collected, exit 0, no failures (includes the Playwright e2e and the native bridge, bench and audit tests); all 14 goldens reproduce after the deliberate regeneration in step 40
+- `uv run python work/swarm/master.py` — 107 passed, 0 failed, 0 skipped of 107 across nine parallel agents in 314 s; the six Python agents finish in 27 s, the three browser agents take 157 s, 66 s and 37 s. Report: `work/swarm/report.md`.
 - `uv run python scripts/build_native.py --test` — five targets build with `/W4 /WX`; `100% tests passed, 0 tests failed out of 2`
-- `cd frontend && npx vitest run` — 24 passed; `npx tsc --noEmit` clean; `npm run build` and `scripts/copy_frontend.py` clean
+- `cd frontend && npx vitest run` — 33 passed; `npx tsc --noEmit` clean; `npm run build` and `scripts/copy_frontend.py` clean
 - `scripts/diagnose.py --ticks 400` — all nine plants plus `default_workflow` deliver 31 boxes with 0 frozen carriers for all four navigating controllers
 - `work/builder_check.py` — 23/23 browser checks: builder opens with 240 cells and 16 tools, empty floor blocks start, painted obstacles and a hand-painted L-shaped belt reach the server intact, both floors run, four AMR starts produce five agents and five agent cards, the episode saves; no console errors
 - `work/examples_check.py` — 66/66: each of the nine example runs starts its own named plant with a full ten-cell two-line conveyor, lists 5-7 agents (4-6 AMRs plus the claw), advances the simulation, carries placed objects and paints a distinct floor; no console errors

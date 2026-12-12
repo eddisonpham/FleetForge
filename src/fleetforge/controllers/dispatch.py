@@ -27,7 +27,6 @@ PARK_ROLE = 2
 BREAK_AFTER = 3
 # The staging cell, its pickup cell and the shelf drop form a single corridor in every plant,
 # so a second taker only blocks the first. One taker keeps the chain moving.
-MAX_TAKERS = 1
 
 
 class Dispatch(Controller):
@@ -107,12 +106,24 @@ class Dispatch(Controller):
             return position == self.static_map.goal_cell("staging_pick")
         return False
 
+    def _taker_index(self) -> int:
+        """The AMR that takes products to the shelf.
+
+        A plant always needs one taker: a floor with two AMRs and two lanes works one lane and
+        keeps the other robot on takeaway, instead of filling staging with products that no one
+        carries to the shelf. Larger fleets supply every lane and keep the next robot taking.
+        """
+        lanes = len(self.static_map.lanes)
+        fleet = max(self.fleet_size, 1)
+        return fleet - 1 if fleet <= lanes else lanes
+
     def _role(self) -> int:
         index = self.agent_index
-        if index < len(self.static_map.supply):
-            return SUPPLY_ROLE
-        if index < len(self.static_map.supply) + MAX_TAKERS:
+        taker = self._taker_index()
+        if index == taker:
             return TAKE_ROLE
+        if index < taker:
+            return SUPPLY_ROLE
         return PARK_ROLE
 
 

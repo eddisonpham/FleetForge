@@ -18,6 +18,7 @@ from fleetforge.catalogue.materials import (
     MATERIAL_NAMES,
     MATERIAL_PRICE,
     OPERATING_COST,
+    PRODUCT_NAMES,
     PRODUCTS,
     RAW_MATERIALS,
     RECIPES,
@@ -27,6 +28,7 @@ from fleetforge.catalogue.materials import (
     VAN_DOCKED,
     VAN_LOAD_TICKS,
     balanced_material,
+    best_pair,
     material_price,
     recipe_product,
 )
@@ -101,6 +103,38 @@ def test_assembly_buffer_is_bounded() -> None:
     assert len(world.assembler) <= ASSEMBLY_CAPACITY + 1
     update_assembly(world)
     assert len(world.assembler) == 3
+
+
+def test_best_pair_prefers_the_most_valuable_recipe() -> None:
+    """T-MAT-5: the assembler scans the buffer and builds the pair that pays most."""
+    assert best_pair([0, 0]) == (0, 1, recipe_product(0, 0))
+    assert best_pair([0, 0, 1]) == (0, 2, recipe_product(0, 1))
+    assert best_pair([1, 1, 0]) == (0, 2, recipe_product(0, 1))
+    assert best_pair([2, 2, 2]) == (0, 1, recipe_product(2, 2))
+    assert best_pair([]) == (-1, -1, -1)
+    assert best_pair([3]) == (-1, -1, -1)
+
+
+def test_assembly_builds_the_pair_that_pays_most() -> None:
+    """T-MAT-2: two of a kind wait while a mixed pair is in the buffer."""
+    world = _assembled_world([1, 1, 0])
+    made = update_assembly(world)
+    assert made >= 0
+    assert world.box(made).material == recipe_product(0, 1)
+    assert material_price(world.box(made).material) > material_price(recipe_product(1, 1))
+    assert [box.id for box in world.boxes if box.status == STATUS_ASSEMBLING] == [1]
+
+
+def test_product_counts_report_every_recipe() -> None:
+    """T-MAT-4: the product mix covers all six recipes, in catalogue order."""
+    world = _assembled_world([0, 1, 1, 2])
+    update_assembly(world)
+    update_assembly(world)
+    counts = world.product_counts()
+    assert tuple(counts) == PRODUCT_NAMES
+    assert sum(counts.values()) == 2
+    assert counts[MATERIAL_NAMES[recipe_product(0, 2)]] == 1
+    assert counts[MATERIAL_NAMES[recipe_product(1, 1)]] == 1
 
 
 def _shelf_world(count: int):

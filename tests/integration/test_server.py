@@ -161,6 +161,35 @@ def test_save_and_episode_endpoints(client: TestClient, tmp_path: Path) -> None:
     assert counterfactual["event_id"] == event_id
 
 
+def test_episode_index_and_examples(client: TestClient) -> None:
+    """T-SRV-8: the episode list filters and sorts from the index; examples carry profit."""
+    session_id, _ = start(client)
+    episode_id = client.post(f"/api/sessions/{session_id}/save").json()["episode_id"]
+
+    listing = client.get("/api/episodes").json()
+    row = next(row for row in listing if row["episode_id"] == episode_id)
+    assert row["scenario"] == "nominal"
+    assert isinstance(row["profit"], int)
+    assert row["profit"] == row["revenue"] - row["cost_total"]
+    assert set(row["seeds"]) == {"world", "events", "sensor", "controller"}
+
+    assert [item["episode_id"] for item in client.get("/api/episodes?sort=profit").json()] == [
+        episode_id
+    ]
+    assert client.get("/api/episodes?scenario=nominal").json()
+    assert client.get("/api/episodes?scenario=single_claw").json() == []
+    assert client.get("/api/episodes?limit=1").json()
+    assert client.get("/api/episodes?sort=nope").status_code == 400
+
+    examples = client.get("/api/examples").json()
+    assert len(examples) == 9
+    assert {row["id"] for row in examples} >= {"first-shift", "dock-rush"}
+    for demo in examples:
+        assert demo["profit"] == demo["revenue"] - demo["cost_total"]
+        assert demo["shipped"] > 0
+        assert {"amr_0", "amr_1", "claw_0"} <= set(demo["controllers"])
+
+
 def test_errors_and_limits(client: TestClient) -> None:
     """T-SRV-7: bad ids, traversal, unknown routes and the session cap."""
     assert client.get("/api/episodes/..%2Fsecret").status_code in (400, 404)

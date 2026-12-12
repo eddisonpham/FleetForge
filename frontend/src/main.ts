@@ -4,6 +4,7 @@ import {
   createSession,
   fetchEpisode,
   fetchEpisodes,
+  fetchExamples,
   fetchFrames,
   fetchScenario,
   fetchScenarios,
@@ -33,6 +34,7 @@ import { humanize, tierLabel } from "./ui/labels";
 import {
   renderAgents,
   renderEventLog,
+  renderLegend,
   renderMetrics,
   renderPlaceholderMetrics,
   renderTimeline,
@@ -119,6 +121,34 @@ const app: AppState = {
 
 let activeDemo: string | null = null;
 let closeDemoDrawer: () => void = () => {};
+let replayMaterials = new Map<number, number>();
+let replayMix: Record<string, number> | undefined;
+
+/** Box id to material, from a live frame (docs/09 section 7). */
+function frameMaterials(frame: Frame): Map<number, number> {
+  const map = new Map<number, number>();
+  for (const [id, material] of Object.entries(frame.box_materials ?? {})) {
+    map.set(Number(id), Number(material));
+  }
+  return map;
+}
+
+/** Box id to material, rebuilt from a recorded episode for replay. */
+function episodeMaterials(detail: EpisodeDetail): Map<number, number> {
+  const map = new Map<number, number>();
+  for (const row of detail.boxes ?? []) {
+    const id = Number(row.box_id);
+    const material = Number(row.material);
+    if (Number.isFinite(id) && Number.isFinite(material)) map.set(id, material);
+  }
+  return map;
+}
+
+/** Products made per recipe from a recorded summary. */
+function episodeMix(detail: EpisodeDetail): Record<string, number> | undefined {
+  const products = detail.summary?.products;
+  return products && typeof products === "object" ? (products as Record<string, number>) : undefined;
+}
 
 async function boot(): Promise<void> {
   const scenarios = await fetchScenarios();
@@ -131,7 +161,12 @@ async function boot(): Promise<void> {
   scenarioSelect.value = "nominal";
   await applyScenarioDetail();
 
-  renderDemos(byId<HTMLDivElement>("demo-cards"), (demo) => void applyDemo(demo));
+  try {
+    const examples = await fetchExamples();
+    renderDemos(byId<HTMLDivElement>("demo-cards"), examples, (demo) => void applyDemo(demo));
+  } catch (error) {
+    toast(`Example runs unavailable: ${String(error)}`);
+  }
 
   byId("start").addEventListener("click", () => void startSession(false));
   byId("play").addEventListener("click", () => {
@@ -270,7 +305,7 @@ function applyTheme(theme: ThemeId): void {
 async function applyDemo(demo: DemoPreset): Promise<void> {
   activeDemo = demo.id;
   markActiveDemo(byId<HTMLDivElement>("demo-cards"), activeDemo);
-  applyTheme(demo.theme);
+  applyTheme(demo.theme as ThemeId);
   byId<HTMLSelectElement>("scenario").value = demo.scenario;
   byId<HTMLInputElement>("seed").value = String(demo.seed);
   byId<HTMLSelectElement>("speed").value = String(demo.speed);
@@ -403,6 +438,8 @@ function handleMessage(message: Record<string, unknown>): void {
     app.previous = app.frame;
     app.frame = frame;
     for (const event of frame.events_new ?? []) app.events.set(event.event_id, event);
+    app.scene?.setBoxMaterials(frameMaterials(frame));
+    app.scene?.setProductMix(frame.products);
     app.scene?.pushFrame(frame, app.previous, app.running && app.mode === "live");
     app.scene?.setActiveEvents(activeEvents(), showFaults());
     app.scene?.setControlled(app.controlled);
@@ -477,6 +514,7 @@ function render(): void {
   }
   renderAgents(app.hello, app.frame, state, app.controlled, app.activeAgent);
   renderEventLog([...app.events.values()]);
+  renderLegend(app.mode === "replay" ? replayMix : app.frame?.products);
   updateTickReadout();
 }
 
@@ -647,7 +685,8 @@ async function refreshEpisodes(): Promise<void> {
     ...app.episodes.map((row) =>
       option(
         row.episode_id,
-        `${row.scenario} · ${row.delivered ?? 0} delivered · ${row.validation_ok ? "valid" : "check"}`,
+        `${row.scenario} · ${row.delivered ?? 0} delivered · ${row.profit ?? 0} cr · ` +
+          `${row.validation_ok ? "valid" : "check"}`,
       ),
     ),
   );
@@ -663,6 +702,8 @@ async function loadEpisode(): Promise<void> {
   try {
     const [detail, page] = await Promise.all([fetchEpisode(id), fetchFrames(id, 0, 4000)]);
     app.replay = { episode: detail, frames: page.frames, index: 0, timer: 0, id };
+    replayMaterials = episodeMaterials(detail);
+    replayMix = episodeMix(detail);
     const scrubber = byId<HTMLInputElement>("scrubber");
     scrubber.max = String(Math.max(page.frames.length - 1, 0));
     scrubber.value = "0";
@@ -708,6 +749,8 @@ function showReplayIndex(index: number): void {
     done: clamped === frames.length - 1,
   };
   app.frame = fake;
+  app.scene?.setBoxMaterials(replayMaterials);
+  app.scene?.setProductMix(replayMix);
   app.scene?.pushFrame(fake, null, false);
   app.scene?.setActiveEvents(activeEvents(), showFaults());
   const scrubber = byId<HTMLInputElement>("scrubber");

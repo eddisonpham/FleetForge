@@ -126,11 +126,12 @@ describe("layout helpers", () => {
     state.infeedIds = [];
     state.amrs[1].carrying = -1;
     state.clawHeld = -1;
-    const boxes = boxesFromState(state, LAYOUT);
+    const boxes = boxesFromState(state, LAYOUT, new Map([[12, 3]]));
     expect(boxes.map((box) => box.id).sort((a, b) => a - b)).toEqual([10, 11, 12]);
     expect(boxes.find((box) => box.id === 10)?.status).toBe(1);
     expect(boxes.find((box) => box.id === 12)?.status).toBe(3);
     expect(boxes.find((box) => box.id === 12)?.product).toBe(true);
+    expect(boxes.find((box) => box.id === 12)?.material).toBe(3);
     expect(boxes.find((box) => box.id === 10)?.material).toBe(10 % 3);
   });
 

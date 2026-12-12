@@ -103,6 +103,8 @@ export interface AgentAction {
 export interface Frame {
   type: "frame";
   economics?: Economics;
+  products?: Record<string, number>;
+  box_materials?: Record<string, number>;
   tick: number;
   state: number[];
   active_events: number[];
@@ -147,6 +149,29 @@ export interface EpisodeSummary {
   delivered: number;
   events: number;
   validation_ok: boolean;
+  profit?: number;
+  revenue?: number;
+  cost_total?: number;
+  shipped?: number;
+  combined?: number;
+  admitted?: number;
+}
+
+export interface ExampleRun {
+  id: string;
+  title: string;
+  blurb: string;
+  badge: string;
+  scenario: string;
+  seed: number;
+  layout: string;
+  theme: string;
+  speed: number;
+  controllers: Record<string, string>;
+  profit: number;
+  revenue: number;
+  cost_total: number;
+  shipped: number;
 }
 
 export interface ReplayFrame {

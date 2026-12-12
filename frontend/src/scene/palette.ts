@@ -254,8 +254,45 @@ export const PALETTE = {
   concrete: 0xb9b4aa,
 } as const;
 
+/** One colour per material, so a product looks the same in the scene, the legend and a table. */
+export const MATERIAL_COLORS: Record<number, number> = {
+  0: 0xb07a52, // wood
+  1: 0x8fa3b8, // metal
+  2: 0x7fb79a, // plastic
+  3: 0xd9a13a, // crate
+  4: 0x8f7ad0, // panel
+  5: 0x3aa7a0, // bin
+  6: 0xc2708f, // plank
+  7: 0x5f6b7a, // ingot
+  8: 0xe07b4f, // shell
+};
+
+/** Material names in catalogue order: three raw materials, then six products. */
+export const MATERIAL_LABELS: Record<number, string> = {
+  0: "wood",
+  1: "metal",
+  2: "plastic",
+  3: "crate",
+  4: "panel",
+  5: "bin",
+  6: "plank",
+  7: "ingot",
+  8: "shell",
+};
+
+export const RAW_MATERIALS = [0, 1, 2] as const;
+export const PRODUCT_MATERIALS = [3, 4, 5, 6, 7, 8] as const;
 export const RAW_COLORS = [0xb07a52, 0x8fa3b8, 0x7fb79a] as const;
-export const PRODUCT_COLOR = 0xd2ab52;
+
+/** Colour of a material; anything unknown falls back to a neutral box. */
+export function materialColor(material: number): number {
+  return MATERIAL_COLORS[material] ?? PALETTE.boxBelt;
+}
+
+/** CSS colour of a material, for the legend chips. */
+export function cssMaterialColor(material: number): string {
+  return `#${materialColor(material).toString(16).padStart(6, "0")}`;
+}
 
 export function boxColor(status: number): number {
   switch (status) {

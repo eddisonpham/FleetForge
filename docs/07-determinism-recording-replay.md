@@ -84,6 +84,8 @@ Written once at the end of an episode (an episode is held in memory while runnin
 | validation.json | The shallow validation report written at save time (a benchmark recording may skip that pass and record `"level": "skipped"`; the episode still validates on demand) |
 | labels.json | Optional. Written by `counterfactual --all` (section 8) |
 
+The runs folder also holds `.index.sqlite`, a derived SQLite index over the episode folders (D-049). It is not part of any episode: every row is rebuilt from `manifest.json`, `summary.json` and `validation.json`, so deleting it loses nothing. A folder whose manifest is unchanged is never re-read.
+
 **Episode id:** the scenario name, a hyphen, and the first 10 hex characters of the final chain digest. It is content-addressed. If the folder exists with the same id, the content is identical by construction; skip the write.
 
 ### 5.1 manifest.json
@@ -132,7 +134,7 @@ One row per box record: box_id, arrival_tick, final_status, material, processed,
 
 ### 5.6 summary.json (all integers)
 
-Final counters; `ticks`; `throughput_per_1000_ticks` (shipped * 1000 // ticks); `delivered_per_1000_ticks` (delivered * 1000 // ticks); `time_in_system_mean`, `time_in_system_median`, `time_in_system_p95` (over delivered boxes, nearest rank using integer arithmetic, 0 if none); `max_infeed_count`; `queue_mean_x1000` (sum of per-tick queue sizes * 1000 // ticks); `claw_busy_permille` (ticks with a claw phase other than IDLE, times 1000, divided by ticks); `events_total` and `events_by_type`; `degraded_ticks` (ticks with at least one active event); `reward_totals` per agent and per component; `economics` (revenue, every cost line, `cost_total`, `profit`, `profit_per_1000_ticks`, docs/04 section 9.5); `chain_digest`.
+Final counters; `ticks`; `throughput_per_1000_ticks` (shipped * 1000 // ticks); `delivered_per_1000_ticks` (delivered * 1000 // ticks); `time_in_system_mean`, `time_in_system_median`, `time_in_system_p95` (over delivered boxes, nearest rank using integer arithmetic, 0 if none); `max_infeed_count`; `queue_mean_x1000` (sum of per-tick queue sizes * 1000 // ticks); `claw_busy_permille` (ticks with a claw phase other than IDLE, times 1000, divided by ticks); `events_total` and `events_by_type`; `degraded_ticks` (ticks with at least one active event); `reward_totals` per agent and per component; `products` (products made per recipe, one key per product in catalogue order) and `shipped_products` (of those, the ones the van took); `economics` (revenue, every cost line, `cost_total`, `profit`, `profit_per_1000_ticks`, docs/04 section 9.5); `chain_digest`.
 
 ## 6. Validators
 

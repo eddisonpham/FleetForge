@@ -142,7 +142,7 @@ def test_viewer_end_to_end(live_server: tuple[str, Path], tmp_path: Path) -> Non
             "document.querySelector('#replay-status').textContent.includes('recorded episode')",
             timeout=10000,
         )
-        saved = list(runs.iterdir())
+        saved = [path for path in runs.iterdir() if path.is_dir() and not path.name.startswith(".")]
         assert saved, "no episode was written"
         assert (saved[0] / "validation.json").is_file()
 

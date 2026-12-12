@@ -163,12 +163,12 @@ Nine materials: raw `wood` 0, `metal` 1, `plastic` 2; products `crate` 3, `panel
 An arriving raw box gets material `admitted_ordinal % 3`, so consecutive admissions differ and every pair of raw materials has a recipe. Recipes: wood+metal = crate, metal+plastic = panel, wood+plastic = bin, wood+wood = plank, metal+metal = ingot, plastic+plastic = shell. Mixed pairs pay more than two of a kind (section 9.5).
 
 ### 9.2 Assembly
-The assembler holds at most 4 raw boxes. Once per tick, if it holds at least two boxes and staging has space, it takes the two oldest, sets them to CONSUMED, appends one product box (status STAGING, `processed` 1, `material` = the recipe product) and increments `combined`. It handles at most one pair per tick and never reorders the buffer.
+The assembler holds at most 4 raw boxes. Once per tick, if it holds at least two boxes and staging has space, it takes the pair that sells for most: it scans every pair in the buffer, picks the product with the highest price, and breaks a tie with the earliest pair (D-047). It sets the two boxes to CONSUMED, appends one product box (status STAGING, `processed` 1, `material` = the recipe product) and increments `combined`. It handles at most one pair per tick and keeps the arrival order of the boxes it leaves in the buffer. Every product is counted per recipe (`World.product_counts()`), so a live frame and `summary.json` both report the product mix.
 
 ### 9.4 Delivery van
-Constants: cycle 90 ticks, load window 8 ticks, capacity 6 products, first visit at tick 50.
+Constants: cycle 60 ticks, load window 8 ticks, capacity 6 products, first visit at tick 50 (D-048).
 AWAY: `timer` decreases; at zero the van docks (`phase` DOCKED, `timer` = 8, `load` = 0).
-DOCKED: while `load` is below capacity and the shelf holds products, take the oldest product (lowest id): status SHIPPED, `shipped_tick` = tick, `load` + 1, `shipped` + 1. Then `timer` decreases; at zero the van leaves (`phase` AWAY, `timer` = 90). A shipped box never changes again, so the shelf is a real buffer.
+DOCKED: while `load` is below capacity and the shelf holds products, take the oldest product (lowest id): status SHIPPED, `shipped_tick` = tick, `load` + 1, `shipped` + 1. Then `timer` decreases; at zero the van leaves (`phase` AWAY, `timer` = 60). A shipped box never changes again, so the shelf is a real buffer. A shorter cycle keeps the last products of a shift from waiting a whole cycle: every example plant now empties its shelf before the horizon.
 
 ### 9.5 Economics
 All integers, in `catalogue/materials.py`. Revenue is the price of every shipped product: crate 900, panel 1000, bin 1100, plank 400, ingot 450, shell 500. Costs: feedstock 60 per admitted raw box, operating 1 per tick, holding 2 per shelf product per tick, payload drop 250, rejection 40, blocked move 1, invalid action 5. `catalogue/economics.py` returns revenue, every cost line, the total cost, the net profit and profit per 1000 ticks; `summary.json` and every live frame carry that block, so the viewer and the recording always agree.

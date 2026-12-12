@@ -423,3 +423,53 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 - Golden impact: none (viewer only).
 - Impact: `frontend/src/{model,scene,ui}`, `frontend/index.html`, `frontend/src/styles.css`, `frontend/public/logo.png`, `frontend/tests/state.test.ts`, `tests/e2e/test_viewer_layout.py`, `work/swarm/agents/*`, `docs/10`, `README.md`.
 - Reversible: yes
+
+### D-047: The assembler builds the most valuable pair in its buffer
+- Step: 40
+- Context: The owner asked for the assembler to choose the most profitable recipe it can build from its buffer, and for the product mix per recipe.
+- Decision: `catalogue/materials.best_pair()` scans every pair of buffered materials, returns the pair with the highest product price, and breaks a tie with the earliest pair, so the choice is a pure function of the buffer. `dynamics/assembly.update_assembly` consumes that pair and keeps the arrival order of the remaining boxes. `World.product_counts()` reports products made per recipe; `summary.json` gains `products` and `shipped_products`; every live frame and the replay summary carry the same mix.
+- Alternatives considered: choosing by box age (rejected: it leaves money on the table when the buffer holds a mixed pair); a per-recipe counter in the state vector (rejected: it lengthens the hashed vector and the observer for no gain, the mix derives from the boxes).
+- Reason: A buffer of [metal, metal, wood] now makes crate 900 instead of ingot 450; on all example plants the shelf stack and the legend show crate 6, panel 5, bin 6 at tick 600.
+- Golden impact: all 14 traces regenerated with `scripts/make_goldens.py --force`, because the pair choice changes the state hash.
+- Impact: `catalogue/materials.py`, `dynamics/assembly.py`, `world/state.py`, `recording/summary.py`, `server/sessions.py`, `docs/04`, `docs/07`, `docs/10`.
+- Reversible: yes
+
+### D-048: The van returns every 60 ticks, and dispatch always keeps one taker
+- Step: 40
+- Context: The owner asked to raise net profit and shipped products. Measurement showed admissions were already perfect (51 of 51) and every raw became a product (25 of 25), so the only loss was products left on the shelf at the horizon: 21-22 of 25 shipped.
+- Decision: `VAN_CYCLE_TICKS` goes from 90 to 60, so a shift ends with an empty shelf instead of a whole cycle of stock waiting. `Dispatch` reserves one taker: with a fleet no larger than the lane count the last AMR takes products to the shelf instead of every AMR supplying, so a two-lane floor with two AMRs no longer fills staging with products that nobody carries. `make_controllers` passes the AMR count to every controller as configuration, not world state.
+- Alternatives considered: a second taker (rejected, docs/08: it blocks the single corridor); raising arrivals (rejected: demand is the scenario's own parameter); cutting the holding cost (rejected: it hides the cause).
+- Reason: Nine example runs, total net profit 139,821 -> 171,115 credits after D-047 and D-048 (measured by `work/profit_probe.py`), total shipments 197 -> 222, and every plant ends the shift with 0 products on the shelf (was 3-4).
+- Golden impact: covered by D-047.
+- Impact: `catalogue/materials.py`, `controllers/{base,dispatch,registry}.py`, `docs/04`.
+- Reversible: yes
+
+### D-049: A SQLite index sits beside the runs folder
+- Step: 40
+- Context: B-013: the episode list re-read every manifest, summary and validation file of every run on every request.
+- Decision: `recording/index.py` keeps `runs/.index.sqlite` with one row per episode (id, scenario, seeds, ticks, admitted, combined, delivered, shipped, revenue, cost, profit, events, validation, human flag, manifest mtime). A row is rebuilt only when its manifest mtime changes, deleted rows are dropped, and a save records its own row. `GET /api/episodes` reads the index and gains `scenario`, `sort` (`recent`, `profit`, `shipped`, `delivered`) and `limit`. A SQLite error falls back to the same folder scan, so the list always answers. SQLite is in the standard library; no dependency was added.
+- Alternatives considered: DuckDB (rejected: an extra dependency for one table); caching rows in process (rejected: a second process would not see a save); indexing summaries only (rejected: profit and shipments need the summary columns).
+- Reason: The index is derived, so deleting it loses nothing; `tests/unit/test_index.py` covers ordering, filtering, incremental refresh, deletion, self-indexing and the fallback.
+- Golden impact: none (no simulation state).
+- Impact: `recording/index.py`, `recording/writer.py`, `server/app.py`, `docs/07`, `docs/09`, `work/BACKLOG.md`.
+- Reversible: yes
+
+### D-050: The example runs live on the server with a measured profit
+- Step: 40
+- Context: The owner asked for a profit column on the example runs. A profit is a simulation result, so it cannot be a frontend constant.
+- Decision: `server/examples.py` holds the nine example runs (scenario, layout, seed, controllers, theme, speed, copy). `GET /api/examples` returns them with `profit`, `revenue`, `cost_total` and `shipped`, measured once per process by recording the run headless and reading its summary, then cached. The viewer renders the cards from that list and the showroom test checks a card spec instead of a duplicated list.
+- Alternatives considered: hard-coded numbers (rejected: they go stale with any rule change); measuring on every request (rejected: about a second per page load).
+- Reason: `work/profit_probe.py` prints the same numbers the cards show; the endpoint answered in one request after a cold start.
+- Golden impact: none.
+- Impact: `server/examples.py`, `server/app.py`, `frontend/src/{api,ui/showcase}.ts`, `frontend/src/main.ts`, `docs/09`, `docs/10`.
+- Reversible: yes
+
+### D-051: Every recipe has its own colour, and the legend counts live
+- Step: 40
+- Context: A product used one amber colour, so a crate and a panel looked the same; the owner asked for per-recipe colours and a material legend that updates live.
+- Decision: `frontend/src/scene/palette.ts` defines one colour and one label per material (wood, metal, plastic, crate, panel, bin, plank, ingot, shell). A live frame carries `box_materials` (box id to material) and `products` (mix per recipe); a replay rebuilds the same map from `boxes.parquet` and the mix from `summary.json`. The legend draws three raw chips and six product chips, with the count made so far, and the shelf stack is coloured from the same mix.
+- Alternatives considered: adding materials to the privileged state vector (rejected: it lengthens the hashed vector); guessing a product colour from its box id (rejected: a product's material is not its id modulo 3).
+- Reason: Screenshots at tick 600 show the legend reading crate 6, panel 5, bin 6 with a matching shelf stack, and no console errors.
+- Golden impact: none (viewer only).
+- Impact: `frontend/src/{api,model,scene,ui}`, `frontend/index.html`, `frontend/src/styles.css`, `frontend/tests/*`, `docs/10`.
+- Reversible: yes
