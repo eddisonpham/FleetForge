@@ -29,6 +29,12 @@ def canonical_state(world: World) -> dict[str, Any]:
             "held_box": int(world.claw.held_box),
         },
         "staging": [int(value) for value in world.staging],
+        "assembler": [int(value) for value in world.assembler],
+        "van": {
+            "phase": int(world.van.phase),
+            "timer": int(world.van.timer),
+            "load": int(world.van.load),
+        },
         "amrs": [
             {"x": int(amr.x), "y": int(amr.y), "carrying": int(amr.carrying)} for amr in world.amrs
         ],
@@ -36,9 +42,11 @@ def canonical_state(world: World) -> dict[str, Any]:
             {
                 "id": int(box.id),
                 "status": int(box.status),
+                "material": int(box.material),
                 "processed": int(box.processed),
                 "arrival_tick": int(box.arrival_tick),
                 "delivered_tick": int(box.delivered_tick),
+                "shipped_tick": int(box.shipped_tick),
             }
             for box in world.boxes
         ],

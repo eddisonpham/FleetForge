@@ -230,14 +230,18 @@ def _box_rows(simulator: Simulator) -> list[dict[str, Any]]:
     rows = []
     for box in simulator.world.boxes:
         delivered = box.delivered_tick
+        shipped = box.shipped_tick
+        left = shipped if shipped >= 0 else delivered
         rows.append(
             {
                 "box_id": box.id,
                 "arrival_tick": box.arrival_tick,
                 "final_status": box.status,
+                "material": box.material,
                 "processed": box.processed,
                 "delivered_tick": delivered,
-                "time_in_system": delivered - box.arrival_tick if delivered >= 0 else -1,
+                "shipped_tick": shipped,
+                "time_in_system": left - box.arrival_tick if left >= 0 else -1,
             }
         )
     return rows

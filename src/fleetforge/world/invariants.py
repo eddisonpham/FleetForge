@@ -7,6 +7,7 @@ from fleetforge.catalogue.entities import (
     INFEED_CAPACITY,
     STAGING_CAPACITY,
 )
+from fleetforge.catalogue.materials import ASSEMBLY_CAPACITY
 from fleetforge.errors import SimulationError
 from fleetforge.world.state import World
 
@@ -20,6 +21,8 @@ def container_of(world: World, box_id: int) -> set[str]:
         found.add("infeed")
     if box_id in world.staging:
         found.add("staging")
+    if box_id in world.assembler:
+        found.add("assembler")
     for index, belt in enumerate(world.belts):
         if box_id in belt.slots:
             found.add(f"belt_{index}")
@@ -37,6 +40,7 @@ STATUS_CONTAINER = {
     2: "claw",
     3: "staging",
     4: "amr",
+    7: "assembler",
 }
 
 
@@ -64,12 +68,16 @@ def _check_boxes(world: World) -> list[str]:
     for index, box in enumerate(world.boxes):
         if box.id != index:
             problems.append(f"box id {box.id} out of order at index {index}")
-        if box.status not in range(7):
+        if box.status not in range(10):
             problems.append(f"box {box.id} has invalid status {box.status}")
         if box.processed not in (0, 1):
             problems.append(f"box {box.id} has invalid processed flag {box.processed}")
         if box.delivered_tick < -1:
             problems.append(f"box {box.id} has invalid delivered_tick {box.delivered_tick}")
+        if box.shipped_tick < -1:
+            problems.append(f"box {box.id} has invalid shipped_tick {box.shipped_tick}")
+        if box.status == 8 and box.shipped_tick < 0:
+            problems.append(f"box {box.id} is shipped without a shipped_tick")
         expected = STATUS_CONTAINER.get(box.status)
         if expected is None:
             if container_of(world, box.id):
@@ -99,12 +107,15 @@ def _check_containers(world: World) -> list[str]:
         problems.append("infeed over capacity")
     if len(world.staging) > STAGING_CAPACITY:
         problems.append("staging over capacity")
+    if len(world.assembler) > ASSEMBLY_CAPACITY:
+        problems.append("assembler over capacity")
     if len(world.belts) != len(world.layout.belts):
         problems.append("belt list disagrees with the layout")
     seen: dict[int, str] = {}
     places: list[tuple[str, list[int]]] = [
         ("infeed", world.infeed),
         ("staging", world.staging),
+        ("assembler", world.assembler),
         *((f"belt_{index}", belt.slots) for index, belt in enumerate(world.belts)),
     ]
     for name, container in places:
@@ -155,11 +166,20 @@ def _check_counters(world: World) -> list[str]:
             problems.append(f"counter {name} is negative")
     if counters["arrivals"] != counters["admitted"] + counters["rejected"]:
         problems.append("conservation broken: arrivals != admitted + rejected")
-    in_system = world.in_system()
-    if counters["admitted"] != counters["delivered"] + counters["dropped"] + in_system:
-        problems.append("conservation broken: admitted != delivered + dropped + in system")
-    if counters["admitted"] != len(world.boxes):
-        problems.append("admitted disagrees with the box list length")
+    if counters["admitted"] != (
+        counters["shipped"] + counters["dropped"] + world.in_system() + counters["combined"]
+    ):
+        problems.append("conservation broken: admitted != shipped + dropped + combined + in system")
+    if counters["combined"] > counters["admitted"]:
+        problems.append("combined exceeds admissions")
+    consumed = sum(1 for box in world.boxes if box.status == 9)
+    if consumed != 2 * counters["combined"]:
+        problems.append("consumed raw boxes disagree with the combination count")
+    shelf = world.shelf_stock()
+    if counters["delivered"] != counters["shipped"] + shelf:
+        problems.append("shelf stock disagrees with delivered and shipped")
+    if counters["admitted"] + counters["combined"] != len(world.boxes):
+        problems.append("admitted + combined disagrees with the box list length")
     return problems
 
 

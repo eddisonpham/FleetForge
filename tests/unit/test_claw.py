@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.helpers import add_belt_box, add_staging_box, base_world
+from tests.helpers import add_belt_box, base_world
 
 from fleetforge.catalogue.entities import (
     CLAW_HOLDING,
@@ -11,10 +11,11 @@ from fleetforge.catalogue.entities import (
     CLAW_RELEASE,
     CLAW_RELEASING,
     CLAW_TRANSFERRING,
+    STATUS_ASSEMBLING,
     STATUS_DROPPED,
     STATUS_HELD,
-    STATUS_STAGING,
 )
+from fleetforge.catalogue.materials import ASSEMBLY_CAPACITY
 from fleetforge.dynamics.claw import update_claw
 from fleetforge.dynamics.masks import claw_mask
 
@@ -43,7 +44,7 @@ def test_acquire_timeline() -> None:
 
 
 def test_release_timeline() -> None:
-    """T-CLW-2: RELEASE at t+3 reaches RELEASING at t+6 and staging at t+7."""
+    """T-CLW-2: RELEASE at t+3 reaches RELEASING at t+6 and the assembler at t+7."""
     world, box = world_with_payload()
     ticks = []
     for tick in range(20):
@@ -60,9 +61,10 @@ def test_release_timeline() -> None:
     assert ticks[3] == (CLAW_TRANSFERRING, 3)
     assert ticks[6] == (CLAW_RELEASING, 0)
     assert ticks[7] == (CLAW_IDLE, 0)
-    assert world.staging == [box]
-    assert world.box(box).status == STATUS_STAGING
-    assert world.box(box).processed == 1
+    assert world.staging == []
+    assert world.assembler == [box]
+    assert world.box(box).status == STATUS_ASSEMBLING
+    assert world.box(box).processed == 0
     assert world.counters.exit_transfer == 1
 
 
@@ -89,7 +91,7 @@ def test_grasp_failure_overlay() -> None:
 
 
 def test_payload_drop_overlay() -> None:
-    """T-CLW-4: probability 1000 always drops at release; staging unchanged."""
+    """T-CLW-4: probability 1000 always drops at release; the assembler is unchanged."""
     world, box = world_with_payload()
     world.overlays.payload_drop = 1000
     for tick in range(10):
@@ -98,15 +100,17 @@ def test_payload_drop_overlay() -> None:
         update_claw(world, action, 0)
     assert world.claw.phase == CLAW_IDLE
     assert world.claw.held_box == -1
-    assert world.staging == []
+    assert world.assembler == []
     assert world.box(box).status == STATUS_DROPPED
     assert world.counters.dropped == 1
 
 
-def test_full_staging_waits_then_completes() -> None:
-    """T-CLW-5: a full staging keeps the claw waiting in RELEASING with the payload."""
+def test_full_assembler_waits_then_completes() -> None:
+    """T-CLW-5: a full assembler keeps the claw waiting in RELEASING with the payload."""
     world, box = world_with_payload()
-    add_staging_box(world, 2)
+    for index in range(ASSEMBLY_CAPACITY):
+        filler = world.add_box(STATUS_ASSEMBLING, 0, material=index % 3)
+        world.assembler.append(filler.id)
     for tick in range(10):
         world.tick = tick
         action = CLAW_PICK if tick == 0 else CLAW_RELEASE if tick == 3 else 0
@@ -115,11 +119,11 @@ def test_full_staging_waits_then_completes() -> None:
     assert world.claw.held_box == box
     assert world.counters.dropped == 0
     transfers = world.counters.exit_transfer
-    world.staging.pop(0)
+    world.assembler.pop(0)
     update_claw(world, 0, 0)
     assert world.claw.phase == CLAW_IDLE
     assert world.claw.held_box == -1
-    assert world.staging[-1] == box
+    assert world.assembler[-1] == box
     assert world.counters.exit_transfer == transfers + 1
 
 

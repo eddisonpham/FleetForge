@@ -64,3 +64,15 @@ Out-of-scope ideas, deferred work and discovered debt. Nothing here is built dur
   A lane-per-line tool set (or a lane index picker) would close this.
 - Roadmap match: 0.5 Builder
 - Size: M
+
+## B-013: A database for episode queries
+- Description: episodes are immutable folders (`manifest.json`, Parquet tables, `summary.json`). Nothing queries them except a directory listing. A SQLite or DuckDB index over `runs/` would make history, leaderboards and multi-episode analysis fast, and a small cache would help the episode list. Not built now: the workload is append-only and file-based, the spec keeps runs as folders (docs/07), and adding a database would not change a single simulation result.
+- Why: useful once there are hundreds of episodes or a multi-user service.
+
+## B-014: Cache derived episode views
+- Description: `read_episode` re-reads Parquet on every request. A bounded in-process cache keyed by episode id and mtime would cut replay and validation latency. Not needed at the current sizes (600 ticks, one viewer).
+- Why: performance only; no behaviour change.
+
+## B-015: Material recipes beyond pairs
+- Description: products are assembled from two raw materials. A recipe table with three inputs, a per-recipe cycle time, and a choice of which recipe to run would make the factory closer to a production chain. Out of scope for this release (docs/01).
+- Why: a larger world model, and the agents, masks and rewards would need a new action.

@@ -1,11 +1,12 @@
 {
   "catalogue_version": "1.0.0",
-  "chain_digest": "528ca63d10c793f4398f902b315637b9146f8eea3d356b9dccc7cbc794493224",
+  "chain_digest": "a138d488151c771612a17ae754e1d919042fe838ddc3aeae494d275f7a3965ec",
   "controller": "random_valid",
   "final_counters": {
     "admitted": 6,
     "arrivals": 51,
     "blocked_moves": 0,
+    "combined": 0,
     "delivered": 0,
     "dropped": 0,
     "exit_supply": 0,
@@ -13,35 +14,36 @@
     "exit_transport": 0,
     "grasp_failures": 0,
     "invalid_actions": 0,
-    "rejected": 45
+    "rejected": 45,
+    "shipped": 0
   },
   "samples": [
     {
-      "state_hash": "54ee859d3e74d0d7ac2098b02609b21c12ae9bd27330969b53e1fa83b2a3c01b",
+      "state_hash": "8a730cc9f266e71a5720bf6492ed4390086f2519f77575f4ba30009864543c4e",
       "tick": 0
     },
     {
-      "state_hash": "a6815f15701a6c5ed31628bf25f02f6710e12f72090ab94b54dc4f36cdf60324",
+      "state_hash": "c2ad06c8e29b3a3a1739fd95524e3c3a2f813d70817a8732136129db63f45b20",
       "tick": 100
     },
     {
-      "state_hash": "45745ebb868031c677f1d4d42b59358ff59a8a22905a65af615926c3a8ecc357",
+      "state_hash": "c7705c11d09023781c291aaee3ec9335c9d1e77ea82ed7e8df8872997ae537f0",
       "tick": 200
     },
     {
-      "state_hash": "330cd9255937cf3a7b32737a6b1a9ec0d35e52dd36c835c24a079a31e4b45ed2",
+      "state_hash": "b6b16e3a543f5fb45f45908ad66dbf50b123f0fab06de1e5f26f59092a555925",
       "tick": 300
     },
     {
-      "state_hash": "1a6ecf6136de44509d002caac95871e06e47f6ca60abd51c201fc73a8805df4b",
+      "state_hash": "a9e0b2f5bbe0290f705e12a4aaf5f55f37de4064fae1dd48109297f31c80142f",
       "tick": 400
     },
     {
-      "state_hash": "024f9b2a5ec248c56ca599a5398c5d58b145fe04b41f62714486255fab1d32c5",
+      "state_hash": "42633f58572098d4065accee4081b4d4c76c1ad3392af18d14a94a8ba1e2fc30",
       "tick": 500
     },
     {
-      "state_hash": "cff07ecdd541817aa588b9345a4f637685a6839c2e4b19d52593f085f0d40498",
+      "state_hash": "318bc94b73cacea00ac4ec30b7ad72ccfafbdfab13babd5ccbb8e29a2dd44d66",
       "tick": 600
     }
   ],

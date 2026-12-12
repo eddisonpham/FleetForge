@@ -23,7 +23,9 @@ PLANTS = [DEFAULT_LAYOUT.id, *PLANT_LAYOUTS]
 CONTROLLERS = ("dispatch", "fixed_roles", "greedy_nearest", "recovery_aware")
 TICKS = 300
 STUCK = 120
-MIN_DELIVERIES = TICKS // 20
+# A delivered product needs two raw boxes, so the finished-goods rate is about half the
+# raw-material rate the same plants reached before the assembler (D-044).
+MIN_DELIVERIES = TICKS // 40
 
 
 def scenario_for(plant: str):

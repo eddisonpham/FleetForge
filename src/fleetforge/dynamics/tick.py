@@ -6,11 +6,13 @@ from dataclasses import dataclass, field
 
 from fleetforge.catalogue.entities import agent_names
 from fleetforge.dynamics.amr import resolve_amr
+from fleetforge.dynamics.assembly import update_assembly
 from fleetforge.dynamics.belts import advance_belts
 from fleetforge.dynamics.claw import update_claw
 from fleetforge.dynamics.demand import apply_demand
 from fleetforge.dynamics.masks import masks
 from fleetforge.dynamics.rewards import reward_components, scalars
+from fleetforge.dynamics.van import update_van
 from fleetforge.scenario.models import Scenario
 from fleetforge.world.state import World
 
@@ -69,8 +71,10 @@ def apply_tick(
 
     apply_demand(world, scenario, world_seed)
     update_claw(world, harness["claw_0"], world_seed)
+    update_assembly(world)
     for index in range(len(world.amrs)):
         resolve_amr(world, index, harness[f"amr_{index}"])
+    update_van(world)
     advance_belts(world)
 
     components = reward_components(world, before, penalized)

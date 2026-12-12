@@ -23,9 +23,11 @@ class Box:
 
     id: int
     status: int
+    material: int = 0
     processed: int = 0
     arrival_tick: int = 0
     delivered_tick: int = -1
+    shipped_tick: int = -1
 
 
 @dataclass(slots=True)
@@ -90,12 +92,23 @@ class Counters:
     exit_supply: int = 0
     exit_transport: int = 0
     exit_transfer: int = 0
+    combined: int = 0
+    shipped: int = 0
 
     def as_dict(self) -> dict[str, int]:
         return {name: int(getattr(self, name)) for name in COUNTER_NAMES}
 
     def bump(self, name: str, amount: int = 1) -> None:
         setattr(self, name, int(getattr(self, name)) + amount)
+
+
+@dataclass(slots=True)
+class Van:
+    """The delivery van: parked away (timer to the next visit) or docked and loading."""
+
+    phase: int = 0
+    timer: int = 50
+    load: int = 0
 
 
 @dataclass(slots=True)
@@ -112,6 +125,8 @@ class World:
     belts: list[Belt] = field(default_factory=list)
     claw: Claw = field(default_factory=Claw)
     staging: list[int] = field(default_factory=list)
+    assembler: list[int] = field(default_factory=list)
+    van: Van = field(default_factory=Van)
     amrs: list[Amr] = field(default_factory=list)
     boxes: list[Box] = field(default_factory=list)
     overlays: Overlays = field(default_factory=Overlays)
@@ -122,15 +137,25 @@ class World:
         """Box record by id (ids are dense and assigned in admission order)."""
         return self.boxes[box_id]
 
-    def add_box(self, status: int, arrival_tick: int, processed: int = 0) -> Box:
+    def add_box(self, status: int, arrival_tick: int, processed: int = 0, material: int = 0) -> Box:
         """Append a box with the next id and count the admission."""
-        box = Box(id=len(self.boxes), status=status, processed=processed, arrival_tick=arrival_tick)
+        box = Box(
+            id=len(self.boxes),
+            status=status,
+            material=material,
+            processed=processed,
+            arrival_tick=arrival_tick,
+        )
         self.boxes.append(box)
         return box
 
     def in_system(self) -> int:
-        """Boxes that are neither delivered nor dropped."""
-        return sum(1 for box in self.boxes if box.status not in (5, 6))
+        """Boxes still inside the building (not dropped, shipped or consumed by the assembler)."""
+        return sum(1 for box in self.boxes if box.status not in (6, 8, 9))
+
+    def shelf_stock(self) -> int:
+        """Delivered boxes the van has not taken yet."""
+        return sum(1 for box in self.boxes if box.status == 5)
 
     def belt_counts(self) -> list[int]:
         """Occupied slot counts, one per conveyor line in layout order."""
@@ -149,4 +174,4 @@ class World:
         return self.belts[-1]
 
 
-__all__ = ["Amr", "Belt", "Box", "Claw", "Counters", "Overlays", "World"]
+__all__ = ["Amr", "Belt", "Box", "Claw", "Counters", "Overlays", "Van", "World"]

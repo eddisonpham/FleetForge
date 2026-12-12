@@ -71,7 +71,7 @@ def test_hello_and_frame() -> None:
         assert hello["speed"] == 5 and hello["human_wait"] is True
         assert hello["scenario"]["name"] == "nominal"
         assert frame["type"] == "frame" and frame["tick"] == 0
-        assert len(frame["state"]) == 54
+        assert len(frame["state"]) == 59
         assert set(frame["masks"]) == {"amr_0", "amr_1", "claw_0"}
     assert created["hello"]["layout"]["grid"] == {"width": 20, "height": 12}
     api()[0].delete(f"/api/sessions/{session_id}")

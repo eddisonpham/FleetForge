@@ -393,3 +393,33 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 - Reason: Verified in a real browser: 22 tool buttons all measure at least 18 px high, a pallet, bin, charger and barrier each land on the clicked cell, and erase clears them.
 - Impact: `frontend/src/styles.css`; `work/builder_props_check.py` is the new browser check.
 - Reversible: yes
+
+### D-044: Materials and an assembler that combines two raw boxes into a product
+- Step: 39
+- Context: The product owner asked for a Factorio-style material simulation: certain materials must be combined to make a desired material. Until now every box was identical and the claw "processed" it in one step.
+- Decision: Three raw materials (wood 0, metal 1, plastic 2) arrive in a balanced cycle and three recipes combine two different raws into one product: wood+metal = crate, metal+plastic = panel, wood+plastic = bin (products 3..5). The claw releases into a new assembler buffer (capacity 4) instead of staging; one assembler step per tick consumes the two oldest raw boxes (status CONSUMED 9) and appends the product to staging (status STAGING, processed 1). A box id is global and dense; `admitted` counts raw arrivals, `combined` counts products. Raw material = `(admitted ordinal + keyed offset) % 3` (stream `material`), so consecutive arrivals always differ and the two oldest buffer boxes always combine: the line cannot jam on one material. Box records gain `material` and `shipped_tick`.
+- Alternatives considered: a single recipe with a fixed pair (rejected: no choice, no material mix); combining at random (rejected: can starve forever); one buffer per material (rejected: larger change, same behaviour); product ids in a separate space (rejected: breaks the dense id contract of docs/04).
+- Reason: Every scenario runs 300 ticks with zero invariant failures; a nominal 600-tick episode validates deep (V1-V15) with 38 admitted, 17 combined, 17 delivered and 15 shipped.
+- Golden impact: every state hash changes (new counters, box fields, assembler and van in the canonical state); all 14 traces were regenerated on purpose with `scripts/make_goldens.py --force`.
+- Impact: `catalogue/{materials,entities}.py`, `world/{state,canonical,snapshot,invariants,privileged,build}.py`, `dynamics/{demand,claw,assembly,van,tick}.py`, `recording/{schema,writer,summary,validators}.py`, `docs/04`, `tests/unit/test_materials.py`.
+- Reversible: yes (the assembler is one module and one tick line)
+
+### D-045: A delivery van removes products, and every episode reports profit and cost
+- Step: 39
+- Context: The shelf was a sink: products accumulated and nothing ever left the building, so the storage area did nothing. The owner asked for a final delivery stage that removes packages for good, and for a net profit and cost calculation inside each simulation.
+- Decision: A delivery van visits every 90 ticks, docks for 8 ticks and takes up to 6 shelf products per visit (oldest first). A shipped box gets status SHIPPED 8 and `shipped_tick`; it never changes again, so the shelf is now a real buffer. Economics are integers in `catalogue/materials.py`: product prices 800/900/1000, feedstock 60 per raw box, operating 1 per tick, holding 2 per shelf box-tick, drop 250, rejection 40, blocked move 1, invalid action 5. `catalogue/economics.py` computes revenue, every cost line, total cost and net profit; `summary.json` carries an `economics` block and each live frame carries the same block computed from the session's accumulated holding ticks.
+- Alternatives considered: removing boxes at the shelf drop cell immediately (rejected: no storage, no holding cost); a van driven by an agent (rejected: a new action space, out of scope); per-material prices only (rejected: products are what earn).
+- Reason: Nominal seed 7: revenue 13,700, costs 4,254 (feedstock 2,280, holding 1,374, operating 600), profit 9,446, 15 shipped of 17 delivered.
+- Golden impact: covered by D-044.
+- Impact: `catalogue/{materials,economics}.py`, `dynamics/van.py`, `recording/summary.py`, `server/sessions.py`, `docs/04`, `docs/07`.
+- Reversible: yes
+
+### D-046: The shelf is drawn on real shelf cells, the van is an entity, and the UI leads with money
+- Step: 39
+- Context: The owner reported that delivered boxes "hang in mid air" after being placed, that the storage area did nothing, and asked for a better logo and a better UI.
+- Decision: Delivered products are drawn only on `layout.cells.shelf` cells, one per cell per layer (top layer at y 0.62 + 0.32), and the count is `delivered - shipped`, so a shipped product disappears. A white delivery van with a blue stripe and one crate per loaded product is built from the shelf bounding box; it waits off the floor and slides into the dock while `van_phase` is DOCKED. Raw boxes take the colour of their material by id modulo 3 in live and replay frames alike; products use one amber colour. The Metrics panel leads with shelf stock, products made, shipments, net profit, revenue and cost and then the raw counters; the legend lists wood, metal, plastic, product, shelf stock and the van. The header and favicon use a generated isometric logo (`frontend/public/logo.png`). The design rules and the screenshot check live in the new skill `.claude/skills/ff-ui-design/SKILL.md`.
+- Alternatives considered: colouring products per recipe by sending a material map in every frame (rejected: replay frames would lose it); keeping the fixed twelve meshes beside the shelf drop (rejected: they floated and never shrank); a CSS-only logo mark (rejected: the owner asked for an image).
+- Reason: Screenshots at tick 600 show shelf stock 3 resting on the rack, a clean run with zero console errors, and `net profit 9,712 | revenue 14,000 | cost 4,288` in the panel.
+- Golden impact: none (viewer only).
+- Impact: `frontend/src/{model,scene,ui}`, `frontend/index.html`, `frontend/src/styles.css`, `frontend/public/logo.png`, `frontend/tests/state.test.ts`, `tests/e2e/test_viewer_layout.py`, `work/swarm/agents/*`, `docs/10`, `README.md`.
+- Reversible: yes

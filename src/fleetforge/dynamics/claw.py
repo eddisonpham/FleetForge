@@ -10,11 +10,11 @@ from fleetforge.catalogue.entities import (
     CLAW_RELEASE,
     CLAW_RELEASING,
     CLAW_TRANSFERRING,
-    STAGING_CAPACITY,
+    STATUS_ASSEMBLING,
     STATUS_DROPPED,
     STATUS_HELD,
-    STATUS_STAGING,
 )
+from fleetforge.catalogue.materials import ASSEMBLY_CAPACITY
 from fleetforge.rng import STREAM_GRASP, draw_mod
 from fleetforge.world.state import World
 
@@ -71,12 +71,11 @@ def _resolve_release(world: World, world_seed: int) -> None:
             world.claw.phase = CLAW_IDLE
             world.claw.timer = 0
             return
-    if len(world.staging) < STAGING_CAPACITY:
+    if len(world.assembler) < ASSEMBLY_CAPACITY:
         box_id = world.claw.held_box
         box = world.box(box_id)
-        box.status = STATUS_STAGING
-        box.processed = 1
-        world.staging.append(box_id)
+        box.status = STATUS_ASSEMBLING
+        world.assembler.append(box_id)
         world.counters.bump("exit_transfer")
         world.claw.held_box = -1
         world.claw.phase = CLAW_IDLE

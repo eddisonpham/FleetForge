@@ -110,8 +110,8 @@ def test_start_session() -> None:
             start_session(page)
             assert page.inner_text("#run-state").strip().lower() == "paused"
             assert page.locator(".agent-card").count() == 3
-            assert page.locator("#metrics dt").count() == 12
-            assert page.locator("#metrics dd").count() == 12
+            assert page.locator("#metrics dt").count() == 14
+            assert page.locator("#metrics dd").count() == 14
             assert tick(page) == 0
             assert_clean(errors)
 

@@ -81,7 +81,7 @@ def test_trajectory_is_complete() -> None:
     ticks = parquet_column(folder, "trajectory", "tick")
     states = parquet_column(folder, "trajectory", "state")
     assert ticks == list(range(HORIZON + 1)), (len(ticks), ticks[:3], ticks[-3:])
-    assert all(len(state) == 54 for state in states)
+    assert all(len(state) == 59 for state in states)
     agents = set(parquet_column(folder, "agent_steps", "agent"))
     assert agents == {"amr_0", "amr_1", "claw_0"}, agents
     actions = set(parquet_column(folder, "agent_steps", "action"))

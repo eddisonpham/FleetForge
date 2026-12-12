@@ -79,7 +79,7 @@ def test_session_creation() -> None:
     body = created.json()
     assert body["hello"]["type"] == "hello"
     assert body["hello"]["agents"] == ["amr_0", "amr_1", "claw_0"]
-    assert len(body["frame"]["state"]) == 54
+    assert len(body["frame"]["state"]) == 59
     assert body["frame"]["tick"] == 0
     http.delete(f"/api/sessions/{body['session_id']}")
 
@@ -119,7 +119,7 @@ def test_frames_and_cap() -> None:
     first = http.get(f"/api/episodes/{episode_id}/frames?start=0&stop=3").json()
     assert first["from"] == 0 and first["to"] == 3
     assert len(first["frames"]) == 3
-    assert len(first["frames"][0]["state"]) == 54
+    assert len(first["frames"][0]["state"]) == 59
     assert first["frames"][0]["tick"] == 0
     capped = http.get(f"/api/episodes/{episode_id}/frames?start=0&stop=5000").json()
     assert capped["total"] == 1201, capped["total"]
@@ -202,7 +202,7 @@ def test_custom_layout() -> None:
     layout_id = body["hello"]["layout"]["id"]
     assert layout_id.startswith("custom-"), layout_id
     assert body["hello"]["layout"]["cells"]["belt_a"] == custom_layout()["cells"]["belt_a"]
-    assert len(body["frame"]["state"]) == 54
+    assert len(body["frame"]["state"]) == 59
     session_id = body["session_id"]
     saved = http.post(f"/api/sessions/{session_id}/save").json()["episode_id"]
     assert (runs / saved / "layout.json").is_file()
@@ -221,7 +221,7 @@ def test_four_amr_layout() -> None:
     assert created.status_code == 200, created.text
     body = created.json()
     assert body["hello"]["agents"] == ["amr_0", "amr_1", "amr_2", "amr_3", "claw_0"]
-    assert len(body["frame"]["state"]) == 62, len(body["frame"]["state"])
+    assert len(body["frame"]["state"]) == 67, len(body["frame"]["state"])
     assert len(body["hello"]["layout"]["amr_starts"]) == 4
     episode_id = http.post(f"/api/sessions/{body['session_id']}/save").json()["episode_id"]
     detail = http.get(f"/api/episodes/{episode_id}").json()

@@ -6,7 +6,7 @@ import copy
 from typing import Any
 
 from fleetforge.scenario.layouts import DEFAULT_LAYOUT, LayoutSpec
-from fleetforge.world.state import Amr, Belt, Box, Claw, Counters, Overlays, World
+from fleetforge.world.state import Amr, Belt, Box, Claw, Counters, Overlays, Van, World
 
 
 def snapshot_world(world: World) -> World:
@@ -37,6 +37,12 @@ def from_dict(data: dict[str, Any], layout: LayoutSpec | None = None) -> World:
             held_box=int(data["claw"]["held_box"]),
         ),
         staging=[int(value) for value in data["staging"]],
+        assembler=[int(value) for value in data["assembler"]],
+        van=Van(
+            phase=int(data["van"]["phase"]),
+            timer=int(data["van"]["timer"]),
+            load=int(data["van"]["load"]),
+        ),
         amrs=[
             Amr(x=int(amr["x"]), y=int(amr["y"]), carrying=int(amr["carrying"]))
             for amr in data["amrs"]
@@ -45,9 +51,11 @@ def from_dict(data: dict[str, Any], layout: LayoutSpec | None = None) -> World:
             Box(
                 id=int(box["id"]),
                 status=int(box["status"]),
+                material=int(box["material"]),
                 processed=int(box["processed"]),
                 arrival_tick=int(box["arrival_tick"]),
                 delivered_tick=int(box["delivered_tick"]),
+                shipped_tick=int(box["shipped_tick"]),
             )
             for box in data["boxes"]
         ],
@@ -84,14 +92,22 @@ def _as_mapping(world: World) -> dict[str, Any]:
             "held_box": world.claw.held_box,
         },
         "staging": list(world.staging),
+        "assembler": list(world.assembler),
+        "van": {
+            "phase": world.van.phase,
+            "timer": world.van.timer,
+            "load": world.van.load,
+        },
         "amrs": [{"x": amr.x, "y": amr.y, "carrying": amr.carrying} for amr in world.amrs],
         "boxes": [
             {
                 "id": box.id,
                 "status": box.status,
+                "material": box.material,
                 "processed": box.processed,
                 "arrival_tick": box.arrival_tick,
                 "delivered_tick": box.delivered_tick,
+                "shipped_tick": box.shipped_tick,
             }
             for box in world.boxes
         ],

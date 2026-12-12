@@ -17,6 +17,7 @@ from fleetforge.catalogue.entities import (
     CLAW_HOLDING,
     CLAW_PICK,
     CLAW_RELEASE,
+    STATUS_ASSEMBLING,
     STATUS_CARRIED,
     STATUS_DELIVERED,
     STATUS_INFEED,
@@ -72,18 +73,31 @@ def test_one_box_through_every_status() -> None:
 
     sim.step({"amr_0": 0, "amr_1": 0, "claw_0": CLAW_RELEASE})
     step_n(sim, NOOP, 4)
-    assert world.box(box_id).status == STATUS_STAGING
-    assert world.staging == [box_id]
+    assert world.box(box_id).status == STATUS_ASSEMBLING
+    assert world.assembler == [box_id]
     assert world.counters.exit_transfer == 1
+
+    # A second raw material joins the buffer; the assembler combines the pair at once.
+    second = world.add_box(STATUS_ASSEMBLING, 1, material=(world.box(box_id).material + 1) % 3)
+    world.assembler.append(second.id)
+    world.counters.bump("arrivals")
+    world.counters.bump("admitted")
+    sim.step(NOOP)
+    assert world.counters.combined == 1
+    assert world.box(box_id).status == 9
+    product_id = world.staging[0]
+    assert world.box(product_id).status == STATUS_STAGING
+    assert world.box(product_id).processed == 1
 
     sim.step({"amr_0": 0, "amr_1": AMR_UP, "claw_0": 0})
     sim.step({"amr_0": 0, "amr_1": AMR_UP, "claw_0": 0})
     sim.step({"amr_0": 0, "amr_1": AMR_PICK, "claw_0": 0})
     sim.step({"amr_0": 0, "amr_1": AMR_RIGHT, "claw_0": 0})
     sim.step({"amr_0": 0, "amr_1": AMR_DROP, "claw_0": 0})
-    assert world.box(box_id).status == STATUS_DELIVERED
-    assert world.box(box_id).delivered_tick == sim.tick - 1
+    assert world.box(product_id).status == STATUS_DELIVERED
+    assert world.box(product_id).delivered_tick == sim.tick - 1
     assert world.counters.delivered == 1
+    assert world.shelf_stock() == 1
     assert check_invariants(world) == []
 
 

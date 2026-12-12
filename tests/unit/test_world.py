@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from tests.helpers import add_belt_box, add_everything_world, add_infeed_box, base_world
 
+from fleetforge.catalogue.entities import INFEED_CAPACITY
 from fleetforge.scenario import load_scenario
 from fleetforge.world import (
     VECTOR_LENGTH,
@@ -20,6 +21,7 @@ from fleetforge.world import (
     state_hash,
 )
 from fleetforge.world.build import build_initial_world
+from fleetforge.world.privileged import BELT_COUNT_INDEX, amr_offset, vector_length
 
 
 def test_initial_world_matches_spec() -> None:
@@ -121,13 +123,16 @@ def test_snapshot_is_deep_and_roundtrips() -> None:
 def test_privileged_vector_shape() -> None:
     world = add_everything_world()
     vector = privileged_vector(world)
-    assert len(vector) == VECTOR_LENGTH == 54
+    assert len(vector) == VECTOR_LENGTH == vector_length(2, 2)
     assert vector[0] == 0
-    assert vector[12] == 1
-    assert vector[19] == 2
-    assert vector[40:44] == [2, 7, -1, 0]
-    assert vector[48:53] == [0, 0, 0, 1000, 0]
-    assert vector[53] == 0
+    infeed_count = BELT_COUNT_INDEX - 1 - INFEED_CAPACITY
+    assert vector[infeed_count] == 1
+    assert vector[BELT_COUNT_INDEX] == 2
+    assert vector[amr_offset(vector) : amr_offset(vector) + 4] == [2, 7, -1, 0]
+    base = len(vector) - 9
+    assert vector[base : base + 5] == [0, 0, 0, 1000, 0]
+    assert vector[base + 5] == 0
+    assert vector[base + 6 : base + 9] == [0, world.van.timer, 0]
 
 
 @pytest.mark.parametrize(

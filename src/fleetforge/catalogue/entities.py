@@ -100,6 +100,9 @@ STATUS_STAGING: Final = 3
 STATUS_CARRIED: Final = 4
 STATUS_DELIVERED: Final = 5
 STATUS_DROPPED: Final = 6
+STATUS_ASSEMBLING: Final = 7
+STATUS_SHIPPED: Final = 8
+STATUS_CONSUMED: Final = 9
 BOX_STATUS_NAMES: Final = (
     "INFEED",
     "ON_BELT",
@@ -108,6 +111,9 @@ BOX_STATUS_NAMES: Final = (
     "CARRIED",
     "DELIVERED",
     "DROPPED",
+    "ASSEMBLING",
+    "SHIPPED",
+    "CONSUMED",
 )
 
 # --- Claw phases (docs/04 section 4) --------------------------------------
@@ -131,6 +137,8 @@ COUNTER_NAMES: Final = (
     "exit_supply",
     "exit_transport",
     "exit_transfer",
+    "combined",
+    "shipped",
 )
 
 # --- Overlay defaults (docs/06 section 2) ---------------------------------

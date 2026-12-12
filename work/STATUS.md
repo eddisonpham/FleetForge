@@ -1,8 +1,9 @@
 # STATUS
 
-Last updated: 2026-12-12, black-box swarm over every pipeline stage (after step 38)
+Last updated: 2026-12-12, materials, assembly, delivery van, profit and the new viewer (step 39)
 
 ## Current position
+- Step 39 (materials and economics) is complete. Three raw materials (wood, metal, plastic) combine in an assembler into six products; the shelf is a real buffer and a delivery van ships products out of the building; every episode and every live frame reports revenue, costs and net profit (D-044, D-045). The viewer draws products on real shelf cells, shows the van, colours boxes by material, leads the Metrics panel with shelf stock, products, shipments and profit, and uses a generated logo (D-046). Measured on nominal seed 7 at 600 ticks: 38 admitted, 17 combined, 17 delivered, 15 shipped, revenue 13,700, cost 4,254, profit 9,446; all 14 goldens were regenerated on purpose.
 - Current step: 38 Second supply lane in the builder — complete (D-038). Steps 22 to 37 are complete.
 - Black-box swarm: `work/swarm/master.py` runs nine isolated agents (107 cases) in parallel against the installed CLI, the real HTTP/WebSocket server, the built viewer in Chromium, and the documented Python API. Measured 107 passed, 0 failed, 0 skipped in 190 s. The master refuses to pass when a planned case did not run, and each stage of the pipeline has at least one case. Two product bugs surfaced and are fixed with tests: `sensor_dropout` injections always failed from the viewer (the `agents` count was not sent, and the field defaulted to 7 on a two-AMR floor), and `native_available` reported true while the native backend refused to run, which also made `fleetforge bench` exit 2 (D-041 to D-043).
 - Recording finding: the runner and the recorder hashed every tick separately and every save re-validated the episode it had just written. Recording now hashes once per tick and benchmarks skip the write-time pass: 3,032 -> 7,766 ticks/s on a 600-tick episode (+156%), headless unchanged at about 12,100 ticks/s, episode content and chain digests identical.

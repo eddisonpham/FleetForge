@@ -59,8 +59,10 @@ BOXES_SCHEMA = pa.schema(
         ("box_id", pa.int32()),
         ("arrival_tick", pa.int32()),
         ("final_status", pa.int32()),
+        ("material", pa.int32()),
         ("processed", pa.int32()),
         ("delivered_tick", pa.int32()),
+        ("shipped_tick", pa.int32()),
         ("time_in_system", pa.int32()),
     ]
 )

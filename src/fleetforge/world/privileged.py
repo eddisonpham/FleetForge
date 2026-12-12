@@ -1,9 +1,10 @@
 """Privileged state vector (docs/09 section 3).
 
-The vector starts with a fixed 20-integer prefix (tick, counters, infeed, line count), then one
+The vector starts with a prefix (tick, every counter, infeed, line count), then one
 seven-integer block per conveyor line (speed, progress, five slots), the claw, staging, four
-integers per AMR, the overlays and the active-event count. A layout with two lines and two AMRs
-therefore produces 54 integers; extra lines add seven each and extra AMRs add four each.
+integers per AMR, the overlays, the active-event count and the van block
+(phase, timer, load). A layout with two lines and two AMRs therefore produces 59 integers;
+extra lines add seven each and extra AMRs add four each.
 """
 
 from __future__ import annotations
@@ -16,10 +17,19 @@ from fleetforge.catalogue.entities import (
 )
 from fleetforge.world.state import World
 
-VECTOR_LENGTH = 54
 BELT_BLOCK = BELT_SLOTS + 2
-BELT_COUNT_INDEX = 19
-BELTS_START = 20
+BELT_COUNT_INDEX = 1 + len(COUNTER_NAMES) + 1 + INFEED_CAPACITY
+BELTS_START = BELT_COUNT_INDEX + 1
+VAN_TAIL = 3
+
+
+def vector_length(belt_count: int, amr_count: int) -> int:
+    """Length of the privileged vector for a layout with these counts."""
+    blocks = 3 + 1 + STAGING_CAPACITY + 4 * amr_count + 6 + VAN_TAIL
+    return BELTS_START + BELT_BLOCK * belt_count + blocks
+
+
+VECTOR_LENGTH = vector_length(2, 2)
 
 
 def _slots(slots: list[int]) -> list[int]:
@@ -55,12 +65,10 @@ def privileged_vector(world: World) -> list[int]:
     vector.append(world.overlays.demand_mult)
     vector.append(world.overlays.sensor_mask)
     vector.append(len(world.active_events))
+    vector.append(world.van.phase)
+    vector.append(world.van.timer)
+    vector.append(world.van.load)
     return vector
-
-
-def vector_length(belt_count: int, amr_count: int) -> int:
-    """Length of the privileged vector for a layout with these counts."""
-    return BELTS_START + BELT_BLOCK * belt_count + 3 + 1 + STAGING_CAPACITY + 4 * amr_count + 6
 
 
 def belt_count_of(state: list[int]) -> int:
@@ -78,6 +86,16 @@ def amr_offset(state: list[int]) -> int:
     return claw_offset(state) + 3 + 1 + STAGING_CAPACITY
 
 
+def van_offset(state: list[int]) -> int:
+    """Index of the van block in a privileged vector."""
+    return len(state) - VAN_TAIL
+
+
+def counter_index(name: str) -> int:
+    """Index of a counter in a privileged vector."""
+    return 1 + COUNTER_NAMES.index(name)
+
+
 def vector_index(name: str) -> int:
     """Named index into the two-line privileged vector for the fields the viewer needs."""
     names = ["tick", *COUNTER_NAMES, "infeed_count"]
@@ -91,7 +109,7 @@ def vector_index(name: str) -> int:
     for amr in range(2):
         names += [f"amr_{amr}_{field}" for field in ("x", "y", "carrying", "processed")]
     names += ["grasp_fail", "payload_drop", "amr_unavail", "demand_mult", "sensor_mask"]
-    names += ["active_event_count"]
+    names += ["active_event_count", "van_phase", "van_timer", "van_load"]
     return names.index(name)
 
 
@@ -99,11 +117,14 @@ __all__ = [
     "BELT_BLOCK",
     "BELT_COUNT_INDEX",
     "BELTS_START",
+    "VAN_TAIL",
     "VECTOR_LENGTH",
     "amr_offset",
     "belt_count_of",
     "claw_offset",
+    "counter_index",
     "privileged_vector",
+    "van_offset",
     "vector_index",
     "vector_length",
 ]

@@ -128,11 +128,11 @@ One row per event (docs/06 section 3): event_id, type, family, target, target_in
 
 ### 5.5 boxes.parquet
 
-One row per admitted box: box_id, arrival_tick, final_status, processed, delivered_tick, time_in_system (delivered_tick minus arrival_tick, or -1).
+One row per box record: box_id, arrival_tick, final_status, material, processed, delivered_tick, shipped_tick, time_in_system (shipped_tick when shipped, else delivered_tick, minus arrival_tick, or -1). There is one row per admission and one per assembled product, so the row count is `admitted + combined` (D-044).
 
 ### 5.6 summary.json (all integers)
 
-Final counters; `ticks`; `throughput_per_1000_ticks` (delivered * 1000 // ticks); `time_in_system_mean`, `time_in_system_median`, `time_in_system_p95` (over delivered boxes, nearest rank using integer arithmetic, 0 if none); `max_infeed_count`; `queue_mean_x1000` (sum of per-tick queue sizes * 1000 // ticks); `claw_busy_permille` (ticks with a claw phase other than IDLE, times 1000, divided by ticks); `events_total` and `events_by_type`; `degraded_ticks` (ticks with at least one active event); `reward_totals` per agent and per component; `chain_digest`.
+Final counters; `ticks`; `throughput_per_1000_ticks` (shipped * 1000 // ticks); `delivered_per_1000_ticks` (delivered * 1000 // ticks); `time_in_system_mean`, `time_in_system_median`, `time_in_system_p95` (over delivered boxes, nearest rank using integer arithmetic, 0 if none); `max_infeed_count`; `queue_mean_x1000` (sum of per-tick queue sizes * 1000 // ticks); `claw_busy_permille` (ticks with a claw phase other than IDLE, times 1000, divided by ticks); `events_total` and `events_by_type`; `degraded_ticks` (ticks with at least one active event); `reward_totals` per agent and per component; `economics` (revenue, every cost line, `cost_total`, `profit`, `profit_per_1000_ticks`, docs/04 section 9.5); `chain_digest`.
 
 ## 6. Validators
 

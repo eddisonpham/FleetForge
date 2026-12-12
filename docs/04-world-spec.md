@@ -56,9 +56,9 @@ Scenario files may override only the fields listed as overridable in docs/09 sec
 All state is integers. `-1` means none.
 
 ### Box
-`id` (assigned in admission order from 0), `status`, `processed` (0 or 1), `arrival_tick`, `delivered_tick` (-1 until delivered).
-Status values: INFEED 0, ON_BELT 1, HELD 2, STAGING 3, CARRIED 4, DELIVERED 5, DROPPED 6.
-Location is implied by the container that holds the id (infeed list, belt slot, claw, staging list, an AMR). Containers and box status must agree at all times. All admitted boxes stay in a `boxes` list in state; rejected arrivals never get an id.
+`id` (assigned in admission order from 0, shared by raw boxes and products), `status`, `material`, `processed` (0 or 1), `arrival_tick`, `delivered_tick` (-1 until delivered), `shipped_tick` (-1 until shipped).
+Status values: INFEED 0, ON_BELT 1, HELD 2, STAGING 3, CARRIED 4, DELIVERED 5, DROPPED 6, ASSEMBLING 7, SHIPPED 8, CONSUMED 9.
+Location is implied by the container that holds the id (infeed list, belt slot, claw, assembler list, staging list, an AMR). Containers and box status must agree at all times. All admitted boxes stay in a `boxes` list in state; rejected arrivals never get an id. The `admitted` counter counts raw arrivals, `combined` counts products, and `admitted + combined == len(boxes)` holds at every tick (D-044).
 
 ### Infeed
 FIFO list of box ids, at most 6.
@@ -71,7 +71,13 @@ One belt object per conveyor line, in layout order. A line has `slots` (one entr
 Phase and `held_box` agree: HOLDING, TRANSFERRING and RELEASING imply a held box; IDLE and ACQUIRING imply none (during ACQUIRING the box stays on the belt until the acquire succeeds).
 
 ### Staging
-FIFO list of box ids, at most 2.
+FIFO list of finished product ids, at most 2.
+
+### Assembler
+FIFO list of raw box ids, at most 4 (D-044). The claw releases into it; the assembler combines two raw boxes into one product (section 9).
+
+### Van
+`phase` (AWAY 0, DOCKED 1), `timer` and `load`. The van visits the shelf on a fixed cycle and takes products out of the building (section 9.4).
 
 ### AMR (amr_0 and amr_1)
 `x`, `y`, `carrying` (box id or -1). An AMR moves one cell per tick when a move is valid.
@@ -80,8 +86,8 @@ FIFO list of box ids, at most 2.
 Delivered boxes are counted by the `delivered` counter; each delivered box keeps its record (with `delivered_tick`) in the `boxes` list.
 
 ### Counters
-`arrivals` (arrival draws that succeeded), `admitted`, `rejected` (arrived but the infeed was full), `delivered`, `dropped`, `grasp_failures`, `blocked_moves`, `invalid_actions`, plus three stage-exit counters used for labels and metrics: `exit_supply` (boxes placed onto belt A), `exit_transport` (boxes taken off belt B by a successful acquire), `exit_transfer` (boxes appended to staging). The takeaway stage exit is `delivered`.
-Conservation: arrivals = admitted + rejected. admitted = delivered + dropped + boxes currently in the system.
+`arrivals` (arrival draws that succeeded), `admitted` (raw boxes admitted), `rejected` (arrived but the infeed was full), `delivered` (products dropped on the shelf), `shipped` (products taken by the van), `combined` (products made by the assembler), `dropped`, `grasp_failures`, `blocked_moves`, `invalid_actions`, plus three stage-exit counters used for labels and metrics: `exit_supply` (boxes placed onto a conveyor), `exit_transport` (boxes taken off the last line by a successful acquire), `exit_transfer` (boxes released into the assembler). The takeaway stage exit is `delivered`; the sale exit is `shipped`.
+Conservation: arrivals = admitted + rejected. admitted = shipped + dropped + combined + boxes currently in the system. delivered = shipped + shelf stock.
 
 ### Event runtime
 Active event ids and the overlays derived from them (belt speeds, claw failure and drop probabilities, AMR unavailability mask, demand multiplier, sensor mask), recomputed by the event refresh (section 6) from the event schedule (docs/06).
@@ -101,20 +107,20 @@ Evaluated once per tick, handling only the current phase (no chaining within a t
 - ACQUIRING: decrement `timer`. At zero, resolve the grasp with one keyed draw (stream `grasp`, keys = (tick, 0)): the grasp fails if the claw grasp-failure overlay is above zero and the draw modulo 1000 is below that probability. On failure, `grasp_failures` increments and the claw returns to IDLE (the box stays on the belt). Otherwise remove the box from belt B slot 4, set its status HELD, set `held_box`, increment `exit_transport`, and go to HOLDING.
 - HOLDING: on action RELEASE, go to TRANSFERRING with `timer` = 3.
 - TRANSFERRING: decrement `timer`. At zero, go to RELEASING.
-- RELEASING: if the payload-drop overlay is above zero and a keyed draw (stream `grasp`, keys = (tick, 1)) modulo 1000 is below that probability, the box becomes DROPPED (`dropped` increments) and the claw goes IDLE. Otherwise, if staging has space, append the box, set its status STAGING and `processed` = 1, increment `exit_transfer`, and go IDLE. Otherwise wait (stay in RELEASING, no draw consumed).
-Timeline: PICK at tick t resolves at tick t+2; RELEASE at tick t+3 reaches RELEASING at tick t+6; staging append and IDLE at tick t+7; the next PICK can start at tick t+8. The cycle is 8 ticks.
+- RELEASING: if the payload-drop overlay is above zero and a keyed draw (stream `grasp`, keys = (tick, 1)) modulo 1000 is below that probability, the box becomes DROPPED (`dropped` increments) and the claw goes IDLE. Otherwise, if the assembler buffer has space, append the box, set its status ASSEMBLING and increment `exit_transfer`, and go IDLE. Otherwise wait (stay in RELEASING, no draw consumed).
+Timeline: PICK at tick t resolves at tick t+2; RELEASE at tick t+3 reaches RELEASING at tick t+6; assembler append and IDLE at tick t+7; the next PICK can start at tick t+8. The cycle is 8 ticks.
 
 ### AMRs
 AMRs are resolved sequentially in id order, each seeing the world as already updated by earlier AMRs this tick.
 - Move actions: if the target cell is in the grid, standable, and not occupied by an AMR at that moment, the AMR moves. Otherwise it stays and `blocked_moves` increments.
 - PICK: the AMR takes the front box of the infeed if it stands on the infeed pick cell and the infeed is non-empty, or the front box of staging if it stands on the staging pick cell and staging is non-empty. It must not already carry a box. The box becomes CARRIED.
-- DROP: valid if the AMR carries a box and either (a) it is on the belt load cell, the box is unprocessed, and belt A slot 0 is empty: the box goes to slot 0, status ON_BELT, `exit_supply` increments; or (b) it is on the shelf drop cell, the box is processed, and the shelf has space: the box is DELIVERED, `delivered_tick` is set, `delivered` increments.
+- DROP: valid if the AMR carries a box and either (a) it is on the belt load cell, the box is unprocessed, and the load line's slot 0 is empty: the box goes to slot 0, status ON_BELT, `exit_supply` increments; or (b) it is on the shelf drop cell, the box is a product (`processed` = 1), and the shelf has space: the box is DELIVERED, `delivered_tick` is set, `delivered` increments.
 - An unavailable AMR (overlay) does nothing and stays in place, occupying its cell.
 - NOOP does nothing.
 Because masks are evaluated at the start of the tick, a PICK or DROP that passed sanitizing is always still valid at execution. If an implementation ever finds it invalid, that is a bug: raise an internal error, never silently skip.
 
 ### Box lifecycle
-INFEED, then CARRIED (by an AMR), ON_BELT (belts A then B), HELD (claw), STAGING, CARRIED (second AMR trip), DELIVERED. A box becomes DROPPED only through the claw's payload-drop effect. A delivered or dropped box never changes again.
+A raw box goes INFEED, CARRIED (by an AMR), ON_BELT (every line in turn), HELD (claw) and then ASSEMBLING. Two raw boxes with status ASSEMBLING become CONSUMED and one product appears in STAGING. The product is then CARRIED (second AMR trip) and DELIVERED on the shelf, and finally SHIPPED by the van. A box becomes DROPPED only through the claw's payload-drop effect. A consumed, delivered, dropped or shipped box never changes again.
 
 ## 6. Tick update order (the exact contract)
 
@@ -125,18 +131,21 @@ For tick t, given the joint action vector:
 1. **Sanitize.** Compute action masks from the state at the start of the tick (before any change this tick). For each agent in order (amr_0, amr_1, claw_0): if the agent is unavailable (AMR overlay), its action becomes NOOP with no penalty. If the action is invalid under its mask, it becomes NOOP and `invalid_actions` increments (and the agent's invalid_action reward component applies, docs/05).
 2. **Demand.**
 3. **Claw.**
-4. **AMRs**, in id order.
-5. **Belts**: from the last line to the first line.
-6. **Rewards and counters** (docs/05).
-7. **Advance.** The tick counter becomes t + 1. If it equals the horizon, the episode is truncated.
-8. **Event refresh** for the new tick: deactivate events whose end tick equals the new tick; activate events whose onset equals the new tick; recompute overlays. An event is active on ticks onset..end-1.
-9. **History.** Store the raw remote-field snapshot for the new tick (docs/05 section 4.4).
+4. **Assembler** (section 9.2): combine at most one pair.
+5. **AMRs**, in id order.
+6. **Van** (section 9.4): dock, load or leave.
+7. **Belts**: from the last line to the first line.
+8. **Rewards and counters** (docs/05).
+9. **Advance.** The tick counter becomes t + 1. If it equals the horizon, the episode is truncated.
+10. **Event refresh** for the new tick: deactivate events whose end tick equals the new tick; activate events whose onset equals the new tick; recompute overlays. An event is active on ticks onset..end-1.
+11. **History.** Store the raw remote-field snapshot for the new tick (docs/05 section 4.4).
 
 A human-injected event (docs/06) is added between steps and triggers an immediate event refresh for the current tick.
 
 ## 7. World invariants (checked in tests and validators)
 
-- Every box id appears in exactly one container, consistent with its status.
+- Every live box id appears in exactly one container, consistent with its status; consumed, dropped and shipped boxes are in none.
+- `admitted + combined == len(boxes)`; exactly `2 * combined` boxes are CONSUMED.
 - No two AMRs share a cell; no AMR stands on a non-standable cell.
 - Claw `phase`, `timer` and `held_box` are consistent (section 4).
 - Conservation holds (section 4, counters).
@@ -146,3 +155,20 @@ A human-injected event (docs/06) is added between steps and triggers an immediat
 ## 8. Visual-only entities
 
 Floor tiles, border walls, lights, decorative props and shadows have no state and no semantics. They never influence dynamics, navigation or observations. The scenario schema has no field that can give them semantics.
+
+## 9. Materials, assembly, delivery and economics (D-044, D-045)
+
+### 9.1 Materials and recipes
+Nine materials: raw `wood` 0, `metal` 1, `plastic` 2; products `crate` 3, `panel` 4, `bin` 5, `plank` 6, `ingot` 7, `shell` 8.
+An arriving raw box gets material `admitted_ordinal % 3`, so consecutive admissions differ and every pair of raw materials has a recipe. Recipes: wood+metal = crate, metal+plastic = panel, wood+plastic = bin, wood+wood = plank, metal+metal = ingot, plastic+plastic = shell. Mixed pairs pay more than two of a kind (section 9.5).
+
+### 9.2 Assembly
+The assembler holds at most 4 raw boxes. Once per tick, if it holds at least two boxes and staging has space, it takes the two oldest, sets them to CONSUMED, appends one product box (status STAGING, `processed` 1, `material` = the recipe product) and increments `combined`. It handles at most one pair per tick and never reorders the buffer.
+
+### 9.4 Delivery van
+Constants: cycle 90 ticks, load window 8 ticks, capacity 6 products, first visit at tick 50.
+AWAY: `timer` decreases; at zero the van docks (`phase` DOCKED, `timer` = 8, `load` = 0).
+DOCKED: while `load` is below capacity and the shelf holds products, take the oldest product (lowest id): status SHIPPED, `shipped_tick` = tick, `load` + 1, `shipped` + 1. Then `timer` decreases; at zero the van leaves (`phase` AWAY, `timer` = 90). A shipped box never changes again, so the shelf is a real buffer.
+
+### 9.5 Economics
+All integers, in `catalogue/materials.py`. Revenue is the price of every shipped product: crate 900, panel 1000, bin 1100, plank 400, ingot 450, shell 500. Costs: feedstock 60 per admitted raw box, operating 1 per tick, holding 2 per shelf product per tick, payload drop 250, rejection 40, blocked move 1, invalid action 5. `catalogue/economics.py` returns revenue, every cost line, the total cost, the net profit and profit per 1000 ticks; `summary.json` and every live frame carry that block, so the viewer and the recording always agree.

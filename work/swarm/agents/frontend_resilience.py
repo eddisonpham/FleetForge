@@ -46,7 +46,7 @@ def test_desktop_viewport() -> None:
     with fresh_server("ff-res-") as base, browser_session() as browser:
         with open_viewer(browser, base, width=1920, height=1080) as (page, errors):
             start_session(page)
-            assert page.locator("#metrics dd").count() == 12
+            assert page.locator("#metrics dd").count() == 14
             assert page.locator(".agent-card").count() == 3, page.locator(".agent-card").count()
             assert page.locator("#event-log").is_visible()
             assert_clean(errors)

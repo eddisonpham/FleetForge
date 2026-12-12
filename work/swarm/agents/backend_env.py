@@ -97,7 +97,7 @@ def test_state_vector() -> None:
         state.shape,
         environment.state_space.shape,
     )
-    assert state.shape == (54,)
+    assert state.shape == (59,)
     assert int(state[0]) == 0
     environment.step(ACTIONS)
     assert int(environment.state()[0]) == 1

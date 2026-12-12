@@ -75,6 +75,7 @@ def test_constants() -> None:
 
 
 def test_counter_names() -> None:
-    assert len(cat.COUNTER_NAMES) == 11
+    assert len(cat.COUNTER_NAMES) == 13
     assert cat.COUNTER_NAMES[0] == "arrivals"
-    assert cat.COUNTER_NAMES[-1] == "exit_transfer"
+    assert cat.COUNTER_NAMES[-2] == "combined"
+    assert cat.COUNTER_NAMES[-1] == "shipped"

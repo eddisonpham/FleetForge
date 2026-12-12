@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-12T14:40:50",
-  "elapsed_s": 190.1,
+  "generated": "2026-12-12T15:46:59",
+  "elapsed_s": 197.4,
   "timeout_per_agent_s": 600.0,
   "totals": {
     "pass": 107,
@@ -15,7 +15,7 @@
       "title": "scenario hash is stable",
       "status": "pass",
       "detail": "",
-      "ms": 143,
+      "ms": 149,
       "agent": "backend_core",
       "domain": "Public Python API"
     },
@@ -25,7 +25,7 @@
       "title": "reset returns integer observations",
       "status": "pass",
       "detail": "",
-      "ms": 27,
+      "ms": 29,
       "agent": "backend_core",
       "domain": "Public Python API"
     },
@@ -45,7 +45,7 @@
       "title": "snapshot restores state and tick",
       "status": "pass",
       "detail": "",
-      "ms": 3,
+      "ms": 2,
       "agent": "backend_core",
       "domain": "Public Python API"
     },
@@ -62,7 +62,7 @@
     {
       "id": "core-06",
       "stage": "observation",
-      "title": "privileged vector is 54 long",
+      "title": "privileged vector is 59 long",
       "status": "pass",
       "detail": "",
       "ms": 1,
@@ -105,7 +105,7 @@
       "title": "py and auto match, native is gated",
       "status": "pass",
       "detail": "",
-      "ms": 9,
+      "ms": 8,
       "agent": "backend_core",
       "domain": "Public Python API"
     },
@@ -125,7 +125,7 @@
       "title": "scripted faults are deterministic",
       "status": "pass",
       "detail": "",
-      "ms": 57,
+      "ms": 59,
       "agent": "backend_core",
       "domain": "Public Python API"
     },
@@ -135,7 +135,7 @@
       "title": "runner delivers with fixed_roles",
       "status": "pass",
       "detail": "",
-      "ms": 97,
+      "ms": 92,
       "agent": "backend_core",
       "domain": "Public Python API"
     },
@@ -145,7 +145,7 @@
       "title": "scenarios lists ten presets",
       "status": "pass",
       "detail": "",
-      "ms": 505,
+      "ms": 524,
       "agent": "backend_cli",
       "domain": "CLI"
     },
@@ -155,7 +155,7 @@
       "title": "run --no-record finishes",
       "status": "pass",
       "detail": "",
-      "ms": 574,
+      "ms": 581,
       "agent": "backend_cli",
       "domain": "CLI"
     },
@@ -165,7 +165,7 @@
       "title": "run writes a complete episode",
       "status": "pass",
       "detail": "",
-      "ms": 760,
+      "ms": 789,
       "agent": "backend_cli",
       "domain": "CLI"
     },
@@ -175,7 +175,7 @@
       "title": "validate accepts a fresh episode",
       "status": "pass",
       "detail": "",
-      "ms": 1367,
+      "ms": 1401,
       "agent": "backend_cli",
       "domain": "CLI"
     },
@@ -185,7 +185,7 @@
       "title": "replay matches every tick",
       "status": "pass",
       "detail": "",
-      "ms": 1401,
+      "ms": 1427,
       "agent": "backend_cli",
       "domain": "CLI"
     },
@@ -195,7 +195,7 @@
       "title": "demo deep-validates",
       "status": "pass",
       "detail": "",
-      "ms": 814,
+      "ms": 859,
       "agent": "backend_cli",
       "domain": "CLI"
     },
@@ -205,7 +205,7 @@
       "title": "unknown scenario exits 2",
       "status": "pass",
       "detail": "",
-      "ms": 489,
+      "ms": 499,
       "agent": "backend_cli",
       "domain": "CLI"
     },
@@ -215,7 +215,7 @@
       "title": "native backend is refused with a reason",
       "status": "pass",
       "detail": "",
-      "ms": 560,
+      "ms": 561,
       "agent": "backend_cli",
       "domain": "CLI"
     },
@@ -225,7 +225,7 @@
       "title": "counterfactual --all writes labels",
       "status": "pass",
       "detail": "",
-      "ms": 1745,
+      "ms": 1842,
       "agent": "backend_cli",
       "domain": "CLI"
     },
@@ -235,7 +235,7 @@
       "title": "counterfactual single and controller mode",
       "status": "pass",
       "detail": "",
-      "ms": 2460,
+      "ms": 2554,
       "agent": "backend_cli",
       "domain": "CLI"
     },
@@ -245,7 +245,7 @@
       "title": "export writes readable CSV",
       "status": "pass",
       "detail": "",
-      "ms": 1307,
+      "ms": 1404,
       "agent": "backend_cli",
       "domain": "CLI"
     },
@@ -255,7 +255,7 @@
       "title": "bench reports ticks per second",
       "status": "pass",
       "detail": "",
-      "ms": 553,
+      "ms": 586,
       "agent": "backend_cli",
       "domain": "CLI"
     },
@@ -265,7 +265,7 @@
       "title": "help lists every command",
       "status": "pass",
       "detail": "",
-      "ms": 630,
+      "ms": 635,
       "agent": "backend_cli",
       "domain": "CLI"
     },
@@ -275,7 +275,7 @@
       "title": "unknown controller is rejected",
       "status": "pass",
       "detail": "",
-      "ms": 540,
+      "ms": 552,
       "agent": "backend_cli",
       "domain": "CLI"
     },
@@ -285,7 +285,7 @@
       "title": "all ten presets run headless",
       "status": "pass",
       "detail": "",
-      "ms": 6112,
+      "ms": 6277,
       "agent": "backend_cli",
       "domain": "CLI"
     },
@@ -295,7 +295,7 @@
       "title": "health reports version and backend",
       "status": "pass",
       "detail": "",
-      "ms": 1121,
+      "ms": 1118,
       "agent": "backend_api",
       "domain": "REST API"
     },
@@ -305,7 +305,7 @@
       "title": "all ten scenarios resolve",
       "status": "pass",
       "detail": "",
-      "ms": 30,
+      "ms": 31,
       "agent": "backend_api",
       "domain": "REST API"
     },
@@ -325,7 +325,7 @@
       "title": "status and delete follow the session",
       "status": "pass",
       "detail": "",
-      "ms": 6,
+      "ms": 7,
       "agent": "backend_api",
       "domain": "REST API"
     },
@@ -335,7 +335,7 @@
       "title": "save writes a listable episode",
       "status": "pass",
       "detail": "",
-      "ms": 92,
+      "ms": 98,
       "agent": "backend_api",
       "domain": "REST API"
     },
@@ -345,7 +345,7 @@
       "title": "frames paginate and cap at 1000",
       "status": "pass",
       "detail": "",
-      "ms": 1022,
+      "ms": 1134,
       "agent": "backend_api",
       "domain": "REST API"
     },
@@ -355,7 +355,7 @@
       "title": "validate shallow and deep",
       "status": "pass",
       "detail": "",
-      "ms": 399,
+      "ms": 475,
       "agent": "backend_api",
       "domain": "REST API"
     },
@@ -365,7 +365,7 @@
       "title": "replay compares 1200 ticks",
       "status": "pass",
       "detail": "",
-      "ms": 168,
+      "ms": 227,
       "agent": "backend_api",
       "domain": "REST API"
     },
@@ -375,7 +375,7 @@
       "title": "counterfactual modes and bad id",
       "status": "pass",
       "detail": "",
-      "ms": 653,
+      "ms": 897,
       "agent": "backend_api",
       "domain": "REST API"
     },
@@ -385,7 +385,7 @@
       "title": "custom layout round trip",
       "status": "pass",
       "detail": "",
-      "ms": 55,
+      "ms": 53,
       "agent": "backend_api",
       "domain": "REST API"
     },
@@ -395,7 +395,7 @@
       "title": "four AMR layout runs at 62 cells",
       "status": "pass",
       "detail": "",
-      "ms": 59,
+      "ms": 58,
       "agent": "backend_api",
       "domain": "REST API"
     },
@@ -405,7 +405,7 @@
       "title": "error codes are specific",
       "status": "pass",
       "detail": "",
-      "ms": 7,
+      "ms": 8,
       "agent": "backend_api",
       "domain": "REST API"
     },
@@ -415,7 +415,7 @@
       "title": "the ninth session is refused",
       "status": "pass",
       "detail": "",
-      "ms": 21,
+      "ms": 22,
       "agent": "backend_api",
       "domain": "REST API"
     },
@@ -425,7 +425,7 @@
       "title": "hello and first frame",
       "status": "pass",
       "detail": "",
-      "ms": 1251,
+      "ms": 1228,
       "agent": "backend_ws",
       "domain": "WebSocket protocol"
     },
@@ -435,7 +435,7 @@
       "title": "play, pause and step",
       "status": "pass",
       "detail": "",
-      "ms": 489,
+      "ms": 490,
       "agent": "backend_ws",
       "domain": "WebSocket protocol"
     },
@@ -445,7 +445,7 @@
       "title": "bad speed and unknown command errors",
       "status": "pass",
       "detail": "",
-      "ms": 16,
+      "ms": 28,
       "agent": "backend_ws",
       "domain": "WebSocket protocol"
     },
@@ -455,7 +455,7 @@
       "title": "human wait mode stalls then ticks",
       "status": "pass",
       "detail": "",
-      "ms": 840,
+      "ms": 816,
       "agent": "backend_ws",
       "domain": "WebSocket protocol"
     },
@@ -465,7 +465,7 @@
       "title": "release returns the crew controller",
       "status": "pass",
       "detail": "",
-      "ms": 88,
+      "ms": 97,
       "agent": "backend_ws",
       "domain": "WebSocket protocol"
     },
@@ -485,7 +485,7 @@
       "title": "injection starts and shows in frames",
       "status": "pass",
       "detail": "",
-      "ms": 26,
+      "ms": 27,
       "agent": "backend_ws",
       "domain": "WebSocket protocol"
     },
@@ -495,7 +495,7 @@
       "title": "ineligible and duplicate injections are refused",
       "status": "pass",
       "detail": "",
-      "ms": 27,
+      "ms": 16,
       "agent": "backend_ws",
       "domain": "WebSocket protocol"
     },
@@ -505,7 +505,7 @@
       "title": "reset restarts with new seeds",
       "status": "pass",
       "detail": "",
-      "ms": 17,
+      "ms": 19,
       "agent": "backend_ws",
       "domain": "WebSocket protocol"
     },
@@ -515,7 +515,7 @@
       "title": "save over the socket writes an episode",
       "status": "pass",
       "detail": "",
-      "ms": 92,
+      "ms": 94,
       "agent": "backend_ws",
       "domain": "WebSocket protocol"
     },
@@ -525,7 +525,7 @@
       "title": "the shift ends at the horizon",
       "status": "pass",
       "detail": "",
-      "ms": 3655,
+      "ms": 3664,
       "agent": "backend_ws",
       "domain": "WebSocket protocol"
     },
@@ -535,7 +535,7 @@
       "title": "frame payload keeps its shape",
       "status": "pass",
       "detail": "",
-      "ms": 16,
+      "ms": 27,
       "agent": "backend_ws",
       "domain": "WebSocket protocol"
     },
@@ -545,7 +545,7 @@
       "title": "artifacts and version stamps",
       "status": "pass",
       "detail": "",
-      "ms": 1099,
+      "ms": 1115,
       "agent": "backend_record",
       "domain": "Recording and replay"
     },
@@ -555,7 +555,7 @@
       "title": "validation report and deep check",
       "status": "pass",
       "detail": "",
-      "ms": 1434,
+      "ms": 1483,
       "agent": "backend_record",
       "domain": "Recording and replay"
     },
@@ -565,7 +565,7 @@
       "title": "replay compares every tick",
       "status": "pass",
       "detail": "",
-      "ms": 1457,
+      "ms": 1482,
       "agent": "backend_record",
       "domain": "Recording and replay"
     },
@@ -575,7 +575,7 @@
       "title": "trajectory and agents are complete",
       "status": "pass",
       "detail": "",
-      "ms": 767,
+      "ms": 786,
       "agent": "backend_record",
       "domain": "Recording and replay"
     },
@@ -585,7 +585,7 @@
       "title": "same seed reproduces the episode",
       "status": "pass",
       "detail": "",
-      "ms": 1537,
+      "ms": 1597,
       "agent": "backend_record",
       "domain": "Recording and replay"
     },
@@ -595,7 +595,7 @@
       "title": "validator rejects a bad action",
       "status": "pass",
       "detail": "",
-      "ms": 1473,
+      "ms": 1493,
       "agent": "backend_record",
       "domain": "Recording and replay"
     },
@@ -605,7 +605,7 @@
       "title": "replay rejects a tampered state",
       "status": "pass",
       "detail": "",
-      "ms": 1363,
+      "ms": 1405,
       "agent": "backend_record",
       "domain": "Recording and replay"
     },
@@ -615,7 +615,7 @@
       "title": "counterfactual writes labels",
       "status": "pass",
       "detail": "",
-      "ms": 1827,
+      "ms": 1954,
       "agent": "backend_record",
       "domain": "Recording and replay"
     },
@@ -625,7 +625,7 @@
       "title": "export writes every table",
       "status": "pass",
       "detail": "",
-      "ms": 1355,
+      "ms": 1366,
       "agent": "backend_record",
       "domain": "Recording and replay"
     },
@@ -635,7 +635,7 @@
       "title": "episode tables keep their columns",
       "status": "pass",
       "detail": "",
-      "ms": 764,
+      "ms": 792,
       "agent": "backend_record",
       "domain": "Recording and replay"
     },
@@ -645,7 +645,7 @@
       "title": "--no-record writes no folder",
       "status": "pass",
       "detail": "",
-      "ms": 569,
+      "ms": 577,
       "agent": "backend_record",
       "domain": "Recording and replay"
     },
@@ -655,7 +655,7 @@
       "title": "official parallel API test passes",
       "status": "pass",
       "detail": "",
-      "ms": 423,
+      "ms": 428,
       "agent": "backend_env",
       "domain": "PettingZoo environment"
     },
@@ -735,7 +735,7 @@
       "title": "the viewer boots cleanly",
       "status": "pass",
       "detail": "",
-      "ms": 2809,
+      "ms": 2810,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -745,7 +745,7 @@
       "title": "the guide opens, pages and closes",
       "status": "pass",
       "detail": "",
-      "ms": 3356,
+      "ms": 3430,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -755,7 +755,7 @@
       "title": "nine example runs, escape closes",
       "status": "pass",
       "detail": "",
-      "ms": 3076,
+      "ms": 3128,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -765,7 +765,7 @@
       "title": "start paints agents and metrics",
       "status": "pass",
       "detail": "",
-      "ms": 3019,
+      "ms": 3143,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -775,7 +775,7 @@
       "title": "play advances and pause holds",
       "status": "pass",
       "detail": "",
-      "ms": 4581,
+      "ms": 4700,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -785,7 +785,7 @@
       "title": "step advances one tick",
       "status": "pass",
       "detail": "",
-      "ms": 4452,
+      "ms": 4516,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -795,7 +795,7 @@
       "title": "reset returns to tick zero",
       "status": "pass",
       "detail": "",
-      "ms": 3697,
+      "ms": 3968,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -805,7 +805,7 @@
       "title": "30x speed advances quickly",
       "status": "pass",
       "detail": "",
-      "ms": 5018,
+      "ms": 5173,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -815,7 +815,7 @@
       "title": "belt jam lands in log and timeline",
       "status": "pass",
       "detail": "",
-      "ms": 3586,
+      "ms": 3738,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -825,7 +825,7 @@
       "title": "all seven fault types can be injected",
       "status": "pass",
       "detail": "",
-      "ms": 12791,
+      "ms": 13232,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -835,7 +835,7 @@
       "title": "a duplicate fault is refused",
       "status": "pass",
       "detail": "",
-      "ms": 4890,
+      "ms": 4928,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -845,7 +845,7 @@
       "title": "take and release a robot",
       "status": "pass",
       "detail": "",
-      "ms": 4579,
+      "ms": 4704,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -855,7 +855,7 @@
       "title": "wait mode holds until a key",
       "status": "pass",
       "detail": "",
-      "ms": 4831,
+      "ms": 4906,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -865,7 +865,7 @@
       "title": "typing does not move robots",
       "status": "pass",
       "detail": "",
-      "ms": 3581,
+      "ms": 3693,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -875,7 +875,7 @@
       "title": "save lists the episode for replay",
       "status": "pass",
       "detail": "",
-      "ms": 5105,
+      "ms": 5226,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -885,7 +885,7 @@
       "title": "load and scrub a recorded episode",
       "status": "pass",
       "detail": "",
-      "ms": 5591,
+      "ms": 5896,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -895,7 +895,7 @@
       "title": "verify replay from the panel",
       "status": "pass",
       "detail": "",
-      "ms": 5697,
+      "ms": 6114,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -905,7 +905,7 @@
       "title": "counterfactual runs from the panel",
       "status": "pass",
       "detail": "",
-      "ms": 6070,
+      "ms": 6509,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -915,7 +915,7 @@
       "title": "fault overlay toggles, scene renders",
       "status": "pass",
       "detail": "",
-      "ms": 4014,
+      "ms": 4149,
       "agent": "frontend_ui",
       "domain": "Viewer, as a user"
     },
@@ -925,7 +925,7 @@
       "title": "the panel opens with every tool",
       "status": "pass",
       "detail": "",
-      "ms": 3248,
+      "ms": 3147,
       "agent": "frontend_builder",
       "domain": "Floor builder, as a user"
     },
@@ -935,7 +935,7 @@
       "title": "the default floor is ready",
       "status": "pass",
       "detail": "",
-      "ms": 3076,
+      "ms": 3139,
       "agent": "frontend_builder",
       "domain": "Floor builder, as a user"
     },
@@ -945,7 +945,7 @@
       "title": "clear lists problems and blocks start",
       "status": "pass",
       "detail": "",
-      "ms": 3219,
+      "ms": 3348,
       "agent": "frontend_builder",
       "domain": "Floor builder, as a user"
     },
@@ -955,7 +955,7 @@
       "title": "load default restores the floor",
       "status": "pass",
       "detail": "",
-      "ms": 3471,
+      "ms": 3657,
       "agent": "frontend_builder",
       "domain": "Floor builder, as a user"
     },
@@ -965,7 +965,7 @@
       "title": "paint and erase a prop cell",
       "status": "pass",
       "detail": "",
-      "ms": 3986,
+      "ms": 4144,
       "agent": "frontend_builder",
       "domain": "Floor builder, as a user"
     },
@@ -975,7 +975,7 @@
       "title": "a lone second pickup is refused",
       "status": "pass",
       "detail": "",
-      "ms": 3456,
+      "ms": 3621,
       "agent": "frontend_builder",
       "domain": "Floor builder, as a user"
     },
@@ -985,7 +985,7 @@
       "title": "a paired second lane is accepted",
       "status": "pass",
       "detail": "",
-      "ms": 3908,
+      "ms": 4177,
       "agent": "frontend_builder",
       "domain": "Floor builder, as a user"
     },
@@ -995,7 +995,7 @@
       "title": "escape closes the builder",
       "status": "pass",
       "detail": "",
-      "ms": 3225,
+      "ms": 3380,
       "agent": "frontend_builder",
       "domain": "Floor builder, as a user"
     },
@@ -1005,7 +1005,7 @@
       "title": "a hand-built floor runs a session",
       "status": "pass",
       "detail": "",
-      "ms": 4076,
+      "ms": 4423,
       "agent": "frontend_builder",
       "domain": "Floor builder, as a user"
     },
@@ -1015,7 +1015,7 @@
       "title": "1280x800 has no overflow",
       "status": "pass",
       "detail": "",
-      "ms": 3585,
+      "ms": 3815,
       "agent": "frontend_resilience",
       "domain": "Viewer resilience"
     },
@@ -1025,7 +1025,7 @@
       "title": "1920x1080 keeps every panel",
       "status": "pass",
       "detail": "",
-      "ms": 3080,
+      "ms": 3241,
       "agent": "frontend_resilience",
       "domain": "Viewer resilience"
     },
@@ -1035,7 +1035,7 @@
       "title": "the served bundle is complete",
       "status": "pass",
       "detail": "",
-      "ms": 1118,
+      "ms": 1104,
       "agent": "frontend_resilience",
       "domain": "Viewer resilience"
     },
@@ -1045,7 +1045,7 @@
       "title": "unknown routes answer predictably",
       "status": "pass",
       "detail": "",
-      "ms": 1084,
+      "ms": 1063,
       "agent": "frontend_resilience",
       "domain": "Viewer resilience"
     },
@@ -1055,7 +1055,7 @@
       "title": "no build version leaks",
       "status": "pass",
       "detail": "",
-      "ms": 2514,
+      "ms": 2579,
       "agent": "frontend_resilience",
       "domain": "Viewer resilience"
     },
@@ -1065,7 +1065,7 @@
       "title": "a dead server does not break the page",
       "status": "pass",
       "detail": "",
-      "ms": 4696,
+      "ms": 4832,
       "agent": "frontend_resilience",
       "domain": "Viewer resilience"
     },
@@ -1075,7 +1075,7 @@
       "title": "reload mid-session reboots the app",
       "status": "pass",
       "detail": "",
-      "ms": 4051,
+      "ms": 4372,
       "agent": "frontend_resilience",
       "domain": "Viewer resilience"
     }

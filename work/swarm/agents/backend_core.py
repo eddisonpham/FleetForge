@@ -92,12 +92,12 @@ def test_masks() -> None:
 def test_privileged_vector() -> None:
     sim = noop()
     vector = sim.privileged_state()
-    assert len(vector) == 54, len(vector)
+    assert len(vector) == 59, len(vector)
     assert vector[0] == 0
     for _ in range(5):
         sim.step(dict(NOOP))
     assert sim.privileged_state()[0] == 5
-    assert len(sim.privileged_state()) == 54
+    assert len(sim.privileged_state()) == 59
 
 
 def test_observation_levels() -> None:
@@ -197,7 +197,7 @@ CASES = [
     Case("core-03", "world", "two simulators stay identical", test_determinism_two_simulators),
     Case("core-04", "world", "snapshot restores state and tick", test_snapshot_restore),
     Case("core-05", "controllers", "action masks are legal and dense", test_masks),
-    Case("core-06", "observation", "privileged vector is 54 long", test_privileged_vector),
+    Case("core-06", "observation", "privileged vector is 59 long", test_privileged_vector),
     Case("core-07", "observation", "all observation levels keep shapes", test_observation_levels),
     Case("core-08", "disruptions", "ineligible injection is refused", test_injection_rejected),
     Case("core-09", "disruptions", "injection starts and expires", test_injection_lifecycle),

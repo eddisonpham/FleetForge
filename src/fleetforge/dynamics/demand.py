@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fleetforge.catalogue.entities import INFEED_CAPACITY, STATUS_INFEED
+from fleetforge.catalogue.materials import balanced_material
 from fleetforge.rng import STREAM_DEMAND, draw_mod
 from fleetforge.scenario.models import Scenario
 from fleetforge.world.state import World
@@ -24,7 +25,11 @@ def apply_demand(world: World, scenario: Scenario, world_seed: int) -> int:
     if len(world.infeed) >= INFEED_CAPACITY:
         world.counters.bump("rejected")
         return -1
-    box = world.add_box(STATUS_INFEED, world.tick)
+    box = world.add_box(
+        STATUS_INFEED,
+        world.tick,
+        material=balanced_material(world.counters.admitted),
+    )
     world.infeed.append(box.id)
     world.counters.bump("admitted")
     return box.id

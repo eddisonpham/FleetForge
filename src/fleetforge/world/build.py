@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from fleetforge.catalogue.entities import BELT_NOMINAL_SPEED
+from fleetforge.catalogue.materials import VAN_AWAY, VAN_FIRST_DOCK
 from fleetforge.scenario.layouts import DEFAULT_LAYOUT, LayoutSpec, layout_for
 from fleetforge.scenario.models import Scenario
-from fleetforge.world.state import Amr, Belt, Claw, Counters, Overlays, World
+from fleetforge.world.state import Amr, Belt, Claw, Counters, Overlays, Van, World
 
 
 def _belt(slots: int) -> Belt:
@@ -21,6 +22,8 @@ def world_for_layout(layout: LayoutSpec) -> World:
         belts=[_belt(len(spec.path)) for spec in layout.belts],
         claw=Claw(phase=0, timer=0, held_box=-1),
         staging=[],
+        assembler=[],
+        van=Van(phase=VAN_AWAY, timer=VAN_FIRST_DOCK, load=0),
         amrs=[Amr(x=x, y=y, carrying=-1) for x, y in layout.amr_starts],
         boxes=[],
         overlays=Overlays(),

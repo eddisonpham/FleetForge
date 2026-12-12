@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from fleetforge.catalogue.entities import EVENT_TYPE_NAMES
+from fleetforge.catalogue.entities import COUNTER_NAMES, EVENT_TYPE_NAMES
 from fleetforge.catalogue.targets import UnknownTarget
 from fleetforge.recording.reader import read_episode
 from fleetforge.recording.schema import MANIFEST_KEYS, TABLES
@@ -257,7 +257,7 @@ def _v9(episode: Any) -> list[tuple[str, str, int, str]]:
     previous: list[int] | None = None
     for index, row in enumerate(episode.trajectory):
         state = [int(value) for value in row["state"]]
-        counters = state[1:12]
+        counters = state[1 : 1 + len(COUNTER_NAMES)]
         arrivals, admitted, rejected = counters[0], counters[1], counters[2]
         if arrivals != admitted + rejected:
             problems.append(("V9", "trajectory.parquet", index, "conservation broken"))
@@ -271,7 +271,9 @@ def _v9(episode: Any) -> list[tuple[str, str, int, str]]:
                 if after < before:
                     problems.append(("V9", "trajectory.parquet", index, f"{name} decreased"))
         previous = counters
-        problems.extend(_v9_belts(state, index, admitted))
+        problems.extend(
+            _v9_belts(state, index, admitted + int(counters[COUNTER_NAMES.index("combined")]))
+        )
         layout = episode.layout or DEFAULT_LAYOUT
         first = amr_offset(state)
         cells = [(state[first + 4 * i], state[first + 4 * i + 1]) for i in range(2)]

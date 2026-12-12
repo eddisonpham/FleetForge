@@ -12,7 +12,9 @@ from typing import Any
 
 from fastapi import WebSocket
 
+from fleetforge.catalogue.economics import build_economics
 from fleetforge.catalogue.entities import agent_names
+from fleetforge.catalogue.materials import material_price
 from fleetforge.controllers.registry import SOURCES, make_controllers
 from fleetforge.errors import FleetForgeError, InjectionError
 from fleetforge.recording import Recorder, runs_directory
@@ -64,6 +66,7 @@ class Session:
     speed: int = 5
     last_active: float = field(default_factory=time.monotonic)
     saved_episode: str | None = None
+    holding_ticks: int = 0
     _task: asyncio.Task[None] | None = None
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
@@ -118,12 +121,22 @@ class Session:
             "human_agents": sorted(self.human_agents),
             "waiting_for": sorted(self.human_agents - set(self.pending)) if self.running else [],
             "saved_episode": self.saved_episode,
+            "economics": self.economics(),
         }
+
+    def economics(self) -> dict[str, Any]:
+        """Revenue, costs and net profit for the episode so far (docs/04 section 9.5)."""
+        world = self.simulator.world
+        revenue = sum(material_price(box.material) for box in world.boxes if box.status == 8)
+        return build_economics(
+            world.counters.as_dict(), revenue, self.simulator.tick, self.holding_ticks
+        )
 
     def current_frame(self) -> dict[str, Any]:
         masks = self.simulator.masks()
         return {
             "type": "frame",
+            "economics": self.economics(),
             "tick": self.simulator.tick,
             "state": self.simulator.privileged_state(),
             "active_events": self.simulator.active_event_ids(),
@@ -174,6 +187,7 @@ class Session:
                         observations[agent], masks[agent], self.simulator.tick
                     )
             result = self.simulator.step(actions)
+            self.holding_ticks += self.simulator.world.shelf_stock()
             self.recorder.record_step(self.simulator, observations, masks, actions, result)
             space = self.simulator.target_space()
             new_events = [
@@ -183,6 +197,7 @@ class Session:
             ]
             frame = {
                 "type": "frame",
+                "economics": self.economics(),
                 "tick": self.simulator.tick,
                 "state": self.simulator.privileged_state(),
                 "active_events": self.simulator.active_event_ids(),
@@ -295,6 +310,7 @@ class Session:
             self.scenario = self.scenario.model_copy(update=updates)
         self.simulator = Simulator(self.scenario, self.backend)
         self.simulator.reset()
+        self.holding_ticks = 0
         self.pending.clear()
         self.recorder = Recorder(runs_dir=self.runs_dir)
         self.recorder.begin(

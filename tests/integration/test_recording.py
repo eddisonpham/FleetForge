@@ -30,14 +30,16 @@ def test_folder_contents_and_shapes(tmp_path: Path) -> None:
     ticks = int(episode.manifest["ticks"])
     assert len(episode.trajectory) == ticks + 1
     assert len(episode.agent_steps) == 3 * ticks
-    assert len(episode.boxes) == int(episode.summary["counters"]["admitted"])
+    # Every admission and every combination adds one box row (D-044).
+    counters = episode.summary["counters"]
+    assert len(episode.boxes) == int(counters["admitted"]) + int(counters["combined"])
     assert list(episode.tables["trajectory.parquet"].schema.names) == [
         "tick",
         "state_hash",
         "state",
         "active_events",
     ]
-    assert len(episode.trajectory[0]["state"]) == 54
+    assert len(episode.trajectory[0]["state"]) == 59
     assert episode.manifest["scenario_name"] == "nominal"
     assert episode.manifest["chain_digest"] == result.chain_digest
     assert episode.summary["counters"]["delivered"] >= 1
