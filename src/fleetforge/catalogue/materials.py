@@ -1,9 +1,4 @@
-"""Materials, recipes, the van schedule and the economics constants (docs/04 section 9).
-
-Three raw materials arrive on the line. The assembler combines two of them into one finished
-product. Products are stored on the shelf and a delivery van takes them out of the building.
-Every value is an integer; nothing here holds runtime state.
-"""
+"""Materials, recipes, van schedule and economics constants (docs/04 section 9)."""
 
 from __future__ import annotations
 

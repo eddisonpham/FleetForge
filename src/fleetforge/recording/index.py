@@ -1,12 +1,7 @@
 """A SQLite index over the runs folder (B-013).
 
-An episode stays an immutable folder; the index is a derived cache beside it. Every row is
-rebuilt from ``manifest.json``, ``summary.json`` and ``validation.json``, so the folder is still
-the only source of truth: delete the index and the next call rebuilds it. A folder whose
-manifest is unchanged is never re-read.
-
-If SQLite cannot be used (a read-only volume, a locked file), the same rows come from a plain
-directory scan, so the episode list always answers.
+The episode folder is the source of truth: the index is a cache, rebuilt on delete, and a plain
+directory scan answers when SQLite cannot be used.
 """
 
 from __future__ import annotations

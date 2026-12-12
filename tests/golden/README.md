@@ -23,7 +23,7 @@ Creating a trace is not an update; changing one is (docs/07 section 9). To add m
 uv run python scripts/make_goldens.py
 ```
 
-To overwrite existing traces, first add a decision entry in `work/DECISIONS.md` stating the
+To overwrite existing traces, first write down why the rule changed,
 reason, then run:
 
 ```bash

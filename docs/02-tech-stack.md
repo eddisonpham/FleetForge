@@ -1,6 +1,6 @@
 # 02. Tech stack
 
-Rule: use exactly these choices. A substitution needs a decision entry (`work/DECISIONS.md`) stating why the listed choice failed. Version policy: take the latest stable release available at build time, record it in the lockfile, and verify any API you use against the installed version (CLAUDE.md T3).
+Rule: use exactly these choices. A substitution needs a decision note stating why the listed choice failed. Take the latest stable release at build time, record it in the lockfile, and verify any API against the installed version.
 
 ## 1. Languages and runtimes
 

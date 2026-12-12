@@ -100,7 +100,6 @@ def create_app(
     @app.post("/api/sessions")
     def create_session(request: SessionRequest) -> dict[str, Any]:
         session = sessions.create(request)
-        session.last_active = __import__("time").monotonic()
         return {
             "session_id": session.session_id,
             "hello": session.hello(),

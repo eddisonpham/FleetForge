@@ -226,11 +226,5 @@ class Simulator:
     def _active_events(self) -> list[Event]:
         return [event for event in self._schedule if event.onset <= self._world.tick < event.end]
 
-    def clone(self) -> Simulator:
-        """An independent simulator restored from this snapshot."""
-        other = Simulator(self.scenario, self.backend)
-        other.restore(self.snapshot())
-        return other
-
 
 __all__ = ["Simulator", "StepResult"]

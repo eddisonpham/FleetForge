@@ -6,7 +6,7 @@ This file defines the keyed random function, canonical state hashing, snapshot a
 
 With the same scenario, resolved seeds, controllers and action sequence, on the same simulator version, the core reproduces byte-identical state hashes on any supported platform and under any `PYTHONHASHSEED`. This is verified by double runs, snapshot-and-restore runs, and replay, as listed in docs/12.
 
-Rules (also invariants D1 to D3 in CLAUDE.md): integer state only; no floats, sets, wall-clock time, global RNG or iteration over unordered containers in the core; every random choice is a keyed draw.
+Rules: integer state only; no floats, sets, wall-clock time, global RNG or iteration over unordered containers in the core; every random choice is a keyed draw.
 
 ## 2. Keyed random function
 

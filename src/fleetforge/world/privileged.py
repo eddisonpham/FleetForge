@@ -1,10 +1,7 @@
 """Privileged state vector (docs/09 section 3).
 
-The vector starts with a prefix (tick, every counter, infeed, line count), then one
-seven-integer block per conveyor line (speed, progress, five slots), the claw, staging, four
-integers per AMR, the overlays, the active-event count and the van block
-(phase, timer, load). A layout with two lines and two AMRs therefore produces 59 integers;
-extra lines add seven each and extra AMRs add four each.
+Prefix, then seven integers per line, the claw, staging, four per AMR, overlays, the event count
+and the van block. Two lines and two AMRs give 59 integers.
 """
 
 from __future__ import annotations

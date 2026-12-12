@@ -1,8 +1,4 @@
-"""Layout validation (docs/04 sections 1 and 2).
-
-Kept apart from the layout model so the model file stays readable: this module holds every rule
-that a layout document must satisfy before it reaches the world.
-"""
+"""Every rule a layout document must satisfy before it reaches the world (docs/04 1 and 2)."""
 
 from __future__ import annotations
 

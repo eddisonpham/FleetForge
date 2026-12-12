@@ -40,7 +40,7 @@ Nothing in this list may appear in the code, even partly or behind a flag:
 - Multi-user, accounts, remote deployment, authentication, or databases other than files.
 - Native controllers, batched or multithreaded multi-episode stepping, GPU kernels, and bindings for languages other than Python and C (Rust, WebAssembly, Julia).
 
-Ideas that fall here go to `work/BACKLOG.md` (skill `ff-scope-guard`).
+Ideas that fall here go to a backlog, never into the code.
 
 ## 4. Definition of usable
 

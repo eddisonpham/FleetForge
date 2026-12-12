@@ -22,3 +22,10 @@ playwright-report/
 test-results/
 work/screenshots/
 work/swarm/.artifacts/
+
+# Agent workspace and build ledgers stay local, never in the repository.
+.claude/
+CLAUDE.md
+work/
+templates/
+.freebuff/

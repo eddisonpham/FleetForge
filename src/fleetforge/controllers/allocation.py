@@ -1,20 +1,4 @@
-"""Station allocation: one post per robot, so the whole crew has a job (docs/08 section 2.1).
-
-A plant has one supplier post per supply lane and one takeaway post per staging pickup cell. The
-old roster gave the posts to the lowest agent indices and parked every other robot on its start
-cell for the whole shift: measured on `plant_hub`, four of six robots never moved in 400 ticks.
-
-This module assigns the posts to the crew:
-
-* post ``k`` is worked by agent ``k``;
-* the extra staging pickup cells and offload pads are real posts, so a plant with several takeaway
-  cells uses several robots at once instead of one;
-* a robot above the post count owns nothing, so it waits on its start bay and never squats a
-  station cell or a corridor.
-
-Posts are assigned from the agent index alone, so the roster is deterministic and needs no world
-state (invariant P1).
-"""
+"""Post allocation: one post per robot, so the whole crew has a job (docs/08 section 2.1)."""
 
 from __future__ import annotations
 

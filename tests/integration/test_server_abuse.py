@@ -1,7 +1,6 @@
 """Adversarial API behaviour: bad commands, saves and limits (docs/09 section 7).
 
-These cases come from work/ADVERSARIAL.md: every one of them used to drop the socket, save the
-run twice, or accept a run after the episode was already written.
+Each case used to drop the socket, save a run twice, or accept a run after the episode was written.
 """
 
 from __future__ import annotations

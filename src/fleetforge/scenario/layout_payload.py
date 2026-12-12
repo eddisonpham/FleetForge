@@ -1,7 +1,6 @@
 """Layout serialization and registry (docs/07 section 3, docs/09 section 7).
 
-The API, the builder and episode folders all speak the dictionary shape written here. Parsing
-validates the result, so a client document can never reach the world unchecked.
+Parsing validates, so a client document never reaches the world unchecked.
 """
 
 from __future__ import annotations

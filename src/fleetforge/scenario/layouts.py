@@ -1,12 +1,7 @@
-"""Data-driven floor layouts (docs/04 sections 1 and 2).
+"""Floor layouts: the model and the built-in registry (docs/04 sections 1 and 2).
 
-A layout describes where the stations, conveyor paths, obstacles and agent starts are. The
-simulation rules never read coordinates from the catalogue: they read the layout carried by the
-world, so a second layout can reuse the same dynamics unchanged.
-
-This module holds the model and the built-in registry. Validation lives in
-``layout_validation`` and serialization in ``layout_payload``; both are re-exported here so the
-rest of the code keeps one import site.
+Rules read coordinates from the world's layout, never from the catalogue. Validation lives in
+``layout_validation`` and serialization in ``layout_payload``; both are re-exported here.
 """
 
 from __future__ import annotations

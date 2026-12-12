@@ -1,9 +1,4 @@
-"""The fixed_roles controller: one post per AMR, one taker per staging pickup (docs/08).
-
-A post is one infeed pickup plus the belt load cell it feeds, or one staging pickup plus the
-offload pad it drops on. Agent ``k`` works post ``k``; a robot above the post count holds its start
-cell instead of queueing on the taker's pickup cell and wedging the corridor. The claw ping-pongs.
-"""
+"""The scripted post controllers: one post per AMR, one taker per staging pickup (docs/08)."""
 
 from __future__ import annotations
 
@@ -12,7 +7,7 @@ from fleetforge.controllers.allocation import SUPPLY, post_for
 from fleetforge.controllers.base import Controller
 
 
-class FixedRoles(Controller):
+class PostWorker(Controller):
     """AMR k works post k, everyone else holds its start cell, the claw ping-pongs."""
 
     id = "fixed_roles"
@@ -44,4 +39,8 @@ class FixedRoles(Controller):
         return self.advance(self.nearest_supply(position), position, mask, carrying)
 
 
-__all__ = ["FixedRoles"]
+class FixedRoles(PostWorker):
+    """Post discipline with lane-order posts; the default scripted controller."""
+
+
+__all__ = ["FixedRoles", "PostWorker"]

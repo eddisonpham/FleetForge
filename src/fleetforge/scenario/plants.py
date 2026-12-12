@@ -1,10 +1,7 @@
 """Named plant layouts the example runs simulate (docs/04, D-024, D-028, D-035).
 
-A plant chains one to five-cell conveyor line after another; each line starts next to the end of
-the one before and the claw sits next to the end of the last. Any line may own a load cell next to
-its entry, and every load cell keeps one supplier AMR busy, so a long chain gives a large crew
-work instead of parking it. Fleets run from four to six AMRs on standable cells, and each plant
-carries physical props (pallets, bins, chargers, barriers).
+Lines chain end to start and the claw sits after the last line. Each line may own a load cell, so a
+long chain gives a large crew work; fleets run four to six AMRs.
 """
 
 from __future__ import annotations

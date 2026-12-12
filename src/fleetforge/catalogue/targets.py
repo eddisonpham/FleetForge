@@ -1,20 +1,7 @@
-"""Event target index space, derived from the layout (docs/06 section 3, decision D-037).
+"""Event target index space, derived from the layout (docs/06 section 3, D-037).
 
-A plant with ``n`` conveyor lines and ``m`` AMRs numbers its event targets:
-
-===================  ==================  =========================
-target               index               name
-===================  ==================  =========================
-conveyor line ``i``  ``i``               ``belt_a``/``belt_b`` (n = 2), else ``belt_i``
-claw                 ``n``               ``claw``
-AMR ``j``            ``n + 1 + j``       ``amr_j``
-demand               ``n + 1 + m``       ``demand``
-sensor               ``n + 2 + m``       ``sensor``
-===================  ==================  =========================
-
-With two lines and two AMRs this is exactly 0..6, so the default layout and every recorded
-episode keep their indices. A layout with four lines and six AMRs spans 0..12, and any line
-can be faulted.
+Lines take 0..n-1, the claw takes n, AMRs take n+1.., then demand and sensor. Two lines and two
+AMRs give exactly 0..6, so recorded episodes keep their indices.
 """
 
 from __future__ import annotations

@@ -70,6 +70,7 @@ class Session:
     simulator: Simulator = field(init=False)
     recorder: Recorder = field(init=False)
     controllers: dict[str, Any] = field(init=False)
+    agents: tuple[str, ...] = field(default_factory=tuple)
     human_agents: set[str] = field(default_factory=set)
     pending: dict[str, int] = field(default_factory=dict)
     subscribers: set[WebSocket] = field(default_factory=set)
@@ -87,6 +88,7 @@ class Session:
     def __post_init__(self) -> None:
         self.simulator = Simulator(self.scenario, self.backend)
         self.simulator.reset()
+        self.agents = agent_names(len(layout_for(self.scenario.layout).amr_starts))
         self.human_agents = {a for a, c in self.controllers_spec.items() if c == "human"}
         self.recorder = Recorder(runs_dir=self.runs_dir)
         self.recorder.begin(
@@ -95,7 +97,7 @@ class Session:
 
     def agent_names(self) -> tuple[str, ...]:
         """Agent ids for this session's fleet (layout order, then the claw)."""
-        return agent_names(len(layout_for(self.scenario.layout).amr_starts))
+        return self.agents
 
     def controller_sources(self) -> dict[str, str]:
         return {
@@ -157,6 +159,16 @@ class Session:
 
     def current_frame(self) -> dict[str, Any]:
         masks = self.simulator.masks()
+        return self._frame([], {}, {}, {a: masks[a] for a in self.agent_names()})
+
+    def _frame(
+        self,
+        events_new: list[dict[str, Any]],
+        actions: dict[str, Any],
+        rewards: dict[str, int],
+        masks: dict[str, list[bool]],
+    ) -> dict[str, Any]:
+        """One frame: the privileged state plus what the viewer needs to draw it."""
         return {
             "type": "frame",
             "economics": self.economics(),
@@ -165,10 +177,10 @@ class Session:
             "tick": self.simulator.tick,
             "state": self.simulator.privileged_state(),
             "active_events": self.simulator.active_event_ids(),
-            "events_new": [],
-            "actions": {},
-            "rewards": {},
-            "masks": {agent: masks[agent] for agent in self.agent_names()},
+            "events_new": events_new,
+            "actions": actions,
+            "rewards": rewards,
+            "masks": masks,
             "done": self.simulator.tick >= self.scenario.horizon,
         }
 
@@ -220,16 +232,9 @@ class Session:
                 for event in self.simulator.events
                 if event.event_id in result.started
             ]
-            frame = {
-                "type": "frame",
-                "economics": self.economics(),
-                "products": self.products(),
-                "box_materials": self.box_materials(),
-                "tick": self.simulator.tick,
-                "state": self.simulator.privileged_state(),
-                "active_events": self.simulator.active_event_ids(),
-                "events_new": new_events,
-                "actions": {
+            frame = self._frame(
+                new_events,
+                {
                     agent: {
                         "action": int(actions[agent]),
                         "executed": int(result.executed[agent]),
@@ -238,10 +243,9 @@ class Session:
                     }
                     for agent in self.agent_names()
                 },
-                "rewards": dict(result.rewards),
-                "masks": {agent: result.masks[agent] for agent in self.human_agents},
-                "done": result.truncated,
-            }
+                dict(result.rewards),
+                {agent: result.masks[agent] for agent in self.human_agents},
+            )
         await self.broadcast(frame)
         return frame
 
@@ -379,6 +383,7 @@ class Session:
             self.scenario = self.scenario.model_copy(update=updates)
         self.simulator = Simulator(self.scenario, self.backend)
         self.simulator.reset()
+        self.agents = agent_names(len(layout_for(self.scenario.layout).amr_starts))
         self.holding_ticks = 0
         self.pending.clear()
         self.recorder = Recorder(runs_dir=self.runs_dir)

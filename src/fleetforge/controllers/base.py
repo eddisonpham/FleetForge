@@ -89,11 +89,6 @@ class StaticMap:
         """Pair the pickup and load goal of every supply lane."""
         return tuple(zip(self.pickups, self.supply, strict=True))
 
-    @property
-    def work_cells(self) -> int:
-        """AMRs that can work at once: one supplier per lane plus one taker per staging pickup."""
-        return len(self.supply) + len(self.staging)
-
     def nearest_pad(self, position: Cell) -> str:
         """The offload pad closest to ``position`` (the primary pad on a tie)."""
         return min(

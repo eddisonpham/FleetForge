@@ -1,22 +1,4 @@
-"""The dispatch controller: one post per robot, spares on their bay (docs/08).
-
-A post is a pick-and-drop pair a robot works: a supply lane (infeed pickup to belt load cell) or a
-takeaway post (staging pickup to offload pad). ``dispatch`` gives post ``k`` to agent ``k`` and
-gives every robot above the post count its start bay, so a robot either works a station or waits
-out of the way. A plant that wants more robots working must declare more posts: an extra staging
-pickup cell, an extra offload pad or a load cell on another line. That is why the plants now carry
-two takeaway posts and a load cell on every line.
-
-Two behaviours keep the floor moving when it is crowded:
-
-* a robot queued one cell from a busy station waits there, because a full belt slot is busy and
-  not jammed; stepping aside from that spot is what used to send robots into corridors;
-* a robot blocked anywhere else steps aside after three ticks, so no jam can last, and it returns
-  to its post when the way clears.
-
-All decisions read the observation, the action mask, the static map and the fleet size, so the
-controller stays deterministic and never touches world state (docs/07, invariant P1).
-"""
+"""The dispatch controller: one post per robot, spares on their bay (docs/08)."""
 
 from __future__ import annotations
 

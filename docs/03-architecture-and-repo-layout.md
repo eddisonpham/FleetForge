@@ -33,10 +33,8 @@ Controllers must never import `world` or `dynamics` (invariant P1). Only `observ
 
 ```
 <project root>
-  CLAUDE.md  README.md  Makefile  pyproject.toml  .gitignore
-  .claude/skills/...            (from the kit)
-  docs/  templates/             (from the kit)
-  work/                         STATUS.md DECISIONS.md BACKLOG.md briefs/ reports/
+  README.md  Makefile  pyproject.toml  .gitignore
+  docs/                         the specifications
   scenarios/                    preset scenario files (docs/06 tiers, docs/04 default)
   src/fleetforge/
     __init__.py  version.py

@@ -164,7 +164,7 @@ Status codes: `FF_OK` 0, `FF_BAD_ARGUMENT` 1, `FF_BAD_CONFIG` 2, `FF_INJECTION_R
 | Targets | `fleetforge_core` (static library), `_native` (the module), `ff_tests` (unit test runner), `ff_c_smoke` (C program) |
 | Sanitizers | CMake option `FLEETFORGE_SANITIZE` builds everything with address and undefined-behavior sanitizers |
 | Flags | Release: `-O2` (no `-O3` tuning that could depend on the compiler for correctness; results are integers so any level must match); Debug: `-O0 -g` |
-| Verification | Verify nanobind, scikit-build-core and CMake APIs against the installed versions (CLAUDE.md T3) |
+| Verification | Verify nanobind, scikit-build-core and CMake APIs against the installed versions |
 
 Makefile targets added by this file are listed in docs/02 section 4.
 
