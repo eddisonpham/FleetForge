@@ -6,6 +6,8 @@ type SingleKey =
   | "infeed_buffer"
   | "infeed_pick"
   | "belt_load"
+  | "infeed_pick_2"
+  | "belt_load_2"
   | "claw_base"
   | "staging"
   | "staging_pick"
@@ -50,6 +52,10 @@ const SINGLES: SingleKey[] = [
   "shelf_drop",
 ];
 
+/** Optional second supply lane: one more pickup and one more load cell on conveyor 2. */
+const LANE_SINGLES: SingleKey[] = ["infeed_pick_2", "belt_load_2"];
+const ALL_SINGLES: SingleKey[] = [...SINGLES, ...LANE_SINGLES];
+
 const TOOLS: { id: Tool; label: string; tone: string }[] = [
   { id: "line_0", label: "Conveyor 1", tone: "belt" },
   { id: "line_1", label: "Conveyor 2", tone: "belt-alt" },
@@ -58,6 +64,8 @@ const TOOLS: { id: Tool; label: string; tone: string }[] = [
   { id: "infeed_buffer", label: "Infeed buffer", tone: "infeed" },
   { id: "infeed_pick", label: "Infeed pick", tone: "infeed-soft" },
   { id: "belt_load", label: "Belt load", tone: "infeed-soft" },
+  { id: "infeed_pick_2", label: "Infeed pick 2", tone: "infeed-soft" },
+  { id: "belt_load_2", label: "Belt load 2", tone: "infeed-soft" },
   { id: "claw_base", label: "Claw base", tone: "claw" },
   { id: "staging", label: "Staging", tone: "staging" },
   { id: "staging_pick", label: "Staging pick", tone: "staging-soft" },
@@ -84,6 +92,8 @@ export function blankDraft(): Draft {
       infeed_buffer: null,
       infeed_pick: null,
       belt_load: null,
+      infeed_pick_2: null,
+      belt_load_2: null,
       claw_base: null,
       staging: null,
       staging_pick: null,
@@ -165,7 +175,7 @@ function usedLines(draft: Draft): { tool: LineKey; path: Cell[] }[] {
 function occupied(draft: Draft): Map<string, string> {
   const map = new Map<string, string>();
   draft.lines.forEach((path, index) => path.forEach((cell) => map.set(key(cell), `line_${index}`)));
-  for (const name of SINGLES) {
+  for (const name of ALL_SINGLES) {
     const cell = draft.singles[name];
     if (cell) map.set(key(cell), name);
   }
@@ -180,7 +190,7 @@ function occupied(draft: Draft): Map<string, string> {
 
 function removeAt(draft: Draft, cell: Cell): void {
   draft.lines = draft.lines.map((path) => path.filter((item) => !same(item, cell)));
-  for (const name of SINGLES) {
+  for (const name of ALL_SINGLES) {
     if (draft.singles[name] && same(draft.singles[name] as Cell, cell)) {
       draft.singles[name] = null;
     }
@@ -216,7 +226,8 @@ function apply(draft: Draft, tool: Tool, cell: Cell): void {
     return;
   }
   const owner = occupied(draft).get(key(cell));
-  const movable = owner === undefined || owner.startsWith("amr_") || SINGLES.includes(owner as SingleKey);
+  const movable =
+    owner === undefined || owner.startsWith("amr_") || ALL_SINGLES.includes(owner as SingleKey);
   if (!movable) return;
   if (owner !== undefined) removeAt(draft, cell);
 
@@ -259,13 +270,21 @@ export function draftToLayout(draft: Draft): Layout {
   }));
   const first = lines[0]?.path ?? [];
   const last = lines[lines.length - 1]?.path ?? [];
+  const picks = [draft.singles.infeed_pick, draft.singles.infeed_pick_2].filter(
+    (cell): cell is Cell => cell !== null,
+  );
+  const loads = [draft.singles.belt_load, draft.singles.belt_load_2].filter(
+    (cell): cell is Cell => cell !== null,
+  );
   return {
     id: "custom",
     grid: { width: WIDTH, height: HEIGHT },
     cells: {
       infeed_buffer: draft.singles.infeed_buffer as Cell,
       infeed_pick: draft.singles.infeed_pick as Cell,
+      infeed_picks: picks,
       belt_load: draft.singles.belt_load as Cell,
+      belt_loads: loads,
       belt_a: first,
       belt_b: last,
       claw_base: draft.singles.claw_base as Cell,
@@ -313,6 +332,26 @@ export function validateDraft(draft: Draft): string[] {
       problems.push("Belt load must sit next to the first conveyor 1 cell.");
     }
   }
+  if (Boolean(draft.singles.infeed_pick_2) !== Boolean(draft.singles.belt_load_2)) {
+    problems.push("A second supply lane needs both infeed pick 2 and belt load 2.");
+  }
+  if (draft.singles.infeed_pick_2) {
+    if (same(draft.singles.infeed_pick_2, draft.singles.infeed_pick as Cell)) {
+      problems.push("Infeed pick 2 must be a cell of its own.");
+    } else if (
+      draft.singles.infeed_buffer &&
+      !adjacent(draft.singles.infeed_pick_2, draft.singles.infeed_buffer)
+    ) {
+      problems.push("Infeed pick 2 must sit next to the infeed buffer.");
+    }
+  }
+  if (draft.singles.belt_load_2) {
+    if (draft.lines[1].length === 0) {
+      problems.push("Belt load 2 needs conveyor 2 as its loaded line.");
+    } else if (!adjacent(draft.singles.belt_load_2, draft.lines[1][0])) {
+      problems.push("Belt load 2 must sit next to the first conveyor 2 cell.");
+    }
+  }
   const blocked = occupied(draft);
   draft.starts.forEach((cell, index) => {
     if (!cell) return;
@@ -340,13 +379,15 @@ function cellsOfDraft(draft: Draft): Map<string, { label: string; tone: string }
       }),
     ),
   );
-  for (const name of SINGLES) {
+  for (const name of ALL_SINGLES) {
     const cell = draft.singles[name];
     if (!cell) continue;
     const short: Record<SingleKey, string> = {
       infeed_buffer: "IB",
       infeed_pick: "IP",
       belt_load: "LD",
+      infeed_pick_2: "IP2",
+      belt_load_2: "LD2",
       claw_base: "CL",
       staging: "ST",
       staging_pick: "SP",

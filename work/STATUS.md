@@ -1,16 +1,22 @@
 # STATUS
 
-Last updated: 2026-12-11, recording throughput pass (step 32)
+Last updated: 2026-12-12, native shell, per-line faults and a second builder lane (steps 36 to 38)
 
 ## Current position
-- Current step: 32 Recording throughput — complete (D-034). Steps 22 to 31 remain complete.
+- Current step: 38 Second supply lane in the builder — complete (D-038). Steps 22 to 37 are complete.
 - Recording finding: the runner and the recorder hashed every tick separately and every save re-validated the episode it had just written. Recording now hashes once per tick and benchmarks skip the write-time pass: 3,032 -> 7,766 ticks/s on a 600-tick episode (+156%), headless unchanged at about 12,100 ticks/s, episode content and chain digests identical.
 - Controller finding: `fixed_roles`, `greedy_nearest` and `recovery_aware` delivered 0 boxes in 400 ticks on every plant (0 on the default layout for the two heuristics) while conservation passed. A carrier blocked on a full belt slot held the only approach to staging; 4-6 AMR crews queued on one pickup cell; the heuristics excluded unstocked pickups so every AMR chose the same cell. All three causes are fixed in shared controller code: 31 deliveries per 400 ticks on all nine plants plus the default floor, 0 blocked moves, 0 frozen carriers. Five golden traces were regenerated deliberately; greedy/recovery went 0 -> 51 deliveries per 600 ticks.
 - Robot finding: goal cells are now layout-derived and the `dispatch` planner (one supplier, one taker, deadlock breaker) replaced the crew assignment in the example runs. Measured 51 deliveries per 600 ticks on every plant, up from 0-2. `greedy_nearest` and `recovery_aware` still deadlock and are pinned by their goldens (B-007); extra AMRs park because a plant has one work cell (B-008).
 - Tree state: green (`ruff check src tests`, `mypy`, 288 Python tests, 24 viewer tests, `work/walkthrough.py` 18/18, `work/builder_check.py` 23/23, `work/examples_check.py` 66/66, nine distinct example canvases). Viewer: nine example runs that each simulate a different plant layout (L, zigzag, dual line, loop, compact, wide, serpentine, dock, switchback; ten-cell turning conveyor systems, 4-6 AMRs) plus physical pallets, bins, chargers and barriers (slat/roller/trough/panel conveyors, pallet/hopper/cart infeed, pallet/rack/bin storage, floor treatment, 0/90/180/270 orientation, per-run AMR and claw), plus a 20x12 floor builder that paints both belt paths, the seven stations, shelf cells, obstacles, pallets, bins, chargers, barriers and two to four AMR starts and runs a real session on the result.
-- Native core: toolchain now confirmed working (MSVC 2022 Build Tools, Windows SDK 10.0.26100,
-  CMake 4.1.3, Ninja 1.13.2) after the D-011 check missed the Visual Studio installation.
-  D-015 supersedes that environment reason; no native sources exist yet, so the backend is py.
+- Native core: step 36 is complete. `native/` builds five targets (static engine, C ABI, nanobind
+  module, C++ tests, C11 smoke test) with `/W4 /WX`; `fleetforge._native.versions()` reports
+  simulator, catalogue, schema and abi, and the bridge checks all four. The engine has no rules
+  yet, so `ENGINE_READY` is false, `auto` resolves to `py` and an explicit `native` request raises
+  `BackendUnavailable`. Toolchain: MSVC 14.50 (VS 2026 BuildTools 18.5.2), CMake 4.1.3,
+  Ninja 1.13.2, nanobind 3.1.0, Python 3.13.12 (D-039).
+- Fault targets now follow the layout: lines 0..n-1, then claw, AMRs, demand and sensor, so any
+  line of a three- or four-line plant can be faulted while the two-line default keeps indices
+  0..6 and its goldens (D-037). The builder can paint a second supply lane (D-038).
 
 ## Step ledger
 | Step | Title | Result | Report |
@@ -51,12 +57,16 @@ Last updated: 2026-12-11, recording throughput pass (step 32)
 | 33 | Conveyor lines as a list, per-lane stations, scene modules | PASS | work/reports/step-33.md |
 | 34 | Split layout model, validation and payload | PASS | work/reports/step-34.md |
 | 35 | Builder paints up to four conveyor lines | PASS | work/reports/step-35.md |
+| 36 | Native toolchain and bridge | PASS | work/reports/step-36.md |
+| 37 | Fault any conveyor line | PASS | work/reports/step-37.md |
+| 38 | Second supply lane in the builder | PASS | work/reports/step-38.md |
 
 ## Last gate results
 - `uv run ruff check src tests scripts` — All checks passed
 - `uv run ruff format --check src tests scripts` — 109 files already formatted
 - `uv run mypy` — Success: no issues found in 75 source files
-- `uv run pytest -p no:cacheprovider` — 388 passed in 51.02 s (includes the Playwright e2e); all 14 goldens regenerate deliberately at step 33 and reproduce
+- `uv run pytest -p no:cacheprovider` — 422 passed in 49.93 s (includes the Playwright e2e and the 18 native bridge and audit tests); all 14 goldens reproduce and none was regenerated after step 35
+- `uv run python scripts/build_native.py --test` — five targets build with `/W4 /WX`; `100% tests passed, 0 tests failed out of 2`
 - `cd frontend && npx vitest run` — 24 passed; `npx tsc --noEmit` clean; `npm run build` and `scripts/copy_frontend.py` clean
 - `scripts/diagnose.py --ticks 400` — all nine plants plus `default_workflow` deliver 31 boxes with 0 frozen carriers for all four navigating controllers
 - `work/builder_check.py` — 23/23 browser checks: builder opens with 240 cells and 16 tools, empty floor blocks start, painted obstacles and a hand-painted L-shaped belt reach the server intact, both floors run, four AMR starts produce five agents and five agent cards, the episode saves; no console errors
@@ -67,13 +77,9 @@ Last updated: 2026-12-11, recording throughput pass (step 32)
 - Golden traces: 14 files, all reproduce (digest, counters, 100-tick samples)
 
 ## Next action
-Step 36: native toolchain and bridge, per `work/briefs/step-36.md`. The toolchain is present and
-measured: CMake 4.1.3, Ninja 1.13.2 (PyPI, `.venv/Scripts/ninja.exe`), MSVC 14.44.35207 (VS 2022
-BuildTools, `vcvars64.bat` needed because `cl.exe` is not on PATH), nanobind 3.1.0, Python 3.13.12.
-Step 37 (`work/briefs/step-37.md`) holds the design for per-line conveyor faults: the target index
-space must become layout-dependent first, so the default layout and its goldens do not move.
-Not in scope: a second claw (docs/01 section 3).
+Steps 39+: port the world rules into `native/src` one module at a time, per `work/briefs/step-36.md`
+and docs/15 section 5 (engine operations), comparing against the Python reference with differential
+tests. `ENGINE_READY` stays false until the equivalence sweep passes; never turn it on early.
 
-Steps 16-21 (native core) remain unimplemented; the toolchain is available (CMake + Ninja + `cl.exe`
-from `C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools`). Post-MVP work is in
-work/BACKLOG.md.
+The builder's second lane is one lane only (B-012); fleets larger than lanes + 1 still park (B-008).
+Not in scope: a second claw (docs/01 section 3). Post-MVP work is in work/BACKLOG.md.

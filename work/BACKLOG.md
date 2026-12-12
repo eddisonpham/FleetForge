@@ -55,3 +55,12 @@ Out-of-scope ideas, deferred work and discovered debt. Nothing here is built dur
 - Description: Recording spent 0.080 s of 0.198 s re-validating the episode it had just written and hashed every tick twice. Step 32 passes the runner's hash into `record_step`, observes the final row only when missing, and lets benchmarks skip the write-time pass (D-034). Measured 3,032 -> 7,766 ticks/s with recording; headless unchanged at about 12,100 ticks/s.
 - Roadmap match: 0.4 Throughput at scale
 - Size: S
+
+### B-012: The builder paints at most two supply lanes
+- Found at: step 38 (second lane delivered)
+- Description: `Infeed pick 2` and `Belt load 2` add one more lane, so a hand-built floor can feed
+  two lines from two pickups. A third lane still needs a layout document written by hand, and the
+  runtime pairs load cell `k` with line `k`, so a lane cannot attach to an arbitrary later line.
+  A lane-per-line tool set (or a lane index picker) would close this.
+- Roadmap match: 0.5 Builder
+- Size: M
