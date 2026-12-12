@@ -29,7 +29,7 @@ def amr_mask(world: World, index: int) -> list[bool]:
     layout = world.layout
     can_pick = amr.carrying < 0 and (
         (cell in layout.pick_cells() and len(world.infeed) > 0)
-        or (cell == layout.staging_pick and len(world.staging) > 0)
+        or (cell in layout.staging_pick_cells() and len(world.staging) > 0)
     )
     can_drop = False
     if amr.carrying >= 0:

@@ -30,7 +30,8 @@ Assignment: the CLI, scenario and server accept either one controller id for all
 - **Next move:** from the current cell, list the neighbor moves in the fixed order UP, DOWN, LEFT, RIGHT whose distance is exactly the current distance minus 1. Return the first one whose mask is true. If none are true, return NOOP.
 - If the current distance field value is unreachable, return NOOP (not expected on the default layout).
 - **Stall breaking.** A carrier whose drop action is masked (belt slot full, shelf drop occupied) and an empty AMR whose only approach is masked would otherwise hold its cell forever; on every plant those cells sit on the single approach to a station. After three consecutive ticks without a move the AMR takes the first mask-true move in UP, DOWN, LEFT, RIGHT order and resumes its normal plan. Standing on a pickup cell waiting for stock is not a stall and never triggers a sidestep. `dispatch` uses its own three-tick counter with the same move order.
-- **Supply lanes.** A supply lane is one infeed pickup cell plus the conveyor load cell it feeds. A layout declares `lanes + 1` working AMRs: AMR `k < lanes` owns lane `k` (pickup `infeed_pick_k`, drop `belt_load_k`) and AMR `lanes` owns the staging side (staging pickup to shelf drop). Any further AMR holds its start cell, because the staging pickup and shelf drop form a single corridor and are one job; an AMR already carrying a box still delivers it.
+- **Supply lanes.** A supply lane is one infeed pickup cell plus the conveyor load cell it feeds (docs/04 section 2.1). A line has one load cell, so a plant never has more lanes than lines.
+- **Posts and the roster.** A post is one pickup cell plus the drop cell it feeds: a supply post (lane `k`) or a takeaway post (one staging pickup cell to one offload pad). The posts of a floor are the supply posts in line order, then the takeaway posts in staging pickup order. The roster matches one robot to each post greedily: agents are taken in index order, and each takes the nearest free post's pickup cell by Manhattan distance, with the lower post slot on a tie. The roster is a pure function of the static map, so every robot computes the same one and no robot has to talk to another (invariant P1). A robot with no post is the spare crew: it holds its start bay and never enters a station cell. Every post cell is standable and reachable; a test checks both (T-CTL-8).
 
 ## 3. Controllers
 
@@ -41,17 +42,18 @@ Always NOOP. Used for tests and to watch disruptions without any control.
 Chooses uniformly among the actions whose mask is true, using the keyed draw (stream `ctrl`, keys = (agent index, tick), master seed = the controller seed): the index is the draw modulo the number of valid actions, over the valid actions in ascending code order. Never uses global randomness.
 
 ### dispatch
-Role-based planning for the multi-AMR plants, with deadlock breaking.
-- **Roles by agent index.** AMR `k < lanes` supplies lane `k` (its infeed pickup to its belt load cell) and the next AMR takes (staging pick to shelf drop). Every other AMR is parked at its start cell and never leaves it: each lane has one owner and the take side is a single corridor, so a larger crew would only block the working cells. Parked AMRs still deliver a box if one is ever handed to them.
-- **Pickup ownership.** An AMR picks only at the pickup cell of its own role, so a parked or transiting AMR can never take a supplier's box and jam the infeed.
-- **Drop goal from the carried code.** Carrying code 1 goes to belt load, code 2 to shelf drop, so a role change mid-episode cannot strand a box.
-- **Deadlock breaking.** If the planned move is masked out for three consecutive ticks, the AMR takes the first mask-true move in UP, DOWN, LEFT, RIGHT order. A carrier waiting for a full belt slot or an occupied shelf drop therefore frees the cell instead of occupying it forever, and returns when the slot opens. An empty AMR already standing on its pickup cell waits without moving.
+Post roster planning for the multi-AMR plants, with turn taking and deadlock breaking.
+- **Roster.** Each robot works its own post from the roster (section 2). The post's pickup cell is the platform it stands on and its drop cell is where its box goes; the drop goal follows the box, so a robot carrying a product always delivers it to a pad even if its post changed.
+- **Turn taking on a shared queue.** All supply posts draw from the one infeed queue and all takeaway posts draw from the one staging queue, so the agent that resolves first would take every box and the others would never work. A supply post takes a box only on ticks where `tick % lanes` is its lane index; a takeaway post takes one only when the deliveries so far point at it (`delivered_count % takers`), or at once when staging holds two products, so the claw never waits. Measured: both takers work and both pads receive products on every two-pad plant (T-CTL-8).
+- **Queues.** A robot one cell from a busy post waits there for up to six ticks, because a full belt slot is busy and not jammed. An empty robot waits one tick only: the carrier has the right of way.
+- **Detours.** When the short route is blocked, an empty robot commits for 25 ticks to a longer route that keeps off other posts' platforms. Switching back every tick made a robot walk up and down one cell instead of around the robot in its way.
+- **Deadlock breaking.** A robot blocked anywhere else steps aside after three ticks, starting from a direction rotated by its agent index, so two robots that block each other in a one-cell gap do not mirror the same sidestep forever.
+- **Supplier travel window.** The pick cells of a plant share one narrow approach, so the suppliers leave their start bay in turn (40-tick window per lane). A robot already on its platform, or on its way, keeps working; only the departure from the bay waits.
 - The claw behaves as in fixed_roles.
 
 ### fixed_roles
-A scripted line with one supplier per lane and one taker; AMRs above that hold their start cell (see supply lanes in section 2).
-- **Supplier k.** If not carrying: if the mask allows PICK, PICK; otherwise move toward its lane's infeed pickup cell. If carrying an unprocessed box: if the mask allows DROP, DROP; otherwise move toward its lane's belt load cell.
-- **Taker.** If not carrying: if the mask allows PICK, PICK; otherwise move toward the staging pick cell. If carrying a processed box: if the mask allows DROP, DROP; otherwise move toward the shelf drop cell.
+A scripted line with one robot per post; AMRs above the post count hold their start cell (section 2).
+- **Post owner.** If not carrying: if the mask allows PICK, PICK; otherwise move toward the pickup cell of its post. If carrying: if the mask allows DROP, DROP; otherwise move toward the drop cell of its post, and a robot carrying a raw box with no supply post goes to the nearest belt load cell.
 - **claw_0.** If the mask allows PICK, PICK; otherwise if the mask allows RELEASE, RELEASE; otherwise NOOP.
 - If an AMR is already at its goal cell and no move is needed, return NOOP.
 
@@ -76,4 +78,5 @@ Returns the pending action supplied from outside (the viewer or an API call) for
 - Controllers are deterministic: same inputs and seed give the same actions.
 - On the `nominal` preset with seeds 0..9, `fixed_roles` and `greedy_nearest` each deliver at least 80% of arrived boxes on average; the 80% bar exposes bugs, it is not a performance target. `recovery_aware` must deliver at least as many boxes as `idle`, which delivers none.
 - Liveness: on every built-in plant layout, `dispatch` delivers at least one box per ten ticks over 300 ticks and no AMR spends 120 consecutive ticks holding a box without acting. A plant that delivers nothing while every conservation check passes is a bug, not a hard scenario.
+- Allocation: every post belongs to at most one robot, every post cell is reachable, a plant never runs a crew with more than two robots and no post, every post owner is busy for at least a tenth of a 300-tick shift, the crew works every post but one, and both pads of a two-pad plant are used (T-CTL-8).
 - Ranking claims between controllers are not tested; the MVP only guarantees that they work.

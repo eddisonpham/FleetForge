@@ -30,14 +30,21 @@ Versions: catalogue 1.0.0, simulator 0.1.0 (the first release's `version.py` val
 
 Cells outside the grid are not standable. Walls and floor tiles are visual only.
 
-### 2.1 Offload pads
+### 2.1 Offload pads and staging pickup cells
 
 A layout may declare more than one offload pad: the primary `shelf_drop` cell plus
 `extra_shelf_drops`. A product dropped on any pad becomes DELIVERED in the same shelf, so the van
-loads it and the counters are unchanged. Every pad is standable and blocked to nothing else; the
-AMR mask offers DROP on each of them (docs/05). The shipped plants `plant_hub` and
-`plant_express` use two pads. The scripted controllers still aim at the primary pad; a human can
-use either (D-052).
+loads it and the counters are unchanged. Every pad is standable; the AMR mask offers DROP on each
+of them (docs/05). Every shipped plant declares two pads (D-055).
+
+A layout may also declare more than one staging pickup cell: the primary `staging_pick` plus
+`staging_picks`. Every such cell must touch the staging cell, and PICK takes the front product
+from the same staging FIFO on any of them, so two robots can take products at once. Every shipped
+plant declares two (D-055).
+
+A supply lane is one infeed pickup cell plus one belt load cell. A line has at most one load cell,
+because the cell loads `slot 0` of that line, so a layout never has more lanes than lines. Every
+shipped plant gives every line a load cell, so each line has its own supplier post (D-055).
 
 Initial world: amr_0 at (2,7), amr_1 at (16,7), both empty. Belts, infeed, staging and shelf empty. Claw IDLE with timer 0 and no held box. All counters zero. Belt speeds 1000. All overlays neutral (docs/06).
 

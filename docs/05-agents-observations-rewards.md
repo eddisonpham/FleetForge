@@ -67,7 +67,7 @@ Field kinds: **local** (the agent's own state or static position flags; never de
 | 4 | own_unavailable | local | 1 while an AMR-unavailable event covers this AMR (a unit knows when it is offline; this is the only fault-derived field outside the oracle block) |
 | 5 | at_infeed_pick | local | 1 if on the infeed pick cell |
 | 6 | at_belt_load | local | 1 if on the belt load cell |
-| 7 | at_staging_pick | local | 1 if on the staging pick cell |
+| 7 | at_staging_pick | local | 1 if on any staging pickup cell (docs/04 section 2.1) |
 | 8 | at_shelf_drop | local | 1 if on the shelf drop cell |
 | 9 | peer_x | remote | other AMR x |
 | 10 | peer_y | remote | other AMR y |

@@ -125,7 +125,7 @@ def _amr_local(world: World, scenario: Scenario, index: int) -> list[int]:
         (world.overlays.amr_unavail >> index) & 1,
         1 if cell in layout.pick_cells() else 0,
         1 if cell == layout.belt_load else 0,
-        1 if cell == layout.staging_pick else 0,
+        1 if cell in layout.staging_pick_cells() else 0,
         1 if cell == layout.shelf_drop else 0,
     ]
 

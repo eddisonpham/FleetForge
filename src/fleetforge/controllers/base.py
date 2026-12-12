@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 
 from fleetforge.catalogue.entities import CLAW_PICK, CLAW_RELEASE
-from fleetforge.controllers.pathfinding import distance_field, next_move
+from fleetforge.controllers.pathfinding import distance_field, manhattan, next_move
 from fleetforge.scenario.layouts import DEFAULT_LAYOUT, LayoutSpec
 
 Cell = tuple[int, int]
@@ -14,9 +14,15 @@ STALL_TICKS = 3
 SIDESTEP_CODES = (1, 2, 3, 4)
 
 
-def sidestep(mask: list[bool]) -> int:
-    """First legal move in UP, DOWN, LEFT, RIGHT order; used only to break a stall."""
-    for code in SIDESTEP_CODES:
+def sidestep(mask: list[bool], offset: int = 0) -> int:
+    """First legal move in UP, DOWN, LEFT, RIGHT order; used only to break a stall.
+
+    ``offset`` rotates that order per robot. Two robots that block each other in a one-cell gap
+    mirror the same sidestep forever when both start from the same direction; a different start
+    per agent index breaks the symmetry and the deadlock with it.
+    """
+    for step in range(len(SIDESTEP_CODES)):
+        code = 1 + (offset + step) % len(SIDESTEP_CODES)
         if mask[code]:
             return code
     return 0
@@ -33,7 +39,7 @@ def pickup_goals(layout: LayoutSpec) -> tuple[str, ...]:
 
 
 def goal_cells(layout: LayoutSpec) -> dict[str, Cell]:
-    """Named goal cells: one pickup and one load goal per lane plus the three stations."""
+    """Named goal cells: one pickup and one load goal per lane, the stations, every pad."""
     goals = {
         "infeed_pick": layout.infeed_pick,
         "staging_pick": layout.staging_pick,
@@ -43,8 +49,22 @@ def goal_cells(layout: LayoutSpec) -> dict[str, Cell]:
         goals[f"infeed_pick_{index}"] = cell
     for index, cell in enumerate(layout.belt_loads):
         goals[f"belt_load_{index}"] = cell
+    for index, cell in enumerate(layout.shelf_drops()):
+        goals[f"shelf_drop_{index}"] = cell
+    for index, cell in enumerate(layout.staging_pick_cells()):
+        goals[f"staging_pick_{index}"] = cell
     goals["belt_load"] = layout.belt_loads[0]
     return goals
+
+
+def staging_goals(layout: LayoutSpec) -> tuple[str, ...]:
+    """Goal name of every staging pickup cell, one per takeaway post."""
+    return tuple(f"staging_pick_{index}" for index in range(len(layout.staging_pick_cells())))
+
+
+def pad_goals(layout: LayoutSpec) -> tuple[str, ...]:
+    """Goal name of every offload pad, primary first (docs/04 section 2.1)."""
+    return tuple(f"shelf_drop_{index}" for index in range(len(layout.shelf_drops())))
 
 
 GOAL_CELLS: dict[str, Cell] = goal_cells(DEFAULT_LAYOUT)
@@ -60,6 +80,9 @@ class StaticMap:
     size: int = 0
     supply: tuple[str, ...] = ()
     pickups: tuple[str, ...] = ()
+    pads: tuple[str, ...] = ()
+    staging: tuple[str, ...] = ()
+    starts: tuple[Cell, ...] = ()
 
     @property
     def lanes(self) -> tuple[tuple[str, str], ...]:
@@ -68,8 +91,15 @@ class StaticMap:
 
     @property
     def work_cells(self) -> int:
-        """AMRs that can work at once: one supplier per lane plus one taker."""
-        return len(self.supply) + 1
+        """AMRs that can work at once: one supplier per lane plus one taker per staging pickup."""
+        return len(self.supply) + len(self.staging)
+
+    def nearest_pad(self, position: Cell) -> str:
+        """The offload pad closest to ``position`` (the primary pad on a tie)."""
+        return min(
+            self.pads,
+            key=lambda goal: (self.distance(goal, position), self.pads.index(goal)),
+        )
 
     def field(self, goal: str) -> dict[Cell, int]:
         return self.fields[goal]
@@ -100,6 +130,9 @@ def static_map_for(layout: LayoutSpec) -> StaticMap:
         size=layout.width * layout.height,
         supply=supply_goals(layout),
         pickups=pickup_goals(layout),
+        pads=pad_goals(layout),
+        staging=staging_goals(layout),
+        starts=tuple(layout.amr_starts),
     )
 
 
@@ -139,6 +172,26 @@ class Controller:
             ),
         )
 
+    def travel(self, goal: str, position: Cell, mask: list[bool]) -> int:
+        """Step toward a goal; queue at a busy station instead of wandering away from it.
+
+        Waiting one cell from the station is a queue, not a stall, so it does not trigger the
+        sidestep that used to send a robot into a corridor and jam the crew behind it. The
+        sidestep still runs when the goal is far away and the way is blocked.
+        """
+        action = self.static_map.step_toward(goal, position, mask)
+        if action:
+            self.stalled = 0
+            return action
+        if manhattan(position, self.static_map.goal_cell(goal)) <= 1:
+            self.stalled = 0
+            return 0
+        self.stalled += 1
+        if self.stalled < STALL_TICKS:
+            return 0
+        self.stalled = 0
+        return sidestep(mask)
+
     def advance(self, goal: str, position: Cell, mask: list[bool], carrying: int) -> int:
         """Move toward a goal, sidestepping after a stall instead of freezing the floor.
 
@@ -160,6 +213,10 @@ class Controller:
         self.stalled = 0
         return sidestep(mask)
 
+    def pad_goal(self, position: Cell) -> str:
+        """The nearest offload pad, so a carrier never queues on one pad only."""
+        return self.static_map.nearest_pad(position)
+
     def _claw_action(self, mask: list[bool]) -> int:
         if len(mask) > CLAW_PICK and mask[CLAW_PICK]:
             return CLAW_PICK
@@ -176,7 +233,9 @@ __all__ = [
     "StaticMap",
     "default_static_map",
     "goal_cells",
+    "pad_goals",
     "pickup_goals",
+    "staging_goals",
     "sidestep",
     "static_map_for",
     "supply_goals",

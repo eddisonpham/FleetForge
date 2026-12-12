@@ -33,6 +33,7 @@ def validate_layout(layout: LayoutSpec) -> None:
             )
     _check_stations(layout, seen)
     _check_picks(layout, seen)
+    _check_staging_picks(layout, seen)
     _check_loads(layout, seen)
     _check_props(layout, seen)
     _check_amr_starts(layout)
@@ -173,6 +174,31 @@ def _check_picks(layout: LayoutSpec, seen: set[Cell]) -> None:
                 f"infeed pickup {cell} must be next to the infeed buffer",
                 path="layout.infeed_picks",
                 rule="pick-cell",
+            )
+        seen.add(cell)
+
+
+def _check_staging_picks(layout: LayoutSpec, seen: set[Cell]) -> None:
+    """Extra staging pickup cells must touch the staging cell and be distinct."""
+    staging = layout.staging
+    for cell in layout.staging_picks:
+        if not layout.in_grid(*cell):
+            raise ScenarioError(
+                f"staging pickup {cell} is outside the grid",
+                path="layout.staging_picks",
+                rule="in-grid",
+            )
+        if cell in seen:
+            raise ScenarioError(
+                f"staging pickup {cell} overlaps another element",
+                path="layout.staging_picks",
+                rule="overlap",
+            )
+        if cell not in _neighbours(staging):
+            raise ScenarioError(
+                f"staging pickup {cell} must be next to the staging cell",
+                path="layout.staging_picks",
+                rule="staging-pick-cell",
             )
         seen.add(cell)
 

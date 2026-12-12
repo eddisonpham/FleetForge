@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import deque
+from functools import lru_cache
 
 from fleetforge.catalogue.entities import GRID_HEIGHT, GRID_WIDTH
 
@@ -27,6 +28,12 @@ def distance_field(goal: Cell, standable: frozenset[Cell]) -> dict[Cell, int]:
     return distances
 
 
+@lru_cache(maxsize=64)
+def field_to(goal: Cell, standable: frozenset[Cell]) -> dict[Cell, int]:
+    """Cached distance field to any cell, such as an AMR's own start bay."""
+    return distance_field(goal, standable)
+
+
 def map_bounds() -> frozenset[Cell]:
     """Every cell inside the grid."""
     return frozenset((x, y) for x in range(GRID_WIDTH) for y in range(GRID_HEIGHT))
@@ -49,4 +56,11 @@ def manhattan(first: Cell, second: Cell) -> int:
     return abs(first[0] - second[0]) + abs(first[1] - second[1])
 
 
-__all__ = ["MOVE_ORDER", "distance_field", "manhattan", "map_bounds", "next_move"]
+__all__ = [
+    "MOVE_ORDER",
+    "distance_field",
+    "field_to",
+    "manhattan",
+    "map_bounds",
+    "next_move",
+]

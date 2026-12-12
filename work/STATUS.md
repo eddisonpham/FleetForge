@@ -1,6 +1,16 @@
 # STATUS
 
-Last updated: 2026-12-12, hostile-user hardening, offload pads and two new plants (step 41)
+Last updated: 2026-12-12, agent allocation rework (step 42)
+- Step 42 (agent allocation) is complete. The owner reported that agents stood on the wrong
+  platforms, jammed and sat idle. Cause: the roster parked every robot above the post count, and
+  the extra offload pads were marked as blocked cells, so no robot could stand on them. Fixed:
+  posts (`controllers/allocation.py`), a roster matched by distance, a second staging pickup and
+  pad on every plant, a load cell on every line, turn taking on the shared queues, a queue fuse,
+  a committed detour and a rotated sidestep (D-055). Measured on all 11 plants at 400 ticks: 15
+  deliveries each (14 on `plant_express`), 0 frozen carriers, blocked moves 0-4 (was 0-95); busy
+  share 98% of robot ticks on `plant_express` and `plant_compact`. Tree green: 568 Python tests,
+  40 viewer tests, ruff, mypy, tsc. Examples: 13 runs, 305 products, 233,358 credits.
+  Not built (B-020): several claw stations, refinement machines, routed conveyor kinds.
 - Step 41 (hardening and factory floors) is complete with a deviation. Adversarial probes
   (`work/ADVERSARIAL.md`) found 19 server and 12 viewer failure modes; every one is either fixed
   (D-053, D-054) or logged. The tree is green: 485 Python tests, 40 viewer tests, ruff, mypy and

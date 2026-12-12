@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from fleetforge.catalogue.entities import AMR_DROP, AMR_PICK
+from fleetforge.controllers.allocation import SUPPLY, Station, post_for
 from fleetforge.controllers.base import Controller, StaticMap
 from fleetforge.controllers.pathfinding import manhattan
 
-STAGING_GOAL = "staging_pick"
 INFEED_WEIGHT = 4
 STAGING_WEIGHT = 12
 
@@ -20,9 +20,11 @@ class RecoveryAware(Controller):
     def __init__(self, agent_id: str, static_map: StaticMap, seed: int) -> None:
         super().__init__(agent_id, static_map, seed)
         self.remembered = self._fresh_memory()
+        self.post = post_for(static_map, self.agent_index)
 
     def _fresh_memory(self) -> dict[str, int]:
-        return dict.fromkeys((*self.static_map.pickups, STAGING_GOAL), 0)
+        names = (*self.static_map.pickups, *self.static_map.staging)
+        return dict.fromkeys(names, 0)
 
     def reset(self) -> None:
         super().reset()
@@ -35,11 +37,11 @@ class RecoveryAware(Controller):
             return 0
         position = (obs[1], obs[2])
         carrying = obs[3]
-        if not carrying and self.agent_index >= self.static_map.work_cells:
+        if not carrying and self.post is None:
             self.stalled = 0
-            return 0  # every lane has an owner; a spare AMR would wedge the corridors
+            return 0  # every post has an owner; a spare AMR would wedge the corridors
         if carrying:
-            goal = self._drop_goal(position) if carrying == 1 else "shelf_drop"
+            goal = self._drop_goal(position) if carrying == 1 else self._product_goal(position)
             if mask[AMR_DROP]:
                 self.stalled = 0
                 return AMR_DROP
@@ -56,15 +58,17 @@ class RecoveryAware(Controller):
             for goal in self.static_map.pickups:
                 self.remembered[goal] = obs[12]
         if obs[16] >= 0:
-            self.remembered[STAGING_GOAL] = obs[16]
+            for goal in self.static_map.staging:
+                self.remembered[goal] = obs[16]
 
     def choose_goal(self, position: tuple[int, int], obs: list[int]) -> str:
         """Score every pickup by pressure and distance, so an idle crew still splits."""
         candidates = self._candidates()
         scores = {goal: self._score(goal, position) for goal in candidates}
+        mine = self._post_pickup()
         chosen = max(
             candidates,
-            key=lambda goal: (scores[goal], 1 if goal == STAGING_GOAL else 0),
+            key=lambda goal: (scores[goal], 0 if goal == mine else 1),
         )
         if len(candidates) > 1 and self._peer_available(obs) and obs[11] == 0:
             peer = (obs[9], obs[10])
@@ -74,21 +78,32 @@ class RecoveryAware(Controller):
         return chosen
 
     def _candidates(self) -> list[str]:
-        """This AMR's own lane pickup, or staging for the spare AMR (lane discipline)."""
-        lanes = self.static_map.lanes
-        if self.agent_index >= len(lanes):
-            return [STAGING_GOAL]
-        return [lanes[self.agent_index][0]]
+        """The pickup cell of this robot's own post; lane discipline keeps the crew apart."""
+        return [self._post_pickup()]
+
+    def _post_pickup(self) -> str:
+        """The pickup goal of this robot's own post."""
+        post = self.post
+        if post is not None:
+            return post.pickup
+        return self.static_map.pickups[0] if self.static_map.pickups else "staging_pick_0"
 
     def _drop_goal(self, position: tuple[int, int]) -> str:
-        """The load cell of this AMR's lane, or the nearest one for a spare carrier."""
-        lanes = self.static_map.lanes
-        if self.agent_index < len(lanes):
-            return lanes[self.agent_index][1]
+        """The load cell of this robot's own post, or the nearest one for a spare."""
+        post = self.post
+        if post is not None and post.kind == SUPPLY:
+            return post.drop
         return self.nearest_supply(position)
 
+    def _product_goal(self, position: tuple[int, int]) -> str:
+        """The offload pad of this robot's own post, or the nearest pad for a spare."""
+        post: Station | None = self.post
+        if post is not None and post.kind != SUPPLY:
+            return post.drop
+        return self.pad_goal(position)
+
     def _score(self, goal: str, position: tuple[int, int]) -> int:
-        weight = STAGING_WEIGHT if goal == STAGING_GOAL else INFEED_WEIGHT
+        weight = STAGING_WEIGHT if goal.startswith("staging") else INFEED_WEIGHT
         distance = manhattan(position, self._goal_cell(goal))
         return weight * self.remembered.get(goal, 0) - distance
 

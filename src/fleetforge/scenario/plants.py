@@ -34,6 +34,7 @@ def _layout(
     extra_loads: tuple[Cell, ...] = (),
     extra_picks: tuple[Cell, ...] = (),
     extra_drops: tuple[Cell, ...] = (),
+    extra_staging_picks: tuple[Cell, ...] = (),
 ) -> LayoutSpec:
     paths = (belt_a, belt_b, *extra_lines)
     belts = tuple(
@@ -51,6 +52,7 @@ def _layout(
         infeed_buffer=infeed_buffer,
         infeed_pick=infeed_pick,
         infeed_picks=extra_picks,
+        staging_picks=extra_staging_picks,
         belt_loads=(belt_load, *extra_loads),
         belts=belts,
         claw_base=claw_base,
@@ -85,6 +87,8 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
         shelf=_shelf(18, 3, 5) + _shelf(19, 3, 5),
         amr_starts=((2, 8), (11, 8), (16, 8), (2, 10), (16, 10)),
         obstacles=((8, 2), (9, 2)),
+        extra_staging_picks=((13, 5),),
+        extra_drops=((14, 5),),
         props=(
             ("pallet", (14, 7)),
             ("pallet", (15, 7)),
@@ -120,6 +124,10 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
             ("barrier", (11, 9)),
             ("charger", (2, 9)),
         ),
+        extra_loads=((7, 4),),
+        extra_picks=((1, 0),),
+        extra_staging_picks=((10, 5),),
+        extra_drops=((11, 5),),
     ),
     # Dual line: a long inbound run, then the outbound line doubles back.
     "plant_dual_line": _layout(
@@ -144,6 +152,10 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
             ("barrier", (12, 8)),
             ("charger", (2, 8)),
         ),
+        extra_loads=((9, 7),),
+        extra_picks=((1, 7),),
+        extra_staging_picks=((12, 6),),
+        extra_drops=((13, 6),),
     ),
     # Loop: a U that returns to a claw facing the infeed.
     "plant_loop": _layout(
@@ -168,6 +180,10 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
             ("barrier", (7, 9)),
             ("charger", (2, 9)),
         ),
+        extra_loads=((9, 1),),
+        extra_picks=((0, 2),),
+        extra_staging_picks=((13, 3),),
+        extra_drops=((13, 4),),
     ),
     # Compact: a tight S in the lower half, four robots.
     "plant_compact": _layout(
@@ -189,6 +205,10 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
             ("bin", (15, 6)),
             ("charger", (9, 7)),
         ),
+        extra_loads=((8, 7),),
+        extra_picks=((0, 9),),
+        extra_staging_picks=((12, 9),),
+        extra_drops=((13, 9),),
     ),
     # Wide: a broad S feeding a third line that doubles back, with a crew of six.
     "plant_wide": _layout(
@@ -215,6 +235,8 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
         extra_lines=(((11, 4), (12, 4), (12, 5), (12, 6), (13, 6)),),
         extra_loads=((7, 4), (11, 5)),
         extra_picks=((1, 2), (1, 4)),
+        extra_staging_picks=((15, 5),),
+        extra_drops=((16, 5),),
     ),
     # Serpentine: a U on the inbound side feeding a second line running right.
     "plant_serpentine": _layout(
@@ -239,6 +261,10 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
             ("barrier", (8, 9)),
             ("charger", (3, 9)),
         ),
+        extra_loads=((6, 3),),
+        extra_picks=((1, 2),),
+        extra_staging_picks=((10, 5),),
+        extra_drops=((11, 5),),
     ),
     # Dock: a long low approach, a double turn, then a short return line.
     "plant_dock": _layout(
@@ -263,6 +289,10 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
             ("barrier", (5, 7)),
             ("charger", (2, 4)),
         ),
+        extra_loads=((7, 7),),
+        extra_picks=((1, 9),),
+        extra_staging_picks=((11, 9),),
+        extra_drops=((12, 9),),
     ),
     # Hub: three supply lanes meet one line that ends at a claw; two offload pads keep six
     # robots delivering at once.
@@ -290,6 +320,7 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
         extra_loads=((7, 4), (11, 5)),
         extra_picks=((1, 2), (0, 1)),
         extra_drops=((17, 8),),
+        extra_staging_picks=((15, 5),),
     ),
     # Express: four short lines in a staircase, four supply lanes and two offload pads.
     "plant_express": _layout(
@@ -318,6 +349,7 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
         extra_loads=((7, 4), (9, 7), (13, 8)),
         extra_picks=((1, 2), (0, 3), (1, 4)),
         extra_drops=((19, 9),),
+        extra_staging_picks=((16, 10),),
     ),
     # Switchback: two tight turns, then a short return line to the claw.
     "plant_switchback": _layout(
@@ -342,6 +374,10 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
             ("barrier", (11, 8)),
             ("charger", (8, 9)),
         ),
+        extra_loads=((9, 1),),
+        extra_picks=((7, 1),),
+        extra_staging_picks=((13, 5),),
+        extra_drops=((14, 5),),
     ),
 }
 

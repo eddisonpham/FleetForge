@@ -90,6 +90,7 @@ Every test ID referenced in docs/11 is defined here. Write each test before or w
 | T-CTL-5 | The quality bar of docs/08 section 4 (marked slow) |
 | T-CTL-6 | The human controller returns the pending action or NOOP, and never reads the world |
 | T-CTL-7 | Liveness on every built-in plant for every navigating controller (`dispatch`, `fixed_roles`, `greedy_nearest`, `recovery_aware`): at least one box per twenty ticks over 300 ticks, no AMR waits 120 ticks while carrying, deterministic repeat runs, and goal cells come from the layout, not from constants |
+| T-CTL-8 | Allocation on every built-in plant: every post belongs to one robot at most, every post cell is reachable, a plant never runs a crew with more than two robots and no post, every post owner is busy for at least a tenth of 300 ticks, the crew works every post but one, and both offload pads of a two-pad plant are stood on (`tests/integration/test_liveness.py`, `tests/unit/test_allocation.py`) |
 | T-REC-1 | An episode folder has exactly the files of docs/07 section 5, with the documented columns and types, and the right row counts |
 | T-REC-2 | Round trip: read_episode returns what was recorded, for every preset |
 | T-REC-3 | The summary agrees with the tables and with an independent recomputation |

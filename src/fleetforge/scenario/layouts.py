@@ -66,6 +66,7 @@ class LayoutSpec:
     amr_starts: tuple[Cell, ...]
     props: tuple[tuple[str, Cell], ...] = ()
     infeed_picks: tuple[Cell, ...] = ()
+    staging_picks: tuple[Cell, ...] = ()
     extra_shelf_drops: tuple[Cell, ...] = ()
     _blocked: frozenset[Cell] = field(init=False, repr=False, compare=False, default=frozenset())
 
@@ -80,7 +81,6 @@ class LayoutSpec:
                     *(cell for belt in self.belts for cell in belt.path),
                     self.claw_base,
                     self.staging,
-                    *self.extra_shelf_drops,
                     *self.shelf,
                     *self.obstacles,
                     *(cell for _, cell in self.props),
@@ -89,7 +89,12 @@ class LayoutSpec:
         )
 
     def blocked(self) -> frozenset[Cell]:
-        """Cells an AMR may never enter (precomputed in ``__post_init__``)."""
+        """Cells an AMR may never enter (precomputed in ``__post_init__``).
+
+        An offload pad is standable: an AMR must stand on it to deliver (docs/04 section 2.1).
+        Listing the extra pads here made them unreachable, so the second pad of a plant could
+        never be used and its distance field was empty.
+        """
         return self._blocked
 
     def target_space(self) -> TargetSpace:
@@ -113,6 +118,10 @@ class LayoutSpec:
     def shelf_drops(self) -> tuple[Cell, ...]:
         """Every offload pad: products dropped on any of them reach the same shelf."""
         return (self.shelf_drop, *self.extra_shelf_drops)
+
+    def staging_pick_cells(self) -> tuple[Cell, ...]:
+        """One staging pickup cell per takeaway post, primary first."""
+        return (self.staging_pick, *self.staging_picks)
 
     @property
     def belt_load(self) -> Cell:

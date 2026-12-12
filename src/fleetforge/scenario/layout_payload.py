@@ -35,6 +35,7 @@ def layout_to_dict(layout: LayoutSpec) -> dict[str, Any]:
             "claw_base": list(layout.claw_base),
             "staging": list(layout.staging),
             "staging_pick": list(layout.staging_pick),
+            "staging_picks": [list(cell) for cell in layout.staging_pick_cells()],
             "shelf_drop": list(layout.shelf_drop),
             "shelf_drops": [list(cell) for cell in layout.shelf_drops()],
             "shelf": [list(cell) for cell in layout.shelf],
@@ -101,6 +102,9 @@ def layout_from_dict(data: dict[str, Any]) -> LayoutSpec:
         claw_base=_cell(cells["claw_base"], "layout.claw_base"),
         staging=_cell(cells["staging"], "layout.staging"),
         staging_pick=_cell(cells["staging_pick"], "layout.staging_pick"),
+        staging_picks=tuple(
+            _cell(cell, "layout.staging_picks") for cell in cells.get("staging_picks", [])[1:]
+        ),
         shelf_drop=_cell(cells["shelf_drop"], "layout.shelf_drop"),
         extra_shelf_drops=tuple(
             _cell(cell, "layout.shelf_drops") for cell in cells.get("shelf_drops", [])[1:]

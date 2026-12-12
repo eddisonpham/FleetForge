@@ -56,7 +56,7 @@ def _pick(world: World, index: int) -> None:
             world.counters.bump("blocked_moves")
             return
         box_id = world.infeed.pop(0)
-    elif cell == world.layout.staging_pick:
+    elif cell in world.layout.staging_pick_cells():
         if not world.staging:
             world.counters.bump("blocked_moves")
             return

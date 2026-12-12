@@ -90,9 +90,9 @@ Out-of-scope ideas, deferred work and discovered debt. Nothing here is built dur
 - Description: a run of rejected clicks leaves every toast on screen. An auto-dismiss timer and a fixed stack limit would keep the corner readable.
 - Why: visual only.
 
-## B-019: Controllers ignore the second offload pad
-- Description: `fixed_roles`, `dispatch`, `greedy_nearest` and `recovery_aware` still navigate to the primary pad. Choosing the nearest of `shelf_drops()` would spread the taker work and shorten trips on the two new plants. It changes four controllers and their golden traces.
-- Why: a measured proposal, not done in this pass.
+## B-019: Controllers ignore the second offload pad — DONE at step 42
+- Description: `fixed_roles`, `dispatch`, `greedy_nearest` and `recovery_aware` navigated to the primary pad only.
+- Done: each taker works its own takeaway post and drops on its own pad; `dispatch` also uses the second staging pickup cell. Every two-pad plant is checked to stand on both pads (`test_both_offload_pads_are_used`). See D-055.
 
 ## B-020: Factories with several claws and refinement machines (NOT DONE)
 - Found at: step 41; owner request
