@@ -6,7 +6,7 @@ import hashlib
 import json
 from typing import Any
 
-from fleetforge.catalogue.entities import EVENT_TYPE_NAMES, TARGET_NAMES
+from fleetforge.catalogue.entities import EVENT_TYPE_NAMES
 from fleetforge.world.canonical import canonical_json, canonical_state
 from fleetforge.world.events import Event
 from fleetforge.world.state import World
@@ -21,7 +21,7 @@ def events_from_rows(rows: list[dict[str, Any]]) -> list[Event]:
             Event(
                 event_id=int(row["event_id"]),
                 type=EVENT_TYPE_NAMES.index(row["type"]),
-                target=TARGET_NAMES.index(row["target"]),
+                target=int(row["target_index"]),
                 onset=int(row["onset"]),
                 end=int(row["end"]),
                 severity=int(row["severity"]),

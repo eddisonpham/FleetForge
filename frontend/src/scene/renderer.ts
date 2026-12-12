@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { beltPaths, boxesFromState } from "../model/layout";
+import { beltPaths, beltTargetName, boxesFromState } from "../model/layout";
 import { decodeState } from "../model/state";
 import type { EventRecord, Frame, Layout, SimState } from "../model/types";
 import { buildAmr, buildDelivered, buildMarker } from "./agents";
@@ -304,10 +304,9 @@ export class FactoryScene {
         : faults.has(`belt_slowdown:${target}`)
           ? PALETTE.faultSlow
           : null;
-    const last = this.beltMaterials.length - 1;
+    const lines = this.beltMaterials.length;
     this.beltMaterials.forEach((materials, index) => {
-      const target = index === 0 ? "belt_a" : index === last ? "belt_b" : null;
-      tint(materials, target ? beltTint(target) : null);
+      tint(materials, beltTint(beltTargetName(index, lines)));
     });
     tint(
       this.clawMaterials,

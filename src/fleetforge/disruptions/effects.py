@@ -15,9 +15,9 @@ from fleetforge.world.state import Overlays, World
 def compute_overlays(active_events: list[Event], belt_count: int) -> tuple[Overlays, list[int]]:
     """Overlay values implied by the active events, plus one speed per conveyor line.
 
-    The two conveyor targets address the ends of the chain: ``belt_a`` is the supply line
-    (index 0) and ``belt_b`` is the output line feeding the claw (last index). With a single
-    line both targets address that line.
+    Conveyor targets address lines directly: target ``i`` is line ``i`` (docs/06 section 3).
+    Out-of-range targets are clamped to the nearest line, so a hand-written snapshot from a
+    longer chain still loads.
     """
     overlays = Overlays(
         grasp_fail=NEUTRAL_GRASP_FAIL,
@@ -27,19 +27,25 @@ def compute_overlays(active_events: list[Event], belt_count: int) -> tuple[Overl
     speeds = [BELT_NOMINAL_SPEED] * belt_count
     for event in active_events:
         if event.type in (0, 1):
-            index = 0 if event.target == 0 else belt_count - 1
-            speeds[index] = event.severity
+            speeds[_line_index(event.target, belt_count)] = event.severity
         elif event.type == 2:
             overlays.grasp_fail = event.severity
         elif event.type == 3:
             overlays.payload_drop = event.severity
         elif event.type == 4:
-            overlays.amr_unavail |= 1 << (event.target - 3)
+            overlays.amr_unavail |= 1 << (event.target - belt_count - 1)
         elif event.type == 5:
             overlays.demand_mult = event.severity
         elif event.type == 6:
             overlays.sensor_mask = event.agents
     return overlays, speeds
+
+
+def _line_index(target: int, belt_count: int) -> int:
+    """Conveyor line a fault target addresses, clamped into range."""
+    if 0 <= target < belt_count:
+        return target
+    return 0 if target < 0 else belt_count - 1
 
 
 def active_on(schedule: list[Event], tick: int) -> list[Event]:

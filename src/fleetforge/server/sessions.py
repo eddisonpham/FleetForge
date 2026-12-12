@@ -175,8 +175,9 @@ class Session:
                     )
             result = self.simulator.step(actions)
             self.recorder.record_step(self.simulator, observations, masks, actions, result)
+            space = self.simulator.target_space()
             new_events = [
-                event.as_row()
+                event.as_row(space)
                 for event in self.simulator.events
                 if event.event_id in result.started
             ]
@@ -275,7 +276,7 @@ class Session:
         await self.broadcast(
             {
                 "type": "injected",
-                "event": event.as_row(),
+                "event": event.as_row(self.simulator.target_space()),
                 "active_events": self.simulator.active_event_ids(),
             }
         )

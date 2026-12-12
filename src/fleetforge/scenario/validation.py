@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-from fleetforge.catalogue.entities import (
-    EVENT_ELIGIBLE_TARGETS,
-    EVENT_TYPE_NAMES,
-    TARGET_NAMES,
-)
+from fleetforge.catalogue.entities import EVENT_TYPE_NAMES
+from fleetforge.catalogue.targets import TargetSpace, UnknownTarget
 from fleetforge.errors import ScenarioError
 from fleetforge.scenario.layouts import layout_for, validate_layout
 from fleetforge.scenario.models import Band, Scenario, ScriptedEvent, severity_range
@@ -16,14 +13,16 @@ AGENT_IDS = ("amr_0", "amr_1", "amr_2", "amr_3", "claw_0")
 
 def validate_cross_fields(scenario: Scenario) -> None:
     """Raise :class:`ScenarioError` for every cross-field rule the models cannot express."""
-    validate_layout(layout_for(scenario.layout))
+    layout = layout_for(scenario.layout)
+    validate_layout(layout)
+    space = layout.target_space()
     _check_warmup(scenario)
     for name, band in scenario.disruptions.bands.items():
         _check_band(name, band)
     for event in scenario.disruptions.scripted:
-        _check_scripted(event, scenario.horizon)
-    _check_scripted_overlaps(scenario.disruptions.scripted)
-    _check_amr_rule(scenario.disruptions.scripted)
+        _check_scripted(event, scenario.horizon, space)
+    _check_scripted_overlaps(scenario.disruptions.scripted, space)
+    _check_amr_rule(scenario.disruptions.scripted, space)
     for agent in scenario.controllers or {}:
         if agent not in AGENT_IDS:
             raise ScenarioError(f"unknown agent {agent!r}", path="controllers", rule="agents")
@@ -58,14 +57,15 @@ def _check_band(name: str, band: Band) -> None:
         )
 
 
-def _check_scripted(event: ScriptedEvent, horizon: int) -> None:
+def _check_scripted(event: ScriptedEvent, horizon: int, space: TargetSpace) -> None:
     index = EVENT_TYPE_NAMES.index(event.type)
-    if event.target not in TARGET_NAMES:
+    try:
+        target_index = space.index(event.target)
+    except UnknownTarget as exc:
         raise ScenarioError(
             f"unknown target {event.target!r}", path="disruptions.scripted", rule="target"
-        )
-    target_index = TARGET_NAMES.index(event.target)
-    if target_index not in EVENT_ELIGIBLE_TARGETS[index]:
+        ) from exc
+    if target_index not in space.eligible(index):
         raise ScenarioError(
             f"target {event.target!r} is not eligible for {event.type!r}",
             path="disruptions.scripted",
@@ -93,29 +93,31 @@ def _check_scripted(event: ScriptedEvent, horizon: int) -> None:
         )
 
 
-def _check_scripted_overlaps(events: list[ScriptedEvent]) -> None:
+def _check_scripted_overlaps(events: list[ScriptedEvent], space: TargetSpace) -> None:
     spans: dict[int, list[tuple[int, int]]] = {}
     for event in events:
-        target_index = TARGET_NAMES.index(event.target)
+        target_index = space.index(event.target)
         end = event.onset + event.duration
         for start, other_end in spans.get(target_index, []):
             if event.onset < other_end and start < end:
                 raise ScenarioError(
-                    f"two scripted events overlap on target {TARGET_NAMES[target_index]!r}",
+                    f"two scripted events overlap on target {space.name(target_index)!r}",
                     path="disruptions.scripted",
                     rule="same-target",
                 )
         spans.setdefault(target_index, []).append((event.onset, end))
 
 
-def _check_amr_rule(events: list[ScriptedEvent]) -> None:
+def _check_amr_rule(events: list[ScriptedEvent], space: TargetSpace) -> None:
+    if space.amr_count != 2:
+        return
     spans: dict[int, list[tuple[int, int]]] = {}
     for event in events:
         if event.type != "amr_unavailable":
             continue
-        target_index = TARGET_NAMES.index(event.target)
+        target_index = space.index(event.target)
         end = event.onset + event.duration
-        other = 4 if target_index == 3 else 3
+        other = space.amr_target(1 if target_index == space.amr_target(0) else 0)
         for start, other_end in spans.get(other, []):
             if event.onset < other_end and start < end:
                 raise ScenarioError(

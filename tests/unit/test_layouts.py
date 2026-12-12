@@ -127,10 +127,10 @@ def test_layout_accepts_many_conveyor_lines() -> None:
     assert layout.claw_pick() == (8, 5)
 
 
-def test_faults_address_the_first_and_last_line() -> None:
-    """T-LAY-5: belt_a slows the supply line, belt_b jams the line feeding the claw."""
+def test_faults_address_the_line_they_name() -> None:
+    """T-LAY-5: a conveyor target is the line with that index (decision D-037)."""
     world = world_for_layout(many_lines())
-    events = [Event(0, 0, 0, 0, 10, 250), Event(1, 1, 1, 0, 10, 0)]
+    events = [Event(0, 0, 0, 0, 10, 250), Event(1, 1, 3, 0, 10, 0)]
     _overlays, speeds = compute_overlays(events, len(world.belts))
     assert speeds == [250, 1000, 1000, 0]
 
@@ -198,6 +198,80 @@ def test_builder_document_with_three_lines() -> None:
     world = world_for_layout(layout)
     assert [len(belt.slots) for belt in world.belts] == [5, 3, 2]
     assert layout.claw_pick() == (9, 9)
+
+
+def test_builder_document_with_two_supply_lanes() -> None:
+    """A hand-built floor may feed two lines from two pickups (decision D-038)."""
+    document = {
+        "id": "custom",
+        "grid": {"width": 20, "height": 12},
+        "cells": {
+            "infeed_buffer": [1, 5],
+            "infeed_pick": [2, 5],
+            "infeed_picks": [[2, 5], [1, 4]],
+            "belt_load": [3, 5],
+            "belt_loads": [[3, 5], [6, 9]],
+            "belt_a": [[4, 5], [5, 5], [6, 5], [6, 6], [6, 7]],
+            "belt_b": [[9, 8], [9, 9]],
+            "claw_base": [10, 9],
+            "staging": [11, 9],
+            "staging_pick": [10, 10],
+            "shelf_drop": [11, 10],
+            "shelf": [[18, 3], [18, 4]],
+            "obstacles": [],
+        },
+        "belts": [
+            {
+                "id": "belt_0",
+                "path": [[4, 5], [5, 5], [6, 5], [6, 6], [6, 7]],
+                "receives_from": None,
+            },
+            {"id": "belt_1", "path": [[6, 8], [7, 8], [8, 8]], "receives_from": "belt_0"},
+            {"id": "belt_2", "path": [[9, 8], [9, 9]], "receives_from": "belt_1"},
+        ],
+        "amr_starts": [[2, 8], [12, 9]],
+        "props": [],
+    }
+    layout = layout_from_dict(document)
+    assert layout.pick_cells() == ((2, 5), (1, 4))
+    assert layout.belt_loads == ((3, 5), (6, 9))
+    assert layout.load_index((6, 9)) == 1
+    world = world_for_layout(layout)
+    assert len(world.belts) == 3
+
+
+def test_two_lanes_need_two_pickups() -> None:
+    """A second load cell without a second pickup is rejected."""
+    document = {
+        "id": "custom",
+        "grid": {"width": 20, "height": 12},
+        "cells": {
+            "infeed_buffer": [1, 5],
+            "infeed_pick": [2, 5],
+            "belt_loads": [[3, 5], [6, 9]],
+            "belt_a": [[4, 5], [5, 5], [6, 5], [6, 6], [6, 7]],
+            "belt_b": [[9, 8], [9, 9]],
+            "claw_base": [10, 9],
+            "staging": [11, 9],
+            "staging_pick": [10, 10],
+            "shelf_drop": [11, 10],
+            "shelf": [[18, 3]],
+            "obstacles": [],
+        },
+        "belts": [
+            {
+                "id": "belt_0",
+                "path": [[4, 5], [5, 5], [6, 5], [6, 6], [6, 7]],
+                "receives_from": None,
+            },
+            {"id": "belt_1", "path": [[6, 8], [7, 8], [8, 8]], "receives_from": "belt_0"},
+            {"id": "belt_2", "path": [[9, 8], [9, 9]], "receives_from": "belt_1"},
+        ],
+        "amr_starts": [[2, 8], [12, 9]],
+        "props": [],
+    }
+    with pytest.raises(ScenarioError):
+        layout_from_dict(document)
 
 
 def test_payload_exposes_paths_and_starts() -> None:

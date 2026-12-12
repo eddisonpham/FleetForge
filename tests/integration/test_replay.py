@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from fleetforge.catalogue.targets import TargetSpace
 from fleetforge.disruptions.labels import compute_labels
 from fleetforge.recording import Recorder, read_episode
 from fleetforge.replay import labels_for_all, replay_counterfactual, replay_exact, validate_episode
@@ -101,7 +102,7 @@ def test_label_formulas() -> None:
     full = [[0, 1, 2, 3], [0, 1, 2, 3], [0, 0, 1, 2], [0, 0, 1, 2]]
     counter = [[0, 1, 2, 3], [0, 1, 2, 3], [0, 0, 2, 3], [0, 0, 2, 3]]
     event = Event(event_id=0, type=2, target=2, onset=1, end=2, severity=500)
-    labels = compute_labels(full, counter, event, horizon=10)
+    labels = compute_labels(full, counter, event, 10, TargetSpace())
     assert labels["stage_deficit"] == [0, 0, 1, 1]
     assert labels["stage_latency"] == [-1, -1, 1, 1]
     assert labels["affected_stages"] == [2, 3]
@@ -109,7 +110,7 @@ def test_label_formulas() -> None:
     assert labels["time_to_first_symptom"] == 1
 
     sensor = Event(event_id=1, type=6, target=6, onset=1, end=2, severity=1000, agents=7)
-    none = compute_labels(full, full, sensor, horizon=10)
+    none = compute_labels(full, full, sensor, 10, TargetSpace())
     assert none["affected_stages"] == []
     assert none["cascade_depth"] == -1
     assert none["time_to_first_symptom"] == -1

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fleetforge.catalogue.entities import EVENT_ELIGIBLE_TARGETS, EVENT_TYPE_NAMES, TARGET_NAMES
+from fleetforge.catalogue.targets import TargetSpace
 from fleetforge.disruptions import compute_overlays, generate_schedule
 from fleetforge.disruptions.injection import (
     REASON_AMR_EXCLUSIVE,
@@ -139,8 +140,16 @@ class pytest_raises:
 def test_scripted_events_table() -> None:
     """T-DIS-5: recovery_scripted matches docs/06 exactly."""
     events = generate_schedule(load_scenario("recovery_scripted"))
+    space = TargetSpace()
     assert [
-        (event.event_id, event.type_name, event.target_name, event.onset, event.end, event.severity)
+        (
+            event.event_id,
+            event.type_name,
+            event.target_name(space),
+            event.onset,
+            event.end,
+            event.severity,
+        )
         for event in events
     ] == [
         (0, "belt_jam", "belt_b", 150, 175, 0),

@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from fleetforge.catalogue.entities import (
     EVENT_TYPE_FAMILY,
     EVENT_TYPE_NAMES,
-    TARGET_NAMES,
 )
+from fleetforge.catalogue.targets import TargetSpace
 
 SOURCE_GENERATOR = "generator"
 SOURCE_SCRIPTED = "scripted"
@@ -42,9 +42,9 @@ class Event:
     def family(self) -> str:
         return EVENT_TYPE_FAMILY[self.type]
 
-    @property
-    def target_name(self) -> str:
-        return TARGET_NAMES[self.target]
+    def target_name(self, space: TargetSpace) -> str:
+        """Name of the target in the layout's target space (docs/06 section 3)."""
+        return space.name(self.target)
 
     @property
     def params(self) -> str:
@@ -60,13 +60,13 @@ class Event:
     def active_on(self, tick: int) -> bool:
         return self.onset <= tick < self.end
 
-    def as_row(self) -> dict[str, object]:
-        """Row shape of docs/07 section 5.4."""
+    def as_row(self, space: TargetSpace) -> dict[str, object]:
+        """Row shape of docs/07 section 5.4, with names from the layout's target space."""
         return {
             "event_id": self.event_id,
             "type": self.type_name,
             "family": EVENT_TYPE_FAMILY[self.type],
-            "target": self.target_name,
+            "target": self.target_name(space),
             "target_index": self.target,
             "onset": self.onset,
             "end": self.end,

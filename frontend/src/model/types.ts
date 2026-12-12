@@ -47,6 +47,7 @@ export interface Layout {
   cells: {
     infeed_buffer: [number, number];
     infeed_pick: [number, number];
+    infeed_picks?: [number, number][];
     belt_load: [number, number];
     belt_loads?: [number, number][];
     belt_a: [number, number][];

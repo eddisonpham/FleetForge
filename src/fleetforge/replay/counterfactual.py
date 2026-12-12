@@ -86,7 +86,13 @@ def replay_counterfactual(
         )
         controller_name = controller_id
     divergence = _first_divergence(full.hashes, counter.hashes)
-    labels = compute_labels(full.exits, counter.exits, target_event, scenario.horizon)
+    labels = compute_labels(
+        full.exits,
+        counter.exits,
+        target_event,
+        scenario.horizon,
+        layout_for(scenario.layout).target_space(),
+    )
     deltas = final_deltas(full.counters, counter.counters)
     return CounterfactualResult(
         event_id=remove,

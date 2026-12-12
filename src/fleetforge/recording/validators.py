@@ -5,11 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from fleetforge.catalogue.entities import (
-    EVENT_ELIGIBLE_TARGETS,
-    EVENT_TYPE_NAMES,
-    TARGET_NAMES,
-)
+from fleetforge.catalogue.entities import EVENT_TYPE_NAMES
+from fleetforge.catalogue.targets import UnknownTarget
 from fleetforge.recording.reader import read_episode
 from fleetforge.recording.schema import MANIFEST_KEYS, TABLES
 from fleetforge.recording.summary import build_summary
@@ -313,16 +310,18 @@ def _v10(episode: Any) -> list[tuple[str, str, int, str]]:
     if len(set(ids)) != len(ids):
         problems.append(("V10", "events.parquet", -1, "duplicate event ids"))
     spans = {}
+    space = episode.layout.target_space()
     for index, row in enumerate(events):
         if row["type"] not in EVENT_TYPE_NAMES:
             problems.append(("V10", "events.parquet", index, "unknown type"))
             continue
         type_index = EVENT_TYPE_NAMES.index(row["type"])
-        if row["target"] not in TARGET_NAMES:
+        try:
+            target_index = space.index(row["target"])
+        except UnknownTarget:
             problems.append(("V10", "events.parquet", index, "unknown target"))
             continue
-        target_index = TARGET_NAMES.index(row["target"])
-        if target_index not in EVENT_ELIGIBLE_TARGETS[type_index]:
+        if target_index not in space.eligible(type_index):
             problems.append(("V10", "events.parquet", index, "ineligible target"))
         if int(row["target_index"]) != target_index:
             problems.append(("V10", "events.parquet", index, "target_index mismatch"))

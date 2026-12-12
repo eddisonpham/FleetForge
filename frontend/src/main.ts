@@ -16,6 +16,7 @@ import {
 } from "./api";
 import { FactoryScene } from "./scene/renderer";
 import type { ThemeId } from "./scene/palette";
+import { beltCount, beltTargetNames } from "./model/layout";
 import { decodeState } from "./model/state";
 import type {
   EpisodeSummary,
@@ -40,15 +41,37 @@ import { markActiveDemo, renderDemos, type DemoPreset } from "./ui/showcase";
 import { isTutorialOpen, maybeOpenTutorial, setupTutorial } from "./ui/tutorial";
 import { SessionSocket } from "./ws";
 
-const TARGETS: Record<string, string[]> = {
-  belt_slowdown: ["belt_a", "belt_b"],
-  belt_jam: ["belt_a", "belt_b"],
-  claw_grasp_failure: ["claw"],
-  claw_payload_drop: ["claw"],
-  amr_unavailable: ["amr_0", "amr_1"],
-  demand_surge: ["demand"],
-  sensor_dropout: ["sensor"],
-};
+const EVENT_TYPES = [
+  "belt_slowdown",
+  "belt_jam",
+  "claw_grasp_failure",
+  "claw_payload_drop",
+  "amr_unavailable",
+  "demand_surge",
+  "sensor_dropout",
+];
+
+/** Fault targets of one event type in this layout (docs/06 section 3, decision D-037). */
+function targetsFor(type: string, layout: Layout | null): string[] {
+  const lines = beltTargetNames(layout ? beltCount(layout) : 2);
+  const amrs = Array.from({ length: layout?.amr_starts?.length ?? 2 }, (_, i) => `amr_${i}`);
+  switch (type) {
+    case "belt_slowdown":
+    case "belt_jam":
+      return lines;
+    case "claw_grasp_failure":
+    case "claw_payload_drop":
+      return ["claw"];
+    case "amr_unavailable":
+      return amrs;
+    case "demand_surge":
+      return ["demand"];
+    default:
+      return ["sensor"];
+  }
+}
+
+let syncInjectTargets: () => void = () => {};
 
 interface AppState {
   detail: ScenarioDetail | null;
@@ -361,6 +384,7 @@ async function startSession(fromDemo = false, layout?: Layout | string): Promise
 
 function applyHello(hello: Hello): void {
   app.hello = hello;
+  syncInjectTargets();
   const scenario = hello.scenario;
   byId<HTMLDivElement>("tick-readout").textContent = "T+0000";
   byId<HTMLSpanElement>("fault-note").textContent =
@@ -508,12 +532,13 @@ async function onSave(): Promise<void> {
 
 function setupInject(): void {
   const typeSelect = byId<HTMLSelectElement>("inj-type");
-  typeSelect.replaceChildren(...Object.keys(TARGETS).map((type) => option(type, eventName(type))));
+  typeSelect.replaceChildren(...EVENT_TYPES.map((type) => option(type, eventName(type))));
   const targetSelect = byId<HTMLSelectElement>("inj-target");
   const sync = () => {
-    const targets = TARGETS[typeSelect.value] ?? [];
+    const targets = targetsFor(typeSelect.value, app.hello?.layout ?? null);
     targetSelect.replaceChildren(...targets.map((target) => option(target, targetLabel(target))));
   };
+  syncInjectTargets = sync;
   sync();
   typeSelect.addEventListener("change", sync);
   byId<HTMLFormElement>("inject-form").addEventListener("submit", (event) => {
@@ -554,12 +579,16 @@ function targetLabel(target: string): string {
     belt_a: "belt A",
     belt_b: "belt B",
     claw: "claw",
-    amr_0: "AMR 1",
-    amr_1: "AMR 2",
     demand: "demand",
     sensor: "sensor",
   };
-  return names[target] ?? target;
+  if (target in names) return names[target];
+  if (target.startsWith("belt_")) {
+    const line = Number(target.slice("belt_".length));
+    return Number.isNaN(line) ? target : `belt ${line + 1}`;
+  }
+  if (target.startsWith("amr_")) return `AMR ${Number(target.slice(4)) + 1}`;
+  return target;
 }
 
 function setupReplayControls(): void {

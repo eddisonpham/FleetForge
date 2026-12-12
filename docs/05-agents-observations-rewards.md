@@ -104,7 +104,7 @@ Field kinds: **local** (the agent's own state or static position flags; never de
 | 21..27 | fault_severity[0..6] | oracle | as in 4.3 |
 
 ### 4.3 Oracle block targets
-Index 0 belt_a (the supply line, line 0), 1 belt_b (the output line, the last line), 2 claw, 3 amr_0, 4 amr_1, 5 demand, 6 sensor. The severity is the event's numeric severity (docs/06): speed permille for belts, failure probability for the claw, 1000 for AMR unavailability, the multiplier for demand, 1000 for sensor dropout.
+Indices 0..6 are the two-line, two-AMR target space: 0 belt_a (line 0), 1 belt_b (the last line), 2 claw, 3 amr_0, 4 amr_1, 5 demand, 6 sensor. The oracle block stays 7 wide on every layout; docs/06 section 1.1 gives the layout-dependent index space that the event table uses. The severity is the event's numeric severity (docs/06): speed permille for belts, failure probability for the claw, 1000 for AMR unavailability, the multiplier for demand, 1000 for sensor dropout.
 
 ### 4.4 Delay, dropout and missing values
 - **Delay (O2):** a remote field reports the value from tick t-3, using the initial world for ticks before 3. The simulator keeps a history of the last 3 remote snapshots, and that history is part of the snapshot and restore contract (docs/07).

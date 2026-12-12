@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from fleetforge.catalogue.entities import agent_names
+from fleetforge.catalogue.targets import TargetSpace
 from fleetforge.disruptions.effects import refresh
 from fleetforge.disruptions.injection import inject as inject_event
 from fleetforge.disruptions.schedule import generate_schedule
@@ -154,6 +155,10 @@ class Simulator:
     def active_event_ids(self) -> list[int]:
         return list(self._world.active_events)
 
+    def target_space(self) -> TargetSpace:
+        """Event target space of the running world (docs/06 section 3, decision D-037)."""
+        return TargetSpace(len(self._world.belts), len(self._world.amrs))
+
     def load_schedule(self, events: list[Event]) -> None:
         """Replace the schedule with a recorded one and refresh the current tick (replay)."""
         self._schedule = list(events)
@@ -182,6 +187,7 @@ class Simulator:
             duration,
             severity,
             agents,
+            self.target_space(),
         )
         self._schedule.append(event)
         self._human_events.append(event)

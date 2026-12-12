@@ -30,6 +30,7 @@ from fleetforge.catalogue.entities import (
     STAGING_CELL,
     STAGING_PICK,
 )
+from fleetforge.catalogue.targets import TargetSpace
 from fleetforge.errors import ScenarioError
 from fleetforge.scenario.layout_validation import MAX_BELT_PATH, PROP_KINDS, validate_layout
 
@@ -88,6 +89,10 @@ class LayoutSpec:
     def blocked(self) -> frozenset[Cell]:
         """Cells an AMR may never enter (precomputed in ``__post_init__``)."""
         return self._blocked
+
+    def target_space(self) -> TargetSpace:
+        """Event target space of this layout: one target per line, then claw, AMRs, demand."""
+        return TargetSpace(len(self.belts), len(self.amr_starts))
 
     def in_grid(self, x: int, y: int) -> bool:
         return 0 <= x < self.width and 0 <= y < self.height

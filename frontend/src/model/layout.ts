@@ -11,6 +11,25 @@ export function beltPaths(layout: Layout): [number, number][][] {
   return [layout.cells.belt_a, layout.cells.belt_b].filter((path) => path.length > 0);
 }
 
+/** Number of conveyor lines in a layout. */
+export function beltCount(layout: Layout): number {
+  return beltPaths(layout).length;
+}
+
+/**
+ * Event target name of a conveyor line, matching fleetforge.catalogue.targets:
+ * belt_a and belt_b for a two-line floor, belt_0..belt_n-1 otherwise.
+ */
+export function beltTargetName(index: number, count: number): string {
+  if (count === 2) return index === 0 ? "belt_a" : "belt_b";
+  return `belt_${index}`;
+}
+
+/** Event target names of every conveyor line, in chain order. */
+export function beltTargetNames(count: number): string[] {
+  return Array.from({ length: count }, (_, index) => beltTargetName(index, count));
+}
+
 export interface Projected {
   sx: number;
   sy: number;

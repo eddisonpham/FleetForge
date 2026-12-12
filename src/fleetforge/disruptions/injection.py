@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-from fleetforge.catalogue.entities import (
-    EVENT_ELIGIBLE_TARGETS,
-    EVENT_TYPE_NAMES,
-    FIXED_SEVERITY_TYPES,
-    TARGET_NAMES,
-)
+from fleetforge.catalogue.entities import EVENT_TYPE_NAMES, FIXED_SEVERITY_TYPES
+from fleetforge.catalogue.targets import TargetSpace, UnknownTarget
 from fleetforge.errors import InjectionError
+from fleetforge.scenario.layouts import layout_for
 from fleetforge.scenario.models import Scenario, severity_range
 from fleetforge.world.events import HUMAN_EVENT_ID_BASE, SOURCE_GENERATOR, SOURCE_HUMAN, Event
 
@@ -42,15 +39,22 @@ def inject(
     duration: int,
     severity: int | None = None,
     agents: int | None = None,
+    space: TargetSpace | None = None,
 ) -> Event:
-    """Validate and build a human event for the current tick, or raise ``InjectionError``."""
+    """Validate and build a human event for the current tick, or raise ``InjectionError``.
+
+    ``space`` is the layout's target space; without it the layout's own space is used.
+    """
     if type_name not in EVENT_TYPE_NAMES:
         raise InjectionError(REASON_BAD_TYPE)
     type_index = EVENT_TYPE_NAMES.index(type_name)
-    if target_name not in TARGET_NAMES:
-        raise InjectionError(REASON_BAD_TARGET)
-    target_index = TARGET_NAMES.index(target_name)
-    if target_index not in EVENT_ELIGIBLE_TARGETS[type_index]:
+    if space is None:
+        space = layout_for(scenario.layout).target_space()
+    try:
+        target_index = space.index(target_name)
+    except UnknownTarget as exc:
+        raise InjectionError(REASON_BAD_TARGET) from exc
+    if target_index not in space.eligible(type_index):
         raise InjectionError(REASON_BAD_TARGET)
     if duration < 1 or tick >= scenario.horizon:
         raise InjectionError(REASON_BAD_DURATION)
@@ -71,8 +75,8 @@ def inject(
             continue
         if tick < event.end and event.onset < end:
             raise InjectionError(REASON_OVERLAP)
-    if type_index == 4:
-        other = 4 if target_index == 3 else 3
+    if type_index == 4 and space.amr_count == 2:
+        other = space.amr_target(1 if target_index == space.amr_target(0) else 0)
         for event in schedule:
             if event.type == 4 and event.target == other and tick < event.end and event.onset < end:
                 raise InjectionError(REASON_AMR_EXCLUSIVE)

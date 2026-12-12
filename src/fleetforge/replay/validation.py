@@ -10,6 +10,7 @@ from fleetforge.errors import EpisodeError
 from fleetforge.recording.reader import read_episode
 from fleetforge.recording.validators import validate_shallow
 from fleetforge.replay.exact import episode_scenario, replay_exact
+from fleetforge.scenario.layouts import layout_for
 
 
 def validate_episode(path: Path | str, deep: bool = False) -> dict[str, Any]:
@@ -62,6 +63,7 @@ def _v15(path: Path | str) -> list[dict[str, Any]]:
         scenario = episode_scenario(path)
     except EpisodeError as exc:
         return [{"id": "V15", "table": "scenario.yaml", "row": -1, "reason": str(exc)}]
+    space = layout_for(scenario.layout).target_space()
     regenerated = [
         event for event in generate_schedule(scenario) if event.source in ("generator", "scripted")
     ]
@@ -89,7 +91,7 @@ def _v15(path: Path | str) -> list[dict[str, Any]]:
         wanted = (
             expected.event_id,
             expected.type_name,
-            expected.target_name,
+            expected.target_name(space),
             expected.onset,
             expected.end,
             expected.severity,

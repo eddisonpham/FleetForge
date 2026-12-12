@@ -131,7 +131,8 @@ class Recorder:
             self.observe_state(simulator)
         state_rows = [self.state_rows[tick] for tick in sorted(self.state_rows)]
         digest = self._chain_digest(state_rows)
-        event_rows = [event.as_row() for event in sort_events(simulator.events)]
+        space = simulator.target_space()
+        event_rows = [event.as_row(space) for event in sort_events(simulator.events)]
         if any(row["source"] == "human" for row in event_rows):
             self.human_involved = True
         box_rows = _box_rows(simulator)

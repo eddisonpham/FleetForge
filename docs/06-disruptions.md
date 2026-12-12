@@ -8,15 +8,29 @@ World effects below are applied through overlays recomputed by the event refresh
 
 | Index | Type | Family | Eligible targets (index) | Severity meaning | Duration ticks (default band) | Severity (default band) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0 | belt_slowdown | conveyor | belt_a (0, the supply line), belt_b (1, the output line) | belt speed in permille | 20..60 | 300..700 |
-| 1 | belt_jam | conveyor | belt_a (0, the supply line), belt_b (1, the output line) | fixed 0 (speed zero) | 10..30 | 0 |
-| 2 | claw_grasp_failure | claw | claw (2) | failure probability in permille | 30..80 | 300..700 |
-| 3 | claw_payload_drop | claw | claw (2) | drop probability in permille at release | 20..60 | 200..500 |
-| 4 | amr_unavailable | amr | amr_0 (3), amr_1 (4) | fixed 1000 | 20..60 | 1000 |
-| 5 | demand_surge | demand | demand (5) | arrival multiplier in permille | 30..80 | 2000..3000 |
-| 6 | sensor_dropout | sensor | sensor (6) | fixed 1000 | 15..40 | 1000 |
+| 0 | belt_slowdown | conveyor | any conveyor line (section 1.1) | belt speed in permille | 20..60 | 300..700 |
+| 1 | belt_jam | conveyor | any conveyor line (section 1.1) | fixed 0 (speed zero) | 10..30 | 0 |
+| 2 | claw_grasp_failure | claw | claw | failure probability in permille | 30..80 | 300..700 |
+| 3 | claw_payload_drop | claw | claw | drop probability in permille at release | 20..60 | 200..500 |
+| 4 | amr_unavailable | amr | amr_0, amr_1, ... | fixed 1000 | 20..60 | 1000 |
+| 5 | demand_surge | demand | demand | arrival multiplier in permille | 30..80 | 2000..3000 |
+| 6 | sensor_dropout | sensor | sensor | fixed 1000 | 15..40 | 1000 |
 
 Sensor dropout also carries `agents`: a bitmask over the agents (amr_0 = 1, amr_1 = 2, claw_0 = 4), value 1..7.
+
+### 1.1 Target index space
+
+The target index space follows the layout: `n` conveyor lines and `m` AMRs produce
+
+| Target | Index | Name |
+| --- | --- | --- |
+| conveyor line `i` | `i` | `belt_a`/`belt_b` when `n = 2`, else `belt_i` |
+| claw | `n` | `claw` |
+| AMR `j` | `n + 1 + j` | `amr_j` |
+| demand | `n + 1 + m` | `demand` |
+| sensor | `n + 2 + m` | `sensor` |
+
+With two lines and two AMRs (`default_workflow`) this is exactly 0 `belt_a`, 1 `belt_b`, 2 `claw`, 3 `amr_0`, 4 `amr_1`, 5 `demand`, 6 `sensor`, so a recorded two-line episode keeps its indices. A three-line, five-AMR plant spans 0..10 and any line may be faulted. Names are positional: `belt_a` always means line 0 and `belt_b` always the last line, so a scenario written for a two-line floor still loads on a longer chain, and `belt_i` addresses line `i` directly. A name or line index that the layout does not have is an invalid target.
 
 A scenario may replace the severity or duration band of any type (docs/09 section 6). The `shifted_severe` preset uses the shifted bands in section 6.
 
@@ -105,7 +119,7 @@ Expected sanity (tested): over seeds 0..9, each non-nominal generated preset yie
 
 Every event record is itself a ground-truth label. Derived consequence labels are computed by counterfactual replay (docs/07 section 8), never by the generator.
 
-Stages: supply 0, transport 1, transfer 2, takeaway 3. The cumulative stage exit counts are `exit_supply`, `exit_transport`, `exit_transfer`, `delivered` (docs/04 counters). Root stages by target: belt_a (line 0), belt_b (the last line) → {1}; claw → {2}; amr_0, amr_1 → {0, 3}; demand → {0}; sensor → {} (no physical stage).
+Stages: supply 0, transport 1, transfer 2, takeaway 3. The cumulative stage exit counts are `exit_supply`, `exit_transport`, `exit_transfer`, `delivered` (docs/04 counters). Root stages by target: any conveyor line (section 1.1) → {1}; claw → {2}; every amr_j → {0, 3}; demand → {0}; sensor → {} (no physical stage).
 
 For an event k, let F be the run with it and C the run with it removed (same seeds, same controllers or recorded actions). Let the window be [onset, min(end + 30, horizon)]. For each stage s, the deficit at tick t is exit_s(C, t) - exit_s(F, t).
 

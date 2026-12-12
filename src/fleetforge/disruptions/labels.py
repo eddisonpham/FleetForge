@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fleetforge.catalogue.entities import STAGE_ROOT_BY_TARGET
+from fleetforge.catalogue.targets import TargetSpace
 from fleetforge.world.events import Event
 
 STAGE_COUNT = 4
@@ -15,6 +15,7 @@ def compute_labels(
     counter_exits: list[list[int]],
     event: Event,
     horizon: int,
+    space: TargetSpace,
 ) -> dict[str, object]:
     """Compute every label of docs/06 section 7 from cumulative stage-exit series."""
     window_end = min(event.end + LATENCY_WINDOW, horizon)
@@ -33,7 +34,7 @@ def compute_labels(
         deficits.append(maximum)
         latencies.append(latency)
     affected = [stage for stage in range(STAGE_COUNT) if deficits[stage] >= 1]
-    roots = STAGE_ROOT_BY_TARGET.get(event.target, ())
+    roots = space.roots(event.target)
     cascade = _cascade_depth(affected, roots)
     symptoms = [latency for latency in latencies if latency >= 0]
     return {

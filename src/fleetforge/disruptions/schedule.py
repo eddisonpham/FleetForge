@@ -4,13 +4,10 @@ from __future__ import annotations
 
 import dataclasses
 
-from fleetforge.catalogue.entities import (
-    EVENT_ELIGIBLE_TARGETS,
-    EVENT_TYPE_NAMES,
-    FIXED_SEVERITY_TYPES,
-    TARGET_NAMES,
-)
+from fleetforge.catalogue.entities import EVENT_TYPE_NAMES, FIXED_SEVERITY_TYPES
+from fleetforge.catalogue.targets import TargetSpace
 from fleetforge.rng import STREAM_MARK, STREAM_ONSET, draw_mod
+from fleetforge.scenario.layouts import layout_for
 from fleetforge.scenario.models import Scenario, default_band
 from fleetforge.world.events import SOURCE_GENERATOR, SOURCE_SCRIPTED, Event
 
@@ -32,10 +29,16 @@ def resolved_bands(scenario: Scenario) -> list[tuple[int, int, int, int]]:
     return bands
 
 
+def target_space(scenario: Scenario) -> TargetSpace:
+    """Event target space of the scenario's layout (docs/06 section 3)."""
+    return layout_for(scenario.layout).target_space()
+
+
 def scripted_events(scenario: Scenario) -> list[Event]:
     """Turn the scenario's scripted events into event records (ids assigned later)."""
     bands = resolved_bands(scenario)
     horizon = scenario.horizon
+    space = target_space(scenario)
     events: list[Event] = []
     for index, scripted in enumerate(scenario.disruptions.scripted):
         type_index = EVENT_TYPE_NAMES.index(scripted.type)
@@ -47,7 +50,7 @@ def scripted_events(scenario: Scenario) -> list[Event]:
             Event(
                 event_id=-(index + 1),
                 type=type_index,
-                target=TARGET_NAMES.index(scripted.target),
+                target=space.index(scripted.target),
                 onset=scripted.onset,
                 end=min(scripted.onset + scripted.duration, horizon),
                 severity=severity,
@@ -63,6 +66,7 @@ def generate_schedule(scenario: Scenario) -> list[Event]:
     horizon = scenario.horizon
     bands = resolved_bands(scenario)
     events = scripted_events(scenario)
+    space = target_space(scenario)
     generated: list[Event] = []
     seed = scenario.seeds.events
     disruptions = scenario.disruptions
@@ -73,13 +77,14 @@ def generate_schedule(scenario: Scenario) -> list[Event]:
                 continue
             if draw_mod(seed, STREAM_ONSET, ONSET_MODULUS, type_index, tick) >= rate:
                 continue
-            candidate = _build_candidate(scenario, bands, type_index, tick, seed)
+            candidate = _build_candidate(scenario, space, bands, type_index, tick, seed)
             if not _accept(
                 candidate,
                 events + generated,
                 generated,
                 disruptions.max_concurrent,
                 disruptions.cooldown,
+                space,
             ):
                 continue
             generated.append(candidate)
@@ -88,13 +93,14 @@ def generate_schedule(scenario: Scenario) -> list[Event]:
 
 def _build_candidate(
     scenario: Scenario,
+    space: TargetSpace,
     bands: list[tuple[int, int, int, int]],
     type_index: int,
     tick: int,
     seed: int,
 ) -> Event:
     severity_low, severity_high, duration_low, duration_high = bands[type_index]
-    targets = EVENT_ELIGIBLE_TARGETS[type_index]
+    targets = space.eligible(type_index)
     target = targets[draw_mod(seed, STREAM_MARK, len(targets), type_index, tick, 0)]
     if type_index in FIXED_SEVERITY_TYPES:
         severity = severity_low
@@ -126,6 +132,7 @@ def _accept(
     generated: list[Event],
     max_concurrent: int,
     cooldown: int,
+    space: TargetSpace,
 ) -> bool:
     for event in existing:
         if event.target != candidate.target:
@@ -138,8 +145,8 @@ def _accept(
         active = sum(1 for event in generated if event.onset <= tick < event.end)
         if active >= max_concurrent:
             return False
-    if candidate.type == 4:
-        other = 4 if candidate.target == 3 else 3
+    if candidate.type == 4 and space.amr_count == 2:
+        other = _other_amr(candidate.target, space)
         for event in existing:
             if (
                 event.type == 4
@@ -151,9 +158,14 @@ def _accept(
     return True
 
 
+def _other_amr(target: int, space: TargetSpace) -> int:
+    """The other AMR's target in a two-AMR fleet (docs/06 section 4)."""
+    return space.amr_target(1 if target == space.amr_target(0) else 0)
+
+
 def _assign_ids(events: list[Event]) -> list[Event]:
     ordered = sorted(events, key=lambda event: (event.onset, event.type, event.target))
     return [dataclasses.replace(event, event_id=index) for index, event in enumerate(ordered)]
 
 
-__all__ = ["generate_schedule", "resolved_bands", "scripted_events"]
+__all__ = ["generate_schedule", "resolved_bands", "scripted_events", "target_space"]

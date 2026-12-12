@@ -8,6 +8,8 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Final
 
+from fleetforge.catalogue.targets import DEFAULT_BELT_COUNT, TargetSpace
+
 # --- Space and time (docs/04 section 1) -----------------------------------
 GRID_WIDTH: Final = 20
 GRID_HEIGHT: Final = 12
@@ -158,15 +160,15 @@ EVENT_TYPE_FAMILY: Final = (
     "demand",
     "sensor",
 )
-TARGET_NAMES: Final = ("belt_a", "belt_b", "claw", "amr_0", "amr_1", "demand", "sensor")
-EVENT_ELIGIBLE_TARGETS: Final = (
-    (0, 1),
-    (0, 1),
-    (2,),
-    (2,),
-    (3, 4),
-    (5,),
-    (6,),
+# The target space depends on the layout (docs/06 section 3, decision D-037). The
+# constants below are the two-line, two-AMR view; code that knows the layout uses
+# ``fleetforge.catalogue.targets.TargetSpace`` instead.
+DEFAULT_TARGET_SPACE: Final = TargetSpace(DEFAULT_BELT_COUNT, AMR_COUNT)
+TARGET_NAMES: Final = tuple(
+    DEFAULT_TARGET_SPACE.name(index) for index in range(DEFAULT_TARGET_SPACE.size)
+)
+EVENT_ELIGIBLE_TARGETS: Final = tuple(
+    DEFAULT_TARGET_SPACE.eligible(index) for index in range(len(EVENT_TYPE_NAMES))
 )
 FIXED_SEVERITY_TYPES: Final = frozenset({1, 4, 6})
 DEFAULT_SEVERITY_BANDS: Final = (
@@ -192,17 +194,12 @@ EVENT_TYPE_INDEX: Final = {name: i for i, name in enumerate(EVENT_TYPE_NAMES)}
 # --- Stages (docs/06 section 7) -------------------------------------------
 STAGE_NAMES: Final = ("supply", "transport", "transfer", "takeaway")
 STAGE_ROOT_BY_TARGET: Final = {
-    0: (1,),
-    1: (1,),
-    2: (2,),
-    3: (0, 3),
-    4: (0, 3),
-    5: (0,),
-    6: (),
+    index: DEFAULT_TARGET_SPACE.roots(index) for index in range(DEFAULT_TARGET_SPACE.size)
 }
 
 __all__ = [name for name in dir() if name.isupper()] + [
     "BLOCKED_CELLS",
+    "DEFAULT_TARGET_SPACE",
     "EVENT_TYPE_INDEX",
     "STAGE_ROOT_BY_TARGET",
 ]
