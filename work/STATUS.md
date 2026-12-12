@@ -49,6 +49,7 @@ Last updated: 2026-12-11, recording throughput pass (step 32)
 | 31 | Controller liveness on every plant | PASS | work/reports/step-31.md |
 | 32 | Recording throughput | PASS | work/reports/step-32.md |
 | 33 | Conveyor lines as a list, per-lane stations, scene modules | PASS | work/reports/step-33.md |
+| 34 | Split layout model, validation and payload | PASS | work/reports/step-34.md |
 
 ## Last gate results
 - `uv run ruff check src tests scripts` — All checks passed
