@@ -290,6 +290,15 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 - Impact: `runner.py`, `recording/writer.py`, `bench.py`, `docs/07`, `tests/integration/test_recording.py`.
 - Reversible: yes
 
+### D-036: The floor builder paints four conveyor lines but one supply lane
+- Step: 35
+- Context: The builder sent exactly two lines (`belt_a`, `belt_b`), so a self-built floor could not use the list-of-lines world. The product owner asked for more than two lines. A supply lane needs a pickup cell next to the infeed buffer plus a load cell next to that line's entry, and the builder exposes one infeed pickup tool and one belt load tool.
+- Decision: The builder has four conveyor tools and sends every painted line in one document (`belt_0..belt_3`, chained with `receives_from`). It keeps one lane on the first line: one infeed pickup and one load cell. A later line only receives hand-offs. Validation rejects a gap, a broken hand-off, a line over five cells and a load cell that does not touch line 0.
+- Alternatives considered: A per-line load and pickup tool set (rejected for now: it doubles the tool strip and needs a per-lane rule in the backend; recorded as backlog B-011); sending only the first two lines (rejected: hides the painted cells); auto-pairing pickups to lines (rejected: silently changes the floor the user painted).
+- Reason: Verified by a frontend test (25 vitest cases, 4 new) and a backend test that parses a three-line builder document and builds belts of 5, 3 and 2 slots. Full suite 391 passed; no golden moved because the default layout is untouched.
+- Impact: `frontend/src/ui/builder.ts`, `frontend/tests/builder.test.ts`, `tests/unit/test_layouts.py`, `src/fleetforge/server/static/` (rebuilt bundle).
+- Reversible: yes
+
 ### D-035: Conveyor state is a list; lanes pair a pickup and a load cell; faults address the chain ends
 - Step: 33
 - Context: The world stored exactly two belts (`belt_a`, `belt_b`), the layout rejected more than two lines, the privileged vector had two fixed belt blocks and every consumer assumed A then B. The product owner asked for unlimited conveyors and for every robot to have work. Extra lines alone raise transport capacity but not employment: the binding constraint is the single infeed pickup cell and the single belt load cell, so a third and fourth AMR had nothing to do.

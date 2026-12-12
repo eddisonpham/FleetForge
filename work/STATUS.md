@@ -50,6 +50,7 @@ Last updated: 2026-12-11, recording throughput pass (step 32)
 | 32 | Recording throughput | PASS | work/reports/step-32.md |
 | 33 | Conveyor lines as a list, per-lane stations, scene modules | PASS | work/reports/step-33.md |
 | 34 | Split layout model, validation and payload | PASS | work/reports/step-34.md |
+| 35 | Builder paints up to four conveyor lines | PASS | work/reports/step-35.md |
 
 ## Last gate results
 - `uv run ruff check src tests scripts` — All checks passed
@@ -66,12 +67,12 @@ Last updated: 2026-12-11, recording throughput pass (step 32)
 - Golden traces: 14 files, all reproduce (digest, counters, 100-tick samples)
 
 ## Next action
-Sandbox environments (M): persist named floor + scenario bundles and allow manual and randomized
-fault injection, so a run can be set up, broken and re-run without hand-editing YAML. Then B-008
-(partially open): a crew larger than `lanes + 1` still parks extras because the takeaway side is a
-single corridor; B-004 (a second claw with its own staging and shelf) is the spec-compatible way
-to employ more robots. B-010 (backlog) records that only the two ends of a conveyor chain can be
-faulted today.
+Step 36: native toolchain and bridge, per `work/briefs/step-36.md`. The toolchain is present and
+measured: CMake 4.1.3, Ninja 1.13.2 (PyPI, `.venv/Scripts/ninja.exe`), MSVC 14.44.35207 (VS 2022
+BuildTools, `vcvars64.bat` needed because `cl.exe` is not on PATH), nanobind 3.1.0, Python 3.13.12.
+Step 37 (`work/briefs/step-37.md`) holds the design for per-line conveyor faults: the target index
+space must become layout-dependent first, so the default layout and its goldens do not move.
+Not in scope: a second claw (docs/01 section 3).
 
 Steps 16-21 (native core) remain unimplemented; the toolchain is available (CMake + Ninja + `cl.exe`
 from `C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools`). Post-MVP work is in

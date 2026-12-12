@@ -1,7 +1,7 @@
 import type { Layout } from "../model/types";
 
 type Cell = [number, number];
-type BeltKey = "belt_a" | "belt_b";
+type LineKey = "line_0" | "line_1" | "line_2" | "line_3";
 type SingleKey =
   | "infeed_buffer"
   | "infeed_pick"
@@ -12,7 +12,7 @@ type SingleKey =
   | "shelf_drop";
 type PropKind = "pallet" | "bin" | "charger" | "barrier";
 type Tool =
-  | BeltKey
+  | LineKey
   | SingleKey
   | PropKind
   | "shelf"
@@ -26,7 +26,8 @@ type Tool =
   | "erase";
 
 export interface Draft {
-  belts: Record<BeltKey, Cell[]>;
+  /** Conveyor lines in chain order; trailing empty lines are ignored. */
+  lines: Cell[][];
   singles: Record<SingleKey, Cell | null>;
   shelf: Cell[];
   obstacles: Cell[];
@@ -36,6 +37,8 @@ export interface Draft {
 
 const WIDTH = 20;
 const HEIGHT = 12;
+const MAX_LINE_CELLS = 5;
+const LINE_KEYS: LineKey[] = ["line_0", "line_1", "line_2", "line_3"];
 
 const SINGLES: SingleKey[] = [
   "infeed_buffer",
@@ -48,8 +51,10 @@ const SINGLES: SingleKey[] = [
 ];
 
 const TOOLS: { id: Tool; label: string; tone: string }[] = [
-  { id: "belt_a", label: "Belt A (inbound)", tone: "belt" },
-  { id: "belt_b", label: "Belt B (outbound)", tone: "belt-alt" },
+  { id: "line_0", label: "Conveyor 1", tone: "belt" },
+  { id: "line_1", label: "Conveyor 2", tone: "belt-alt" },
+  { id: "line_2", label: "Conveyor 3", tone: "belt-alt" },
+  { id: "line_3", label: "Conveyor 4", tone: "belt-alt" },
   { id: "infeed_buffer", label: "Infeed buffer", tone: "infeed" },
   { id: "infeed_pick", label: "Infeed pick", tone: "infeed-soft" },
   { id: "belt_load", label: "Belt load", tone: "infeed-soft" },
@@ -74,7 +79,7 @@ const TOOLS: { id: Tool; label: string; tone: string }[] = [
 
 export function blankDraft(): Draft {
   return {
-    belts: { belt_a: [], belt_b: [] },
+    lines: LINE_KEYS.map(() => []),
     singles: {
       infeed_buffer: null,
       infeed_pick: null,
@@ -93,14 +98,14 @@ export function blankDraft(): Draft {
 
 export function defaultDraft(): Draft {
   const draft = blankDraft();
-  draft.belts.belt_a = [
+  draft.lines[0] = [
     [4, 5],
     [5, 5],
     [6, 5],
     [6, 6],
     [6, 7],
   ];
-  draft.belts.belt_b = [
+  draft.lines[1] = [
     [6, 8],
     [7, 8],
     [8, 8],
@@ -146,11 +151,20 @@ function adjacent(a: Cell, b: Cell): boolean {
   return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
 }
 
+function lineIndex(tool: string): number {
+  return LINE_KEYS.indexOf(tool as LineKey);
+}
+
+/** Lines that carry cells, in chain order, with their paint keys. */
+function usedLines(draft: Draft): { tool: LineKey; path: Cell[] }[] {
+  return draft.lines
+    .map((path, index) => ({ tool: LINE_KEYS[index], path }))
+    .filter((line) => line.path.length > 0);
+}
+
 function occupied(draft: Draft): Map<string, string> {
   const map = new Map<string, string>();
-  for (const belt of ["belt_a", "belt_b"] as BeltKey[]) {
-    draft.belts[belt].forEach((cell) => map.set(key(cell), belt));
-  }
+  draft.lines.forEach((path, index) => path.forEach((cell) => map.set(key(cell), `line_${index}`)));
   for (const name of SINGLES) {
     const cell = draft.singles[name];
     if (cell) map.set(key(cell), name);
@@ -165,9 +179,7 @@ function occupied(draft: Draft): Map<string, string> {
 }
 
 function removeAt(draft: Draft, cell: Cell): void {
-  for (const belt of ["belt_a", "belt_b"] as BeltKey[]) {
-    draft.belts[belt] = draft.belts[belt].filter((item) => !same(item, cell));
-  }
+  draft.lines = draft.lines.map((path) => path.filter((item) => !same(item, cell)));
   for (const name of SINGLES) {
     if (draft.singles[name] && same(draft.singles[name] as Cell, cell)) {
       draft.singles[name] = null;
@@ -185,9 +197,7 @@ function apply(draft: Draft, tool: Tool, cell: Cell): void {
     return;
   }
   if (tool === "pallet" || tool === "bin" || tool === "charger" || tool === "barrier") {
-    const index = draft.props.findIndex(
-      (prop) => same(prop.cell, cell) && prop.kind === tool,
-    );
+    const index = draft.props.findIndex((prop) => same(prop.cell, cell) && prop.kind === tool);
     if (index >= 0) {
       draft.props.splice(index, 1);
       return;
@@ -222,8 +232,9 @@ function apply(draft: Draft, tool: Tool, cell: Cell): void {
     draft.starts[index] = cell;
     return;
   }
-  if (tool === "belt_a" || tool === "belt_b") {
-    const path = draft.belts[tool];
+  const line = lineIndex(tool);
+  if (line >= 0) {
+    const path = draft.lines[line];
     const last = path[path.length - 1];
     if (last && same(last, cell)) {
       path.pop();
@@ -232,16 +243,22 @@ function apply(draft: Draft, tool: Tool, cell: Cell): void {
     if (path.some((item) => same(item, cell))) return;
     if (occupied(draft).has(key(cell))) return;
     if (last && !adjacent(last, cell)) return;
-    if (path.length >= 5) return;
+    if (path.length >= MAX_LINE_CELLS) return;
     path.push(cell);
     return;
   }
-  draft.singles[tool] = cell;
+  draft.singles[tool as SingleKey] = cell;
 }
 
 export function draftToLayout(draft: Draft): Layout {
-  const beltA = draft.belts.belt_a;
-  const beltB = draft.belts.belt_b;
+  const lines = usedLines(draft);
+  const belts = lines.map((line, index) => ({
+    id: `belt_${index}`,
+    path: line.path,
+    receives_from: index === 0 ? null : `belt_${index - 1}`,
+  }));
+  const first = lines[0]?.path ?? [];
+  const last = lines[lines.length - 1]?.path ?? [];
   return {
     id: "custom",
     grid: { width: WIDTH, height: HEIGHT },
@@ -249,8 +266,8 @@ export function draftToLayout(draft: Draft): Layout {
       infeed_buffer: draft.singles.infeed_buffer as Cell,
       infeed_pick: draft.singles.infeed_pick as Cell,
       belt_load: draft.singles.belt_load as Cell,
-      belt_a: beltA,
-      belt_b: beltB,
+      belt_a: first,
+      belt_b: last,
       claw_base: draft.singles.claw_base as Cell,
       staging: draft.singles.staging as Cell,
       staging_pick: draft.singles.staging_pick as Cell,
@@ -260,31 +277,40 @@ export function draftToLayout(draft: Draft): Layout {
     },
     props: draft.props.map((prop) => ({ kind: prop.kind, cell: prop.cell })),
     constants: {},
-    belts: [
-      { id: "belt_a", path: beltA, receives_from: null },
-      { id: "belt_b", path: beltB, receives_from: "belt_a" },
-    ],
+    belts,
     amr_starts: draft.starts.filter((cell): cell is Cell => cell !== null),
   };
 }
 
 export function validateDraft(draft: Draft): string[] {
   const problems: string[] = [];
-  const beltA = draft.belts.belt_a;
-  const beltB = draft.belts.belt_b;
-  if (beltA.length === 0) problems.push("Paint at least one Belt A cell.");
-  if (beltB.length === 0) problems.push("Paint at least one Belt B cell.");
+  const lines = usedLines(draft);
+  if (lines.length === 0) problems.push("Paint at least one conveyor cell.");
+  if (draft.lines[0].length === 0 && draft.lines.slice(1).some((path) => path.length > 0)) {
+    problems.push("Conveyor 1 must hold cells before the later conveyors.");
+  }
+  draft.lines.forEach((path, index) => {
+    if (path.length > MAX_LINE_CELLS) problems.push("A conveyor line holds at most 5 cells.");
+    if (path.length > 0 && index > 0 && draft.lines[index - 1].length === 0) {
+      problems.push(`Fill conveyor ${index} before conveyor ${index + 1}.`);
+    }
+  });
+  lines.forEach((line, index) => {
+    if (index === 0) return;
+    const previous = lines[index - 1].path;
+    if (!adjacent(previous[previous.length - 1], line.path[0])) {
+      problems.push(
+        `Conveyor ${index + 1} must start on a cell next to the last conveyor ${index} cell.`,
+      );
+    }
+  });
   for (const name of SINGLES) {
     if (!draft.singles[name]) problems.push(`Place ${name.replaceAll("_", " ")}.`);
   }
   if (!draft.starts[0] || !draft.starts[1]) problems.push("Place the first two AMR starts.");
-  if (beltA.length > 5 || beltB.length > 5) problems.push("A belt line holds at most 5 cells.");
-  if (beltA.length > 0 && beltB.length > 0 && !adjacent(beltA[beltA.length - 1], beltB[0])) {
-    problems.push("Belt B must start on a cell next to the last Belt A cell.");
-  }
-  if (beltA.length > 0 && draft.singles.belt_load) {
-    if (!adjacent(draft.singles.belt_load, beltA[0])) {
-      problems.push("Belt load must sit next to the first Belt A cell.");
+  if (draft.lines[0].length > 0 && draft.singles.belt_load) {
+    if (!adjacent(draft.singles.belt_load, draft.lines[0][0])) {
+      problems.push("Belt load must sit next to the first conveyor 1 cell.");
     }
   }
   const blocked = occupied(draft);
@@ -295,25 +321,24 @@ export function validateDraft(draft: Draft): string[] {
       problems.push(`AMR ${index + 1} start sits on ${owner.replaceAll("_", " ")}.`);
     }
   });
-  if (new Set(draft.starts.filter(Boolean).map((cell) => key(cell as Cell))).size !==
-      draft.starts.filter(Boolean).length) {
+  if (
+    new Set(draft.starts.filter(Boolean).map((cell) => key(cell as Cell))).size !==
+    draft.starts.filter(Boolean).length
+  ) {
     problems.push("AMR starts must be on distinct cells.");
-  }
-  const seen = new Set<string>();
-  for (const [cell, owner] of occupied(draft)) {
-    if (seen.has(cell)) problems.push(`Two elements share cell ${cell} (${owner}).`);
-    seen.add(cell);
   }
   return problems;
 }
 
 function cellsOfDraft(draft: Draft): Map<string, { label: string; tone: string }> {
   const map = new Map<string, { label: string; tone: string }>();
-  draft.belts.belt_a.forEach((cell, index) =>
-    map.set(key(cell), { label: `A${index + 1}`, tone: "belt" }),
-  );
-  draft.belts.belt_b.forEach((cell, index) =>
-    map.set(key(cell), { label: `B${index + 1}`, tone: "belt-alt" }),
+  draft.lines.forEach((path, line) =>
+    path.forEach((cell, index) =>
+      map.set(key(cell), {
+        label: `${String.fromCharCode(65 + line)}${index + 1}`,
+        tone: line === 0 ? "belt" : "belt-alt",
+      }),
+    ),
   );
   for (const name of SINGLES) {
     const cell = draft.singles[name];
@@ -355,7 +380,7 @@ export function setupBuilder(onStart: (layout: Layout) => void): void {
   if (!panel || !grid || !tools || !status || !start) return;
 
   let draft = defaultDraft();
-  let tool: Tool = "belt_a";
+  let tool: Tool = "line_0";
 
   tools.replaceChildren(
     ...TOOLS.map((entry) => {

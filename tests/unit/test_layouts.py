@@ -19,6 +19,7 @@ from fleetforge.scenario.layouts import (
     BeltSpec,
     LayoutSpec,
     layout_for,
+    layout_from_dict,
     validate_layout,
 )
 from fleetforge.server.protocol import layout_payload
@@ -160,6 +161,43 @@ def test_default_world_is_unchanged() -> None:
     assert [len(belt.slots) for belt in world.belts] == [5, 5]
     assert world.layout is DEFAULT_LAYOUT
     assert [(amr.x, amr.y) for amr in world.amrs] == [(2, 7), (16, 7)]
+
+
+def test_builder_document_with_three_lines() -> None:
+    """The floor builder may send three chained lines in one document."""
+    document = {
+        "id": "custom",
+        "grid": {"width": 20, "height": 12},
+        "cells": {
+            "infeed_buffer": [1, 5],
+            "infeed_pick": [2, 5],
+            "belt_load": [3, 5],
+            "belt_a": [[4, 5], [5, 5], [6, 5], [6, 6], [6, 7]],
+            "belt_b": [[9, 8], [9, 9]],
+            "claw_base": [10, 9],
+            "staging": [11, 9],
+            "staging_pick": [10, 10],
+            "shelf_drop": [11, 10],
+            "shelf": [[18, 3], [18, 4]],
+            "obstacles": [],
+        },
+        "belts": [
+            {
+                "id": "belt_0",
+                "path": [[4, 5], [5, 5], [6, 5], [6, 6], [6, 7]],
+                "receives_from": None,
+            },
+            {"id": "belt_1", "path": [[6, 8], [7, 8], [8, 8]], "receives_from": "belt_0"},
+            {"id": "belt_2", "path": [[9, 8], [9, 9]], "receives_from": "belt_1"},
+        ],
+        "amr_starts": [[2, 8], [12, 9]],
+        "props": [],
+    }
+    layout = layout_from_dict(document)
+    assert [belt.id for belt in layout.belts] == ["belt_0", "belt_1", "belt_2"]
+    world = world_for_layout(layout)
+    assert [len(belt.slots) for belt in world.belts] == [5, 3, 2]
+    assert layout.claw_pick() == (9, 9)
 
 
 def test_payload_exposes_paths_and_starts() -> None:
