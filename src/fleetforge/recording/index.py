@@ -203,6 +203,8 @@ def query(
     """Episode rows in the requested order, rebuilding the index first."""
     if sort not in _ORDER:
         raise ValueError(f"unknown sort {sort!r}; use one of {SORTS}")
+    if limit is not None:
+        limit = max(1, min(int(limit), 500))
     root = Path(runs_dir)
     try:
         sync(root)

@@ -69,6 +69,7 @@ export interface Layout {
     staging: [number, number];
     staging_pick: [number, number];
     shelf_drop: [number, number];
+    shelf_drops?: [number, number][];
     shelf: [number, number][];
     obstacles: [number, number][];
   };

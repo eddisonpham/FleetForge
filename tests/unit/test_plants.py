@@ -1,4 +1,4 @@
-"""The six example plants (D-024): valid, distinct, turning and variable-fleet."""
+"""The plant layouts (D-024): valid, distinct, turning and variable-fleet."""
 
 from __future__ import annotations
 
@@ -27,6 +27,8 @@ def test_plants_are_registered_and_valid() -> None:
         "plant_serpentine",
         "plant_dock",
         "plant_switchback",
+        "plant_hub",
+        "plant_express",
     }
     for name, layout in PLANT_LAYOUTS.items():
         validate_layout(layout)

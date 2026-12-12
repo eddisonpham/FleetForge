@@ -113,6 +113,18 @@ def _check_stations(layout: LayoutSpec, seen: set[Cell]) -> None:
                 f"{name} cell {cell} overlaps a belt", path=f"layout.{name}", rule="overlap"
             )
         seen.add(cell)
+    for cell in layout.extra_shelf_drops:
+        if not layout.in_grid(*cell):
+            raise ScenarioError(
+                f"offload pad {cell} is outside the grid", path="layout.shelf_drops", rule="in-grid"
+            )
+        if cell in seen:
+            raise ScenarioError(
+                f"offload pad {cell} overlaps another element",
+                path="layout.shelf_drops",
+                rule="overlap",
+            )
+        seen.add(cell)
     for name in ("shelf", "obstacles"):
         for cell in getattr(layout, name):
             if not layout.in_grid(*cell):

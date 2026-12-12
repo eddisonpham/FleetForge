@@ -143,7 +143,7 @@ FastAPI application served by uvicorn on 127.0.0.1 by default. JSON everywhere. 
 | DELETE /api/sessions/{id} | Close |
 | POST /api/sessions/{id}/save | Write the episode now (valid at any tick; truncates the record at that tick). Returns episode_id |
 | GET /api/episodes?scenario=&sort=&limit= | Saved episodes from the SQLite index: id, scenario, seeds, ticks, admitted, combined, delivered, shipped, revenue, cost, profit, events, validation status. `sort` is `recent` (default), `profit`, `shipped` or `delivered`; `scenario` and `limit` filter |
-| GET /api/examples | The nine example runs with their scenario, plant, seed, controllers, theme and measured profit, revenue, cost and shipments (D-050) |
+| GET /api/examples | The thirteen example runs with their scenario, plant, seed, controllers, theme and measured profit, revenue, cost and shipments (D-050, D-052) |
 | GET /api/episodes/{id} | Manifest, summary, events |
 | GET /api/episodes/{id}/frames?from=A&to=B | Frames in the same shape as live frames, capped at 1000 per request |
 | POST /api/episodes/{id}/validate | Body: `deep` flag; returns the validation report |

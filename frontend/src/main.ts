@@ -28,6 +28,13 @@ import type {
   ReplayFrame,
 } from "./model/types";
 import { setupBuilder } from "./ui/builder";
+import {
+  INJECT_COOLDOWN_MS,
+  INJECT_DURATION,
+  INJECT_SEVERITY,
+  clampNumber,
+  controlState,
+} from "./ui/controls";
 import { byId, fmt, option, toast } from "./ui/dom";
 import { bindingFor, isTypingTarget, nextControlledAgent } from "./ui/keyboard";
 import { humanize, tierLabel } from "./ui/labels";
@@ -91,6 +98,9 @@ interface AppState {
   mode: "live" | "replay";
   episodes: EpisodeSummary[];
   theme: ThemeId;
+  busy: { start: boolean; save: boolean; load: boolean; inject: boolean; control: boolean };
+  /** Tick of the saved frame; null until the run is saved. */
+  savedTick: number | null;
   replay: {
     episode: EpisodeDetail | null;
     frames: ReplayFrame[];
@@ -116,6 +126,8 @@ const app: AppState = {
   mode: "live",
   episodes: [],
   theme: "sunny",
+  busy: { start: false, save: false, load: false, inject: false, control: false },
+  savedTick: null,
   replay: { episode: null, frames: [], index: 0, timer: 0, id: null },
 };
 
@@ -123,6 +135,57 @@ let activeDemo: string | null = null;
 let closeDemoDrawer: () => void = () => {};
 let replayMaterials = new Map<number, number>();
 let replayMix: Record<string, number> | undefined;
+
+/** Enable only the controls the current state can honour, so no click is a silent no-op. */
+function syncControls(): void {
+  const state = controlState({
+    sessionId: app.sessionId,
+    mode: app.mode,
+    running: app.running,
+    tick: app.frame?.tick ?? 0,
+    horizon: app.hello?.scenario.horizon ?? 600,
+    saved: app.savedTick !== null,
+    replayLoaded: app.replay.id !== null,
+    busy: app.busy,
+  });
+  const buttons: Record<string, boolean> = {
+    play: state.play,
+    pause: state.pause,
+    step: state.step,
+    reset: state.reset,
+    save: state.save,
+    start: state.start,
+    "inj-submit": state.inject,
+    "load-episode": state.load,
+  };
+  for (const [id, enabled] of Object.entries(buttons)) {
+    const element = document.getElementById(id) as HTMLButtonElement | null;
+    if (element) element.disabled = !enabled;
+  }
+  const speed = byId<HTMLSelectElement>("speed");
+  speed.disabled = !state.speed;
+  byId<HTMLButtonElement>("start").textContent = app.busy.start ? "Starting…" : "Start session";
+  for (const card of document.querySelectorAll<HTMLButtonElement>("#demo-cards .demo-card")) {
+    card.disabled = !state.demos;
+  }
+  const hint = byId<HTMLSpanElement>("guard-hint");
+  if (hint) {
+    hint.textContent = app.sessionId
+      ? app.savedTick !== null
+        ? "Saved. Press Reset to run again."
+        : ""
+      : "";
+  }
+}
+
+/** Ask before a new run replaces a run in progress. */
+function confirmReplaceRun(): boolean {
+  const tick = app.frame?.tick ?? 0;
+  if (app.savedTick !== null || tick > 0) {
+    return window.confirm("Stop the current run and start a new session?");
+  }
+  return true;
+}
 
 /** Box id to material, from a live frame (docs/09 section 7). */
 function frameMaterials(frame: Frame): Map<number, number> {
@@ -168,32 +231,57 @@ async function boot(): Promise<void> {
     toast(`Example runs unavailable: ${String(error)}`);
   }
 
-  byId("start").addEventListener("click", () => void startSession(false));
+  byId("start").addEventListener("click", () => {
+    if (app.busy.start || !confirmReplaceRun()) return;
+    void startSession(false);
+  });
   byId("play").addEventListener("click", () => {
+    if (!app.sessionId) {
+      toast("Start a session first.");
+      return;
+    }
+    if (app.running) return;
     app.socket?.send({ type: "play" });
     app.running = true;
     setRunState("running");
     setStatusNote("Running.");
+    syncControls();
   });
   byId("pause").addEventListener("click", () => {
+    if (!app.running) return;
     app.socket?.send({ type: "pause" });
     app.running = false;
     setRunState("paused");
     setStatusNote("Paused.");
+    syncControls();
   });
   byId("step").addEventListener("click", () => {
+    if (!app.sessionId) {
+      toast("Start a session first.");
+      return;
+    }
     app.socket?.send({ type: "step" });
-    setStatusNote("Advanced one tick.");
+    setStatusNote("One step sent.");
+    syncControls();
   });
   byId("reset").addEventListener("click", () => {
+    if (!app.sessionId) {
+      toast("Start a session first.");
+      return;
+    }
     app.socket?.send({ type: "reset", seeds: seedPayload() });
     app.running = false;
     setRunState("paused");
     resetTimeline();
     setStatusNote("Reset to tick 0.");
+    syncControls();
   });
   byId("save").addEventListener("click", () => void onSave());
   byId("speed").addEventListener("change", () => {
+    if (!app.sessionId) {
+      toast("Start a session first.");
+      return;
+    }
     const speed = Number(byId<HTMLSelectElement>("speed").value);
     app.scene?.setSpeed(speed);
     app.socket?.send({ type: "set_speed", speed });
@@ -207,6 +295,10 @@ async function boot(): Promise<void> {
     const target = event.target as HTMLElement;
     const card = target.closest<HTMLElement>(".agent-card");
     if (!card?.dataset.agent) return;
+    if (!app.sessionId || app.mode !== "live") {
+      toast("Start a session first.");
+      return;
+    }
     const agent = card.dataset.agent;
     if (app.controlled.includes(agent)) {
       app.socket?.send({ type: "release_control", agent });
@@ -303,6 +395,8 @@ function applyTheme(theme: ThemeId): void {
 }
 
 async function applyDemo(demo: DemoPreset): Promise<void> {
+  if (!confirmReplaceRun()) return;
+  if (app.busy.start) return;
   activeDemo = demo.id;
   markActiveDemo(byId<HTMLDivElement>("demo-cards"), activeDemo);
   applyTheme(demo.theme as ThemeId);
@@ -361,6 +455,10 @@ function seedPayload(): Record<string, number> {
 }
 
 async function startSession(fromDemo = false, layout?: Layout | string): Promise<void> {
+  if (app.busy.start) return;
+  if (app.mode === "replay") await setMode("live");
+  app.busy.start = true;
+  syncControls();
   app.socket?.close();
   if (app.sessionId) {
     const previous = app.sessionId;
@@ -413,7 +511,10 @@ async function startSession(fromDemo = false, layout?: Layout | string): Promise
     }
   } catch (error) {
     toast(String(error));
-    setStatusNote("Session could not start.");
+    setStatusNote("Session could not start. Try again.");
+  } finally {
+    app.busy.start = false;
+    syncControls();
   }
 }
 
@@ -459,12 +560,19 @@ function handleMessage(message: Record<string, unknown>): void {
     return;
   }
   if (kind === "error") {
+    if (message.code === "finished") {
+      app.running = false;
+      setRunState("finished");
+      syncControls();
+    }
     toast(String(message.detail ?? message.code));
     return;
   }
   if (kind === "saved") {
-    toast("Episode saved.", "info");
+    app.savedTick = app.frame?.tick ?? 0;
+    toast(`Saved ${String(message.episode_id)}. Press Reset to run again.`, "info");
     void refreshEpisodes();
+    syncControls();
     return;
   }
   if (kind === "control") {
@@ -475,6 +583,7 @@ function handleMessage(message: Record<string, unknown>): void {
     app.running = false;
     setRunState("finished");
     setStatusNote(`Episode complete at T+${String(message.tick)}. Save it to replay.`);
+    syncControls();
   }
 }
 
@@ -516,6 +625,7 @@ function render(): void {
   renderEventLog([...app.events.values()]);
   renderLegend(app.mode === "replay" ? replayMix : app.frame?.products);
   updateTickReadout();
+  syncControls();
 }
 
 function safeDecode(state: number[]) {
@@ -536,6 +646,7 @@ function resetTimeline(): void {
   app.previous = null;
   app.events.clear();
   app.running = false;
+  app.savedTick = null;
   render();
 }
 
@@ -559,12 +670,19 @@ async function onSave(): Promise<void> {
     toast("Start a session first.");
     return;
   }
+  if (app.busy.save || app.savedTick !== null) return;
+  app.busy.save = true;
+  syncControls();
   try {
     const saved = await saveSession(app.sessionId);
-    toast(`Saved run ${saved.episode_id}`, "info");
+    app.savedTick = app.frame?.tick ?? 0;
     await refreshEpisodes();
+    toast(`Saved run ${saved.episode_id}. Press Reset to run again.`, "info");
   } catch (error) {
     toast(String(error));
+  } finally {
+    app.busy.save = false;
+    syncControls();
   }
 }
 
@@ -597,19 +715,41 @@ function setupInject(): void {
       toast("Start a session first.");
       return;
     }
-    const severityText = byId<HTMLInputElement>("inj-severity").value;
+    if (app.busy.inject) return;
+    const durationInput = byId<HTMLInputElement>("inj-duration");
+    const severityInput = byId<HTMLInputElement>("inj-severity");
     const type = typeSelect.value;
     clampAgents();
+    const duration = clampNumber(
+      durationInput.value,
+      INJECT_DURATION.min,
+      INJECT_DURATION.max,
+      20,
+    );
+    const severityText = severityInput.value.trim();
+    const severity =
+      severityText === ""
+        ? null
+        : clampNumber(severityText, INJECT_SEVERITY.min, INJECT_SEVERITY.max, 500);
     const agents = Number(agentsInput.value);
     const usesAgents = type === "amr_unavailable" || type === "sensor_dropout";
+    durationInput.value = String(duration);
+    if (severity !== null) severityInput.value = String(severity);
+    app.busy.inject = true;
+    syncControls();
+    window.setTimeout(() => {
+      app.busy.inject = false;
+      syncControls();
+    }, INJECT_COOLDOWN_MS);
     app.socket.send({
       type: "inject_event",
       type_name: type,
       target: targetSelect.value,
-      duration: Number(byId<HTMLInputElement>("inj-duration").value),
-      severity: severityText === "" ? null : Number(severityText),
+      duration,
+      severity,
       agents: usesAgents ? agents : null,
     });
+    setStatusNote("Disruption sent.");
   });
 }
 
@@ -658,6 +798,7 @@ function setupReplayControls(): void {
 
 async function setMode(mode: "live" | "replay"): Promise<void> {
   app.mode = mode;
+  if (mode === "live") stopReplayTimer();
   byId("mode-live").classList.toggle("active", mode === "live");
   byId("mode-replay").classList.toggle("active", mode === "replay");
   byId("replay-panel").hidden = mode !== "replay";
@@ -671,6 +812,7 @@ async function setMode(mode: "live" | "replay"): Promise<void> {
   } else {
     setStatusNote("Live mode. Press Play to run the session.");
   }
+  syncControls();
 }
 
 async function refreshEpisodes(): Promise<void> {
@@ -697,8 +839,15 @@ async function refreshEpisodes(): Promise<void> {
 }
 
 async function loadEpisode(): Promise<void> {
+  if (app.mode !== "replay") {
+    toast("Switch to Replay to load a saved run.");
+    return;
+  }
   const id = byId<HTMLSelectElement>("episode").value;
-  if (!id) return;
+  if (!id || app.busy.load) return;
+  stopReplayTimer();
+  app.busy.load = true;
+  syncControls();
   try {
     const [detail, page] = await Promise.all([fetchEpisode(id), fetchFrames(id, 0, 4000)]);
     app.replay = { episode: detail, frames: page.frames, index: 0, timer: 0, id };
@@ -728,6 +877,9 @@ async function loadEpisode(): Promise<void> {
     setStatusNote(`Replaying ${id}. Scrub or press Play.`);
   } catch (error) {
     toast(String(error));
+  } finally {
+    app.busy.load = false;
+    syncControls();
   }
 }
 
@@ -758,24 +910,31 @@ function showReplayIndex(index: number): void {
   render();
 }
 
-function stepReplay(delta: number): void {
+function stopReplayTimer(): void {
   if (app.replay.timer) {
     window.clearInterval(app.replay.timer);
     app.replay.timer = 0;
     byId("replay-play").textContent = "Play";
   }
+}
+
+function stepReplay(delta: number): void {
+  if (app.mode !== "replay" || app.replay.frames.length === 0) return;
+  stopReplayTimer();
   showReplayIndex(app.replay.index + delta);
 }
 
 function toggleReplay(): void {
+  if (app.mode !== "replay") {
+    toast("Switch to Replay to watch a saved run.");
+    return;
+  }
   if (app.replay.frames.length === 0) {
     toast("Load an episode first.");
     return;
   }
   if (app.replay.timer) {
-    window.clearInterval(app.replay.timer);
-    app.replay.timer = 0;
-    byId("replay-play").textContent = "Play";
+    stopReplayTimer();
     return;
   }
   byId("replay-play").textContent = "Pause";
@@ -794,6 +953,7 @@ async function verifyEpisode(): Promise<void> {
     toast("Load an episode first.");
     return;
   }
+  if (app.busy.load) return;
   try {
     const [result, report] = await Promise.all([verifyReplay(id), validateEpisode(id, false)]);
     const matched = Boolean(result.ok);

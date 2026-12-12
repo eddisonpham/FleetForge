@@ -1,0 +1,158 @@
+- GET /api/episodes/..: status=400 body={"detail":{"error":"bad_id","detail":"invalid id"}}
+- GET /api/episodes/%2e%2e: status=400 body={"detail":{"error":"bad_id","detail":"invalid id"}}
+- GET /api/episodes/nope: status=404 body={"detail":{"error":"not_found","detail":"nope"}}
+- GET /api/episodes/..%2f..%2fpyproject.toml: status=404 body={"detail":"Not Found"}
+- GET /api/episodes/nominal%00: status=400 body={"detail":{"error":"bad_id","detail":"invalid id"}}
+- POST /api/sessions {'scenario': 'nope'}: status=422 body={"error":"scenario","detail":"unknown preset 'nope' (known: compound_amr_demand, compound_
+- POST /api/sessions {'scenario': 'nominal', 'backend': 'rust'}: status=409 body={"error":"conflict","detail":"unknown backend 'rust'; expected one of auto, py, native"}
+- POST /api/sessions {'scenario': 'nominal', 'observation_level': 9}: status=422 body={"error":"scenario","detail":"observation_level: Input should be 0, 1 or 2"}
+- POST /api/sessions {'scenario': 'nominal', 'layout': {'id': 'x'}}: status=422 body={"error":"scenario","detail":"layout: malformed layout document: 'grid'"}
+- POST /api/sessions {'scenario': 'nominal', 'seeds': {'world': 'x'}}: status=422 body={"detail":[{"type":"int_parsing","loc":["body","seeds","world"],"msg":"Input should be a v
+- GET /api/scenarios/nope : status=422 body={"error":"scenario","detail":"unknown preset 'nope' (known: compound_amr_demand, compound_
+- GET /api/episodes?sort=evil : status=400 body={"detail":{"error":"bad_sort","detail":"sort must be one of ('recent', 'profit', 'shipped'
+- GET /api/episodes?limit=-1 : status=200 body=[{"episode_id":"nominal-f7ec1e323b","scenario":"nominal","seeds":{"controller":3,"events":
+- GET /api/episodes?limit=999999999 : status=200 body=[{"episode_id":"nominal-f7ec1e323b","scenario":"nominal","seeds":{"controller":3,"events":
+- save while playing: saved=True frames_after_save=16 status=200 body={"session_id":"9a2918d170fc","tick":16,"running":true,"speed":5,"human_agents":[],"waiting
+- session state 1.5 s after saving during play: status=200 body={"session_id":"9a2918d170fc","tick":29,"running":true,"speed":5,"human_agents":[],"waiting_for":[],"saved_episode":"nomi
+- step past the horizon: replies=[] (a silent no-op leaves the user guessing)
+- play after the horizon: replies=[]
+- speed is text: server dropped the socket: ConnectionClosedError
+- human action is text: replies=[]
+- inject duration is text: server dropped the socket: ConnectionClosedError
+- inject duration negative: replies=['event_rejected']
+- unknown command: replies=['error']
+- take unknown agent: replies=['error']
+- human action for a bot: replies=[]
+- malformed JSON: server dropped the socket: ConnectionClosedError
+- 21 saves in a row of one session: last status=200 body={"episode_id":"nominal-d0ce70aa45"} episodes_with_<=100_ticks=2
+- delete the same session twice: first=200 second=404 body={"detail":{"error":"not_found","detail":"a278facd667d"}}
+- save a deleted session: status=404 body={"detail":{"error":"not_found","detail":"a278facd667d"}}
+- reset while playing: ticks=[1, 2, 3, 0] status=200 body={"session_id":"e4b661208171","tick":0,"running":false,"speed":5,"human_agents":[],"waiting_for":[],"saved_epis
+- 12 session creates in a row: codes=[200, 200, 200, 200, 409, 409, 409, 409, 409, 409, 409, 409] created=4
+
+[
+ {
+  "case": "GET /api/episodes/..",
+  "outcome": "status=400 body={\"detail\":{\"error\":\"bad_id\",\"detail\":\"invalid id\"}}"
+ },
+ {
+  "case": "GET /api/episodes/%2e%2e",
+  "outcome": "status=400 body={\"detail\":{\"error\":\"bad_id\",\"detail\":\"invalid id\"}}"
+ },
+ {
+  "case": "GET /api/episodes/nope",
+  "outcome": "status=404 body={\"detail\":{\"error\":\"not_found\",\"detail\":\"nope\"}}"
+ },
+ {
+  "case": "GET /api/episodes/..%2f..%2fpyproject.toml",
+  "outcome": "status=404 body={\"detail\":\"Not Found\"}"
+ },
+ {
+  "case": "GET /api/episodes/nominal%00",
+  "outcome": "status=400 body={\"detail\":{\"error\":\"bad_id\",\"detail\":\"invalid id\"}}"
+ },
+ {
+  "case": "POST /api/sessions {'scenario': 'nope'}",
+  "outcome": "status=422 body={\"error\":\"scenario\",\"detail\":\"unknown preset 'nope' (known: compound_amr_demand, compound_"
+ },
+ {
+  "case": "POST /api/sessions {'scenario': 'nominal', 'backend': 'rust'}",
+  "outcome": "status=409 body={\"error\":\"conflict\",\"detail\":\"unknown backend 'rust'; expected one of auto, py, native\"}"
+ },
+ {
+  "case": "POST /api/sessions {'scenario': 'nominal', 'observation_level': 9}",
+  "outcome": "status=422 body={\"error\":\"scenario\",\"detail\":\"observation_level: Input should be 0, 1 or 2\"}"
+ },
+ {
+  "case": "POST /api/sessions {'scenario': 'nominal', 'layout': {'id': 'x'}}",
+  "outcome": "status=422 body={\"error\":\"scenario\",\"detail\":\"layout: malformed layout document: 'grid'\"}"
+ },
+ {
+  "case": "POST /api/sessions {'scenario': 'nominal', 'seeds': {'world': 'x'}}",
+  "outcome": "status=422 body={\"detail\":[{\"type\":\"int_parsing\",\"loc\":[\"body\",\"seeds\",\"world\"],\"msg\":\"Input should be a v"
+ },
+ {
+  "case": "GET /api/scenarios/nope ",
+  "outcome": "status=422 body={\"error\":\"scenario\",\"detail\":\"unknown preset 'nope' (known: compound_amr_demand, compound_"
+ },
+ {
+  "case": "GET /api/episodes?sort=evil ",
+  "outcome": "status=400 body={\"detail\":{\"error\":\"bad_sort\",\"detail\":\"sort must be one of ('recent', 'profit', 'shipped'"
+ },
+ {
+  "case": "GET /api/episodes?limit=-1 ",
+  "outcome": "status=200 body=[{\"episode_id\":\"nominal-f7ec1e323b\",\"scenario\":\"nominal\",\"seeds\":{\"controller\":3,\"events\":"
+ },
+ {
+  "case": "GET /api/episodes?limit=999999999 ",
+  "outcome": "status=200 body=[{\"episode_id\":\"nominal-f7ec1e323b\",\"scenario\":\"nominal\",\"seeds\":{\"controller\":3,\"events\":"
+ },
+ {
+  "case": "save while playing",
+  "outcome": "saved=True frames_after_save=16 status=200 body={\"session_id\":\"9a2918d170fc\",\"tick\":16,\"running\":true,\"speed\":5,\"human_agents\":[],\"waiting"
+ },
+ {
+  "case": "session state 1.5 s after saving during play",
+  "outcome": "status=200 body={\"session_id\":\"9a2918d170fc\",\"tick\":29,\"running\":true,\"speed\":5,\"human_agents\":[],\"waiting_for\":[],\"saved_episode\":\"nomi"
+ },
+ {
+  "case": "step past the horizon",
+  "outcome": "replies=[] (a silent no-op leaves the user guessing)"
+ },
+ {
+  "case": "play after the horizon",
+  "outcome": "replies=[]"
+ },
+ {
+  "case": "speed is text",
+  "outcome": "server dropped the socket: ConnectionClosedError"
+ },
+ {
+  "case": "human action is text",
+  "outcome": "replies=[]"
+ },
+ {
+  "case": "inject duration is text",
+  "outcome": "server dropped the socket: ConnectionClosedError"
+ },
+ {
+  "case": "inject duration negative",
+  "outcome": "replies=['event_rejected']"
+ },
+ {
+  "case": "unknown command",
+  "outcome": "replies=['error']"
+ },
+ {
+  "case": "take unknown agent",
+  "outcome": "replies=['error']"
+ },
+ {
+  "case": "human action for a bot",
+  "outcome": "replies=[]"
+ },
+ {
+  "case": "malformed JSON",
+  "outcome": "server dropped the socket: ConnectionClosedError"
+ },
+ {
+  "case": "21 saves in a row of one session",
+  "outcome": "last status=200 body={\"episode_id\":\"nominal-d0ce70aa45\"} episodes_with_<=100_ticks=2"
+ },
+ {
+  "case": "delete the same session twice",
+  "outcome": "first=200 second=404 body={\"detail\":{\"error\":\"not_found\",\"detail\":\"a278facd667d\"}}"
+ },
+ {
+  "case": "save a deleted session",
+  "outcome": "status=404 body={\"detail\":{\"error\":\"not_found\",\"detail\":\"a278facd667d\"}}"
+ },
+ {
+  "case": "reset while playing",
+  "outcome": "ticks=[1, 2, 3, 0] status=200 body={\"session_id\":\"e4b661208171\",\"tick\":0,\"running\":false,\"speed\":5,\"human_agents\":[],\"waiting_for\":[],\"saved_epis"
+ },
+ {
+  "case": "12 session creates in a row",
+  "outcome": "codes=[200, 200, 200, 200, 409, 409, 409, 409, 409, 409, 409, 409] created=4"
+ }
+]

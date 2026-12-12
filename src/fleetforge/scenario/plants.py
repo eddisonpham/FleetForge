@@ -33,6 +33,7 @@ def _layout(
     extra_lines: tuple[tuple[Cell, ...], ...] = (),
     extra_loads: tuple[Cell, ...] = (),
     extra_picks: tuple[Cell, ...] = (),
+    extra_drops: tuple[Cell, ...] = (),
 ) -> LayoutSpec:
     paths = (belt_a, belt_b, *extra_lines)
     belts = tuple(
@@ -56,6 +57,7 @@ def _layout(
         staging=staging,
         staging_pick=staging_pick,
         shelf_drop=shelf_drop,
+        extra_shelf_drops=extra_drops,
         shelf=shelf,
         obstacles=obstacles,
         amr_starts=amr_starts,
@@ -261,6 +263,61 @@ PLANT_LAYOUTS: dict[str, LayoutSpec] = {
             ("barrier", (5, 7)),
             ("charger", (2, 4)),
         ),
+    ),
+    # Hub: three supply lanes meet one line that ends at a claw; two offload pads keep six
+    # robots delivering at once.
+    "plant_hub": _layout(
+        "plant_hub",
+        infeed_buffer=(1, 1),
+        infeed_pick=(2, 1),
+        belt_load=(3, 1),
+        belt_a=((4, 1), (5, 1), (6, 1), (6, 2), (6, 3)),
+        belt_b=((7, 3), (8, 3), (8, 4), (9, 4), (10, 4)),
+        claw_base=(14, 6),
+        staging=(15, 6),
+        staging_pick=(16, 6),
+        shelf_drop=(17, 6),
+        shelf=_shelf(18, 3, 5) + _shelf(19, 3, 5),
+        amr_starts=((2, 8), (9, 8), (16, 8), (2, 10), (9, 10), (16, 10)),
+        obstacles=((12, 2), (13, 2)),
+        props=(
+            ("pallet", (15, 8)),
+            ("bin", (13, 10)),
+            ("charger", (2, 6)),
+            ("barrier", (11, 6)),
+        ),
+        extra_lines=(((11, 4), (12, 4), (12, 5), (12, 6), (13, 6)),),
+        extra_loads=((7, 4), (11, 5)),
+        extra_picks=((1, 2), (0, 1)),
+        extra_drops=((17, 8),),
+    ),
+    # Express: four short lines in a staircase, four supply lanes and two offload pads.
+    "plant_express": _layout(
+        "plant_express",
+        infeed_buffer=(1, 3),
+        infeed_pick=(2, 3),
+        belt_load=(3, 3),
+        belt_a=((4, 3), (5, 3), (6, 3), (6, 4), (6, 5)),
+        belt_b=((7, 5), (8, 5), (8, 6), (8, 7), (8, 8)),
+        claw_base=(15, 9),
+        staging=(16, 9),
+        staging_pick=(17, 9),
+        shelf_drop=(18, 9),
+        shelf=_shelf(18, 4, 6) + _shelf(19, 4, 6),
+        amr_starts=((2, 7), (6, 7), (12, 7), (17, 7), (2, 10), (0, 11)),
+        obstacles=((4, 1), (5, 1)),
+        props=(
+            ("pallet", (16, 7)),
+            ("bin", (13, 6)),
+            ("charger", (2, 5)),
+        ),
+        extra_lines=(
+            ((9, 8), (10, 8), (10, 9), (11, 9), (12, 9)),
+            ((13, 9), (14, 9)),
+        ),
+        extra_loads=((7, 4), (9, 7), (13, 8)),
+        extra_picks=((1, 2), (0, 3), (1, 4)),
+        extra_drops=((19, 9),),
     ),
     # Switchback: two tight turns, then a short return line to the claw.
     "plant_switchback": _layout(

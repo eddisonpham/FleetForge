@@ -70,6 +70,21 @@ frontend/
 
 Loads an episode through the REST endpoints (frames in chunks of at most 1000), shows the same scene from recorded states, allows scrubbing, stepping, and playing at the same speeds, and shows the recorded actions and events. "Verify replay" calls the replay endpoint and shows the match result. The counterfactual form shows, for the chosen event, the per-stage deficit and the first divergence tick returned by the server. Replay never runs the simulation in the browser.
 
+## 5.1 Control guardrails
+
+Every control reflects what the server can honour right now (D-053):
+
+- With no session, Play, Pause, Step, Reset, Save, Inject and the speed select are disabled.
+- While a session starts, Start reads "Starting…" and ignores further clicks, so one click is
+  one session.
+- Starting a run (Start or an example card) while another run has ticks asks for confirmation.
+- Save pauses the run, writes once, then disables itself; Play and Step stay disabled until
+  Reset, and the panel says "Saved. Press Reset to run again."
+- The inject form clamps duration to 1..600 and severity to 0..1000, and the button ignores
+  repeat clicks for 600 ms.
+- Load is disabled while a replay loads, replay stepping is ignored outside Replay mode, and a
+  replay with fewer robots than the live session lists only its own agents.
+
 ## 6. Quality bar
 
 - No console errors or unhandled promise rejections in normal operation.

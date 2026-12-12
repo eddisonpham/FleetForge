@@ -1357,6 +1357,10 @@ summary:focus-visible {
 }
 
 @media (max-width: 620px) {
+  html,
+  body {
+    overflow-x: hidden;
+  }
   .brand-text p {
     display: none;
   }

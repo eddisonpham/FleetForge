@@ -82,7 +82,7 @@ def _drop(world: World, index: int) -> None:
             world.counters.bump("exit_supply")
             amr.carrying = -1
             return
-    if cell == world.layout.shelf_drop and box.processed == 1:
+    if cell in world.layout.shelf_drops() and box.processed == 1:
         box.status = STATUS_DELIVERED
         box.delivered_tick = world.tick
         world.counters.bump("delivered")

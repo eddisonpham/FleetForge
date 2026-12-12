@@ -38,7 +38,7 @@ def amr_mask(world: World, index: int) -> list[bool]:
         can_load = (
             box.processed == 0 and cell in loads and world.belts[loads.index(cell)].slots[0] == -1
         )
-        can_drop = can_load or (cell == layout.shelf_drop and box.processed == 1)
+        can_drop = can_load or (cell in layout.shelf_drops() and box.processed == 1)
     mask.append(can_pick)
     mask.append(can_drop)
     return mask

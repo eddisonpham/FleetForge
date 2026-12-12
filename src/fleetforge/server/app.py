@@ -221,7 +221,22 @@ def create_app(
             await socket.send_json(session.hello())
             await socket.send_json(session.current_frame())
             while True:
-                message = await socket.receive_json()
+                try:
+                    message = await socket.receive_json()
+                except json.JSONDecodeError:
+                    await socket.send_json(
+                        {"type": "error", "code": "bad_message", "detail": "message is not JSON"}
+                    )
+                    continue
+                if not isinstance(message, dict):
+                    await socket.send_json(
+                        {
+                            "type": "error",
+                            "code": "bad_message",
+                            "detail": "message is not an object",
+                        }
+                    )
+                    continue
                 await session.handle(message)
         except WebSocketDisconnect:
             pass

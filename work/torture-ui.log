@@ -1,0 +1,67 @@
+- controls with no session: {"run": "PAUSED", "tick": "T+0000", "status": "Paused.", "toast": "Start a session first.", "disabled": {"play": false, "pause": false, "step": false, "reset": false, "save": false, "start": false, "load-episode": false, "inj-submit": false}}
+- double click Start session: {"sessions_created": 2, "run": "PAUSED", "tick": "T+0000", "status": "Session could not start.", "toast": "Error: 409: too many sessions (limit 8)", "disabled": {"play": false, "pause": false, "step": false, "reset": false, "save": false, "start": false, "load-episode": false, "inj-submit": false}}
+- Start session while the first one plays: {"tick_before": "T+0000", "run": "RUNNING", "tick": "T+0000", "status": "Session could not start.", "toast": "Error: 409: too many sessions (limit 8)", "disabled": {"play": false, "pause": false, "step": false, "reset": false, "save": false, "start": false, "load-episode": false, "inj-submit": false
+- three saves during play: {"run": "RUNNING", "tick": "T+0000", "status": "Running.", "toast": "Start a session first.", "disabled": {"play": false, "pause": false, "step": false, "reset": false, "save": false, "start": false, "load-episode": false, "inj-submit": false}}
+- inject with empty, zero, negative, huge and text values: {"run": "RUNNING", "tick": "T+0000", "status": "Running.", "toast": "Start a session first.", "disabled": {"play": false, "pause": false, "step": false, "reset": false, "save": false, "start": false, "load-episode": false, "inj-submit": false}}
+- open an example while a session plays: {"run": "RUNNING", "tick": "T+0000", "status": "Session could not start.", "toast": "Error: 409: too many sessions (limit 8)", "disabled": {"play": false, "pause": false, "step": false, "reset": false, "save": false, "start": false, "load-episode": false, "inj-submit": false}}
+- take and release control: {"agent_cards": 0, "run": "RUNNING", "tick": "T+0000", "status": "Session could not start.", "toast": "Error: 409: too many sessions (limit 8)", "disabled": {"play": false, "pause": false, "step": false, "reset": false, "save": false, "start": false, "load-episode": false, "inj-submit": false}}
+- take and release control, then spam keys: {"run": "RUNNING", "tick": "T+0000", "status": "Session could not start.", "toast": "Error: 409: too many sessions (limit 8)", "disabled": {"play": false, "pause": false, "step": false, "reset": false, "save": false, "start": false, "load-episode": false, "inj-submit": false}}
+- load a replay twice while it plays: {"run": "PAUSED", "tick": "T+0013", "status": "Replaying nominal-f7ec1e323b. Scrub or press Play.", "toast": "Error: 409: too many sessions (limit 8)", "disabled": {"play": false, "pause": false, "step": false, "reset": false, "save": false, "start": false, "load-episode": false, "inj-submit": false
+Traceback (most recent call last):
+  File "C:\Users\phamt\Projects\FleetForge\work\torture_ui.py", line 187, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "C:\Users\phamt\Projects\FleetForge\work\torture_ui.py", line 153, in main
+    page.click("#replay-forward")
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phamt\Projects\FleetForge\.venv\Lib\site-packages\playwright\sync_api\_generated.py", line 16300, in click
+    self._sync(
+    ~~~~~~~~~~^
+        self._impl_obj.click(
+        ^^^^^^^^^^^^^^^^^^^^^
+    ...<12 lines>...
+        )
+        ^
+    )
+    ^
+  File "C:\Users\phamt\Projects\FleetForge\.venv\Lib\site-packages\playwright\_impl\_sync_base.py", line 124, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "C:\Users\phamt\Projects\FleetForge\.venv\Lib\site-packages\playwright\_impl\page.py", line 1125, in click
+    return await self._main_frame.click(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<12 lines>...
+    )
+    ^
+  File "C:\Users\phamt\Projects\FleetForge\.venv\Lib\site-packages\playwright\_impl\frame.py", line 587, in click
+    return await self._channel.click(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<13 lines>...
+    )
+    ^
+  File "C:\Users\phamt\Projects\FleetForge\.venv\Lib\site-packages\playwright\_impl\channel_owner.py", line 387, in finish
+    raise e from None
+  File "C:\Users\phamt\Projects\FleetForge\.venv\Lib\site-packages\playwright\_impl\channel_owner.py", line 352, in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phamt\Projects\FleetForge\.venv\Lib\site-packages\playwright\_impl\utils\zones.py", line 58, in run_async
+    return await func()
+           ^^^^^^^^^^^^
+playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("#replay-forward")
+    - locator resolved to <button type="button" class="btn tiny" id="replay-forward">▶</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not visible
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not visible
+    - retrying click action
+      - waiting 100ms
+    56 × waiting for element to be visible, enabled and stable
+       - element is not visible
+     - retrying click action
+       - waiting 500ms
+

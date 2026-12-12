@@ -66,6 +66,7 @@ class LayoutSpec:
     amr_starts: tuple[Cell, ...]
     props: tuple[tuple[str, Cell], ...] = ()
     infeed_picks: tuple[Cell, ...] = ()
+    extra_shelf_drops: tuple[Cell, ...] = ()
     _blocked: frozenset[Cell] = field(init=False, repr=False, compare=False, default=frozenset())
 
     def __post_init__(self) -> None:
@@ -79,6 +80,7 @@ class LayoutSpec:
                     *(cell for belt in self.belts for cell in belt.path),
                     self.claw_base,
                     self.staging,
+                    *self.extra_shelf_drops,
                     *self.shelf,
                     *self.obstacles,
                     *(cell for _, cell in self.props),
@@ -107,6 +109,10 @@ class LayoutSpec:
     def pick_cells(self) -> tuple[Cell, ...]:
         """One infeed pickup cell per supply lane, primary first."""
         return (self.infeed_pick, *self.infeed_picks)
+
+    def shelf_drops(self) -> tuple[Cell, ...]:
+        """Every offload pad: products dropped on any of them reach the same shelf."""
+        return (self.shelf_drop, *self.extra_shelf_drops)
 
     @property
     def belt_load(self) -> Cell:

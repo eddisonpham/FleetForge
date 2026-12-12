@@ -473,3 +473,33 @@ Append only. Number D-001, D-002, and so on. One entry per decision.
 - Golden impact: none (viewer only).
 - Impact: `frontend/src/{api,model,scene,ui}`, `frontend/index.html`, `frontend/src/styles.css`, `frontend/tests/*`, `docs/10`.
 - Reversible: yes
+
+### D-052: Offload pads — a layout may have more than one shelf drop
+- Step: 41
+- Context: The owner wants factory floors where several robots deliver at once, and asked for examples with more than one offloading area. The shelf drop was a single cell in the layout, in the mask and in the drop rule.
+- Decision: `LayoutSpec` gains `extra_shelf_drops` and a `shelf_drops()` accessor. A product dropped on any pad is DELIVERED into the same shelf, so the van, the counters, the economics and the privileged vector are unchanged. Two plants (`plant_hub`, `plant_express`) use two pads, and four example runs use those plants (13 runs in total). The scripted controllers still aim at the primary pad; a human may use either.
+- Alternatives considered: one shelf per pad with its own stock and its own van stop (rejected: a new van model, new counters and a longer hashed vector for no gameplay the owner asked for); teaching every controller to choose the nearest pad (rejected for this pass: it changes four controllers and their goldens; logged as B-019).
+- Reason: `tests/unit/test_layout_drops.py` drops a product on the second pad and checks the delivered counter; every registered layout validates; the two new plants ship 23, 26, 20 and 19 products in their example runs.
+- Golden impact: none. No existing layout, rule or counter changed; the new plants are new layouts.
+- Impact: `scenario/{layouts,plants,layout_validation,layout_payload}.py`, `dynamics/{masks,amr}.py`, `server/examples.py`, `frontend/src/{model/types,scene/stations}.ts`, `docs/04`, `docs/07`, `docs/09`.
+- Reversible: yes
+
+### D-053: Server guardrails — a bad command is answered, never fatal
+- Step: 41
+- Context: Adversarial probing (work/ADVERSARIAL.md) showed that a text speed, a text duration and a malformed frame each killed the WebSocket, that saving during play wrote a truncated episode while the run continued, and that 21 saves made several folders.
+- Decision: `Session.handle` dispatches through a guarded `_dispatch`: a type error replies `bad_message`, an unexpected failure is logged and replies `internal`, and the connection stays open. Save pauses first, is idempotent per session (the second save returns the first id and writes nothing) and closes the session for edits until reset. Play and step at the horizon reply `finished`. Injection values are clamped (duration 1..600, severity into the type's range, agents 1..fleet). The episode list clamps `limit` to 1..500. A malformed JSON frame or a non-object message replies `bad_message`.
+- Alternatives considered: letting a save continue the run and write a second episode later (rejected: two folders from one run, and the recorder was closed); a global exception handler in the WebSocket route only (rejected: it hides which command failed and drops the socket anyway).
+- Reason: `tests/integration/test_server_abuse.py` (7 cases) plus `work/torture_api.py`: every hostile case now gets an error reply, save during play leaves `running: false`, and 21 saves return one id.
+- Golden impact: none.
+- Impact: `server/{sessions,app}.py`, `recording/index.py`, `tests/integration/test_server_abuse.py`, `work/ADVERSARIAL.md`.
+- Reversible: yes
+
+### D-054: Viewer guardrails — disable, confirm, clamp
+- Step: 41
+- Context: Every control was always enabled. A double click made two sessions, play without a session set the pill to RUNNING, and replaying a 2-robot run inside a 6-robot session threw a TypeError.
+- Decision: `frontend/src/ui/controls.ts` is a pure function of the app state that decides which control is usable; `main.ts` renders it on every frame. Rules: nothing but Start without a session; Start shows "Starting…" and ignores repeats; a new run over an existing one asks for confirmation; Save pauses, writes once and stays disabled until Reset; inject values are clamped and the button has a 600 ms cooldown; Load is disabled while loading; replay stepping needs Replay mode; the agent list shows only the agents the shown state has.
+- Alternatives considered: leaving the buttons live and relying on server replies (rejected: the user sees a click that does nothing, which is the failure the owner reported).
+- Reason: `frontend/tests/controls.test.ts` (7 cases) and the second `work/torture_ui.py` run: 1 session on a double click, 0 enabled controls with no session, no TypeError on a mismatched replay, no horizontal scroll at 390 px.
+- Golden impact: none.
+- Impact: `frontend/src/{main,ui/controls,ui/panels}.ts`, `frontend/index.html`, `frontend/src/styles.css`, `frontend/tests/controls.test.ts`, `docs/10`.
+- Reversible: yes

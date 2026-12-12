@@ -1,4 +1,4 @@
-"""T-EX-1..3: the nine example runs and their measured profit (docs/10)."""
+"""T-EX-1..3: the example runs and their measured profit (docs/10)."""
 
 from __future__ import annotations
 
@@ -10,11 +10,11 @@ from fleetforge.server.examples import EXAMPLE_RUNS, ExampleRun, example_rows, m
 THEMES = {"sunny", "sky", "mint", "coral", "grape", "lemon"}
 
 
-def test_the_nine_examples_are_unique_and_valid() -> None:
-    """T-EX-1: ids, plants and seeds are valid and no two runs share a plant."""
-    assert len(EXAMPLE_RUNS) == 9
-    assert len({entry.id for entry in EXAMPLE_RUNS}) == 9
-    assert len({entry.layout for entry in EXAMPLE_RUNS}) == 9
+def test_the_examples_are_unique_and_valid() -> None:
+    """T-EX-1: ids, plants and seeds are valid; a layout may host two runs."""
+    assert len(EXAMPLE_RUNS) == 13
+    assert len({entry.id for entry in EXAMPLE_RUNS}) == 13
+    assert {entry.layout for entry in EXAMPLE_RUNS} >= {"plant_hub", "plant_express"}
     assert {entry.theme for entry in EXAMPLE_RUNS} == THEMES
     presets = set(preset_paths())
     for entry in EXAMPLE_RUNS:
@@ -49,7 +49,7 @@ def test_an_example_measures_its_profit_with_the_simulation() -> None:
 def test_example_rows_carry_the_product_mix_and_profit() -> None:
     """T-EX-3: every row the viewer reads carries the measured profit and shipments."""
     rows = example_rows()
-    assert len(rows) == 9
+    assert len(rows) == 13
     assert {row["id"] for row in rows} == {entry.id for entry in EXAMPLE_RUNS}
     for row in rows:
         assert isinstance(row["profit"], int)

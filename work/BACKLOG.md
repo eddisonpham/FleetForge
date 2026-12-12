@@ -77,3 +77,25 @@ Out-of-scope ideas, deferred work and discovered debt. Nothing here is built dur
 ## B-015: Material recipes beyond pairs
 - Description: products are assembled from two raw materials. A recipe table with three inputs, a per-recipe cycle time, and a choice of which recipe to run would make the factory closer to a production chain. Out of scope for this release (docs/01).
 - Why: a larger world model, and the agents, masks and rewards would need a new action.
+
+## B-016: Sessions outlive a crashed client
+- Description: a session lives until DELETE or 30 idle minutes, and the cap is 8. A tab that dies without `pagehide` keeps its slot. A shorter idle limit, or freeing a session when its last socket closes, would remove the need for a restart.
+- Why: availability only; the viewer sends a keepalive DELETE on a normal close.
+
+## B-017: The inject form does not know the scenario severity band
+- Description: the form clamps severity to 0..1000 for every type. A slowdown whose band is 300..700 accepts 1000. Reading `disruptions.bands` from `/api/scenarios/{name}` and clamping to it would match the generated events.
+- Why: polish; the event is legal and recorded either way.
+
+## B-018: Toasts stack
+- Description: a run of rejected clicks leaves every toast on screen. An auto-dismiss timer and a fixed stack limit would keep the corner readable.
+- Why: visual only.
+
+## B-019: Controllers ignore the second offload pad
+- Description: `fixed_roles`, `dispatch`, `greedy_nearest` and `recovery_aware` still navigate to the primary pad. Choosing the nearest of `shelf_drops()` would spread the taker work and shorten trips on the two new plants. It changes four controllers and their golden traces.
+- Why: a measured proposal, not done in this pass.
+
+## B-020: Factories with several claws and refinement machines (NOT DONE)
+- Found at: step 41; owner request
+- Description: the owner asked for Factorio-style features: more claw stations (so AMRs have more stations to serve) and refinement machines that turn one product into a better one, plus conveyor kinds with routing. Three of those need a new world model, not a layout option: a second claw is a second agent (agent list, observation vectors of fixed length 34/28, masks, rewards, PettingZoo spaces, recorder schema, goldens); a refinery is new hashed state and a new status; a router is a new belt rule and new state (or a box-id rule) and a validator that allows branched hand-offs.
+- What was done instead, in this pass: multiple offload pads (D-052) and four new example runs on two new plants with 3-4 supply lanes and 6 robots, measured at 17,831 / 20,449 / 15,003 / 14,794 credits.
+- Why not now: it is a v0.2 core change with a schema and golden regeneration, and it cannot be half-wired (S3). The next step 42 should start with the belt kinds (cheapest, no agent change), then the refinery, then the second claw.

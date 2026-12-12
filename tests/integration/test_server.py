@@ -182,7 +182,7 @@ def test_episode_index_and_examples(client: TestClient) -> None:
     assert client.get("/api/episodes?sort=nope").status_code == 400
 
     examples = client.get("/api/examples").json()
-    assert len(examples) == 9
+    assert len(examples) == 13
     assert {row["id"] for row in examples} >= {"first-shift", "dock-rush"}
     for demo in examples:
         assert demo["profit"] == demo["revenue"] - demo["cost_total"]

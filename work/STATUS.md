@@ -1,6 +1,12 @@
 # STATUS
 
-Last updated: 2026-12-12, profitable recipes, the 60-tick van, the SQLite episode index and the per-recipe viewer (step 40)
+Last updated: 2026-12-12, hostile-user hardening, offload pads and two new plants (step 41)
+- Step 41 (hardening and factory floors) is complete with a deviation. Adversarial probes
+  (`work/ADVERSARIAL.md`) found 19 server and 12 viewer failure modes; every one is either fixed
+  (D-053, D-054) or logged. The tree is green: 485 Python tests, 40 viewer tests, ruff, mypy and
+  tsc clean. Two new plants (`plant_hub`, `plant_express`) with a second offload pad each
+  (D-052) and four new example runs: 13 runs, measured profit 239,192 credits, 310 shipped.
+  Not built (B-020): several claw stations, refinement machines and routed conveyor kinds.
 
 ## Current position
 - Step 40 (profit, index and viewer) is complete. The assembler builds the most valuable pair in its buffer (D-047); the van returns every 60 ticks and dispatch always keeps one taker, so every example shift now ends with 0 products on the shelf (D-048). Nine example runs: total net profit 139,821 -> 171,115 credits, shipments 197 -> 222. `runs/.index.sqlite` indexes every episode and `GET /api/episodes` gains `scenario`, `sort` and `limit` (D-049); `GET /api/examples` serves the nine example runs with their measured profit (D-050). The viewer draws one colour per recipe and a legend that counts products live (D-051). All 14 goldens were regenerated on purpose.

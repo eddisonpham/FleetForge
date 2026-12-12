@@ -134,8 +134,13 @@ export function renderAgents(
     container.replaceChildren(emptyAgents());
     return;
   }
+  // A replay can hold a smaller fleet than the live session: show only the agents it has.
+  const present = hello.agents.filter((agent) => {
+    if (!agent.startsWith("amr_")) return true;
+    return Number(agent.split("_")[1]) < state.amrs.length;
+  });
   container.replaceChildren(
-    ...hello.agents.map((agent) => {
+    ...present.map((agent) => {
       const card = document.createElement("div");
       card.className = "agent-card";
       card.dataset.agent = agent;
@@ -186,6 +191,7 @@ function describe(agent: string, state: SimState, frame: Frame | null): string {
   }
   const index = agent.startsWith("amr_") ? Number(agent.split("_")[1]) : 0;
   const amr = state.amrs[index];
+  if (!amr) return "not in this run";
   const cargo = amr.carrying >= 0 ? `box ${amr.carrying}${amr.processed ? " · ready" : " · raw"}` : "empty";
   return `(${amr.x}, ${amr.y}) · ${cargo}`;
 }

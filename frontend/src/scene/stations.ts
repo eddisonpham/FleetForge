@@ -45,7 +45,9 @@ export function buildStations(ctx: FloorContext, layout: Layout): StationParts {
   }
   pad(ctx, cells.claw_base[0], cells.claw_base[1], theme.rim, 0.2);
   pad(ctx, cells.staging[0], cells.staging[1], theme.staging, 0.26, stagingMaterials);
-  pad(ctx, cells.shelf_drop[0], cells.shelf_drop[1], theme.rim, 0.2);
+  for (const [x, y] of cells.shelf_drops ?? [cells.shelf_drop]) {
+    pad(ctx, x, y, theme.rim, 0.2);
+  }
   buildStationArchitecture(ctx, cells);
 
   for (const [x, y] of cells.shelf) {

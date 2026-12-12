@@ -1,0 +1,205 @@
+[
+ {
+  "case": "controls with no session",
+  "detail": {
+   "run": "IDLE",
+   "tick": "T+0000",
+   "status": "Ready. Open Example runs or start a session.",
+   "toast": "",
+   "disabled": {
+    "play": true,
+    "pause": true,
+    "step": true,
+    "reset": true,
+    "save": true,
+    "start": false,
+    "load-episode": false,
+    "inj-submit": true
+   }
+  }
+ },
+ {
+  "case": "double click Start session",
+  "detail": {
+   "sessions_created": 1,
+   "run": "PAUSED",
+   "tick": "T+0000",
+   "status": "Session ready. Press Play to begin.",
+   "toast": "",
+   "disabled": {
+    "play": false,
+    "pause": true,
+    "step": false,
+    "reset": false,
+    "save": true,
+    "start": false,
+    "load-episode": false,
+    "inj-submit": false
+   }
+  }
+ },
+ {
+  "case": "Start session while the first one plays",
+  "detail": {
+   "tick_before": "T+0036",
+   "run": "PAUSED",
+   "tick": "T+0000",
+   "status": "Session ready. Press Play to begin.",
+   "toast": "",
+   "disabled": {
+    "play": false,
+    "pause": true,
+    "step": false,
+    "reset": false,
+    "save": true,
+    "start": false,
+    "load-episode": false,
+    "inj-submit": false
+   }
+  }
+ },
+ {
+  "case": "three saves during play",
+  "detail": {
+   "run": "RUNNING",
+   "tick": "T+0030",
+   "status": "Running.",
+   "toast": "Saved run nominal-0beca73229. Press Reset to run again.",
+   "disabled": {
+    "play": true,
+    "pause": false,
+    "step": true,
+    "reset": false,
+    "save": true,
+    "start": false,
+    "load-episode": false,
+    "inj-submit": true
+   }
+  }
+ },
+ {
+  "case": "inject with empty, zero, negative, huge and text values",
+  "detail": {
+   "run": "RUNNING",
+   "tick": "T+0030",
+   "status": "Running.",
+   "toast": "Saved run nominal-0beca73229. Press Reset to run again.",
+   "disabled": {
+    "play": true,
+    "pause": false,
+    "step": true,
+    "reset": false,
+    "save": true,
+    "start": false,
+    "load-episode": false,
+    "inj-submit": true
+   }
+  }
+ },
+ {
+  "case": "open an example while a session plays",
+  "detail": {
+   "run": "PAUSED",
+   "tick": "T+0000",
+   "status": "Session ready. Press Play to begin.",
+   "toast": "Saved run nominal-0beca73229. Press Reset to run again.",
+   "disabled": {
+    "play": false,
+    "pause": true,
+    "step": false,
+    "reset": false,
+    "save": true,
+    "start": false,
+    "load-episode": false,
+    "inj-submit": false
+   }
+  }
+ },
+ {
+  "case": "take and release control, then spam keys",
+  "detail": {
+   "run": "PAUSED",
+   "tick": "T+0000",
+   "status": "Session ready. Press Play to begin.",
+   "toast": "Saved run nominal-0beca73229. Press Reset to run again.",
+   "disabled": {
+    "play": false,
+    "pause": true,
+    "step": false,
+    "reset": false,
+    "save": true,
+    "start": false,
+    "load-episode": false,
+    "inj-submit": false
+   }
+  }
+ },
+ {
+  "case": "load a replay twice while it plays",
+  "detail": {
+   "run": "PAUSED",
+   "tick": "T+0001",
+   "status": "Replaying nominal-f7ec1e323b. Scrub or press Play.",
+   "toast": "Saved run nominal-0beca73229. Press Reset to run again.",
+   "disabled": {
+    "play": true,
+    "pause": true,
+    "step": true,
+    "reset": false,
+    "save": true,
+    "start": false,
+    "load-episode": false,
+    "inj-submit": true
+   }
+  }
+ },
+ {
+  "case": "replay controls with nothing loaded",
+  "detail": {
+   "run": "PAUSED",
+   "tick": "T+0001",
+   "status": "Live mode. Press Play to run the session.",
+   "toast": "Saved run nominal-0beca73229. Press Reset to run again.",
+   "disabled": {
+    "play": false,
+    "pause": true,
+    "step": false,
+    "reset": false,
+    "save": false,
+    "start": false,
+    "load-episode": false,
+    "inj-submit": false
+   }
+  }
+ },
+ {
+  "case": "narrow viewport overflow",
+  "detail": {
+   "scroll": 390,
+   "inner": 390,
+   "body": 438
+  }
+ },
+ {
+  "case": "console summary",
+  "detail": {
+   "errors": [
+    "[.WebGL-0x1b3c003f7e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x1b3c003f7e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x1b3c003f7e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x1b3c003f7e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+    "The specified value \"abc\" cannot be parsed, or is out of range."
+   ],
+   "counts": {
+    "warning": 5
+   },
+   "api_calls": {
+    "GET /api/scenarios/nominal": 3,
+    "GET /api/episodes": 4,
+    "POST /api/sessions": 3,
+    "GET /api/episodes/nominal-f7ec1e323b": 2,
+    "GET /api/episodes/nominal-f7ec1e323b/frames": 2
+   }
+  }
+ }
+]
