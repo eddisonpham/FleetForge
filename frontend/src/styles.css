@@ -86,14 +86,20 @@ h2 {
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-sm);
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   background: var(--ink);
   color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.18);
+}
+
+.brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .brand-text h1 {
@@ -492,6 +498,21 @@ summary:focus-visible {
 }
 .dot.delivered {
   background: #ff7b9c;
+}
+.dot.wood {
+  background: #b07a52;
+}
+.dot.metal {
+  background: #8fa3b8;
+}
+.dot.plastic {
+  background: #7fb79a;
+}
+.dot.product {
+  background: #d2ab52;
+}
+.dot.van {
+  background: #2f6fd4;
 }
 
 .stage-bottom {

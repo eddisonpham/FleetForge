@@ -40,32 +40,33 @@ const LAYOUT: Layout = {
 
 function vector(): number[] {
   const state = new Array<number>(STATE_LENGTH).fill(0);
-  for (const index of [13, 14, 15, 16, 17, 18, 22, 23, 24, 25, 26, 29, 30, 31, 32, 33, 38, 39]) {
+  for (const index of [16, 17, 18, 19, 20, 25, 26, 27, 28, 31, 32, 33, 34, 35, 40, 41, 44, 48]) {
     state[index] = -1;
   }
   state[0] = 7;
   state[1] = 11;
   state[5] = 3;
-  state[12] = 1;
-  state[13] = 101;
-  state[19] = 2;
-  state[20] = 1000;
-  state[21] = 500;
-  state[22] = 42;
-  state[27] = 1000;
-  state[34] = 2;
-  state[36] = 42;
+  state[14] = 1;
+  state[15] = 101;
+  state[21] = 2;
+  state[22] = 1000;
+  state[23] = 500;
+  state[24] = 42;
+  state[29] = 1000;
+  state[36] = 2;
   state[37] = 0;
-  state[40] = 4;
-  state[41] = 7;
-  state[42] = -1;
-  state[44] = 16;
-  state[45] = 7;
-  state[46] = 55;
-  state[48] = 1;
-  state[51] = 1500;
-  state[52] = 3;
-  state[53] = 2;
+  state[38] = 42;
+  state[39] = 0;
+  state[42] = 4;
+  state[43] = 7;
+  state[46] = 16;
+  state[47] = 7;
+  state[48] = 55;
+  state[53] = 1500;
+  state[55] = 2;
+  state[56] = 1;
+  state[57] = 44;
+  state[58] = 3;
   return state;
 }
 
@@ -75,6 +76,8 @@ describe("decodeState", () => {
     expect(state.tick).toBe(7);
     expect(state.counters.arrivals).toBe(11);
     expect(state.counters.dropped).toBe(3);
+    expect(state.counters.combined).toBe(0);
+    expect(state.counters.shipped).toBe(0);
     expect(state.infeedCount).toBe(1);
     expect(state.infeedIds).toEqual([101]);
     expect(state.belts[0].slots[0]).toBe(42);
@@ -85,10 +88,13 @@ describe("decodeState", () => {
     expect(state.amrs[1].carrying).toBe(55);
     expect(state.demandMult).toBe(1500);
     expect(state.activeEventCount).toBe(2);
+    expect(state.vanPhase).toBe(1);
+    expect(state.vanTimer).toBe(44);
+    expect(state.vanLoad).toBe(3);
   });
 
   it("rejects a short vector", () => {
-    expect(() => decodeState([1, 2, 3])).toThrow(/54/);
+    expect(() => decodeState([1, 2, 3])).toThrow(/59/);
   });
 
   it("names claw phases", () => {
@@ -124,12 +130,27 @@ describe("layout helpers", () => {
     expect(boxes.map((box) => box.id).sort((a, b) => a - b)).toEqual([10, 11, 12]);
     expect(boxes.find((box) => box.id === 10)?.status).toBe(1);
     expect(boxes.find((box) => box.id === 12)?.status).toBe(3);
+    expect(boxes.find((box) => box.id === 12)?.product).toBe(true);
+    expect(boxes.find((box) => box.id === 10)?.material).toBe(10 % 3);
   });
 
-  it("stacks at most twelve delivered boxes", () => {
+  it("stacks at most twelve delivered boxes on the shelf cells", () => {
     const state = decodeState(vector());
     state.counters.delivered = 40;
-    expect(deliveredStack(state, LAYOUT)).toHaveLength(12);
+    const stacks = deliveredStack(state, LAYOUT);
+    expect(stacks).toHaveLength(12);
+    const cells = new Set(stacks.map((stack) => `${stack.x},${stack.y}`));
+    expect([...cells].every((cell) => LAYOUT.cells.shelf.some(([x, y]) => `${x},${y}` === cell))).toBe(
+      true,
+    );
+    expect(stacks[0].z).toBeLessThan(stacks[6].z);
+  });
+
+  it("empties the shelf as the van ships", () => {
+    const state = decodeState(vector());
+    state.counters.delivered = 10;
+    state.counters.shipped = 8;
+    expect(deliveredStack(state, LAYOUT)).toHaveLength(2);
   });
 });
 

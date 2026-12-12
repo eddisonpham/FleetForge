@@ -36,7 +36,9 @@ frontend/
 - Floor: a 20 by 12 tile grid with a subtle checker. Special cells (infeed pick, belt load, staging pick, shelf drop) have colored floor markers with small labels in the DOM overlay.
 - Static entities: infeed buffer (open crate), belts A and B (dark slabs with slot markings), claw base (post with an arm), staging (small platform), shelf (a stack with shelves), obstacles (gray blocks), border walls (low).
 - Dynamic entities, driven by the state vector each frame:
-  - Boxes: small cubes. Color by status: waiting at the infeed (amber), on a belt (blue), held by the claw (violet), staging (green), carried (orange), delivered (white, stacked on the shelf), dropped (red, shown briefly at the claw base then removed). Processed boxes use a lighter tint.
+  - Boxes: small cubes. Raw boxes take the colour of their material by id modulo 3 (wood brown, metal steel blue, plastic mint), so the same box keeps its colour in live and replay frames. Products use one amber product colour. Consumed, dropped and shipped boxes are removed from the scene.
+  - Storage: delivered products rest on the shelf cells, one per cell per layer (up to twelve), and disappear as the delivery van takes them. They never float: a product is drawn only on a real shelf cell.
+  - Delivery van: a white truck with a blue stripe and one crate per loaded product. It waits off the floor and slides into the dock beside the shelf while it is docked (state `van_phase`).
   - Belts: box positions from slot indices, interpolated along the belt using the progress value so motion looks continuous at belt speed.
   - Claw arm: pose by phase: IDLE raised over the base, ACQUIRING lowering toward belt B slot 4, HOLDING raised with the box, TRANSFERRING swinging toward staging, RELEASING lowering over staging.
   - AMRs: low rounded body with a colored stripe (amr_0 teal, amr_1 purple) and a marker for human control. Position interpolates between frames over one tick duration.
@@ -49,7 +51,7 @@ frontend/
 | --- | --- |
 | Top bar | Mode switch (Live, Replay), scenario selector (presets with tier), seed fields, observation level selector, backend selector (auto, py, native; native shown only when the server reports it available), controller per agent (all registry ids plus Human), Start session button |
 | Transport | Play, Pause, Step, Speed selector (1, 2, 5, 10, 30 ticks per second), Reset, Save episode |
-| Metrics (right) | Tick and horizon, delivered, rejected, dropped, queue sizes, belt counts, claw phase, invalid actions, reward totals per agent |
+| Metrics (right) | Tick and horizon, boxes waiting, shelf stock, products made, van shipped, net profit, revenue, cost, arrivals, rejected, dropped, blocked moves, invalid actions, demand multiplier, active events |
 | Agents (right) | Per agent: controller, last action and whether valid, who is in control, and in human control the legal actions highlighted from the mask |
 | Events (bottom) | Timeline strip of events along the horizon (colored by type, with the current tick marker), plus a log list with id, type, target, onset, end, source |
 | Inject (bottom) | Type, target, duration, severity (shown only where applicable), Inject button; rejection reasons appear as a toast |

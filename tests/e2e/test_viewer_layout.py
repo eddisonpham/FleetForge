@@ -128,8 +128,10 @@ def test_viewer_layout_is_clean_and_populated(live_server: str, tmp_path: Path) 
         )
         page.click("#pause")
 
-        assert page.locator("#metrics div").count() == 12
-        for index in range(12):
+        # 14 metrics: the panel now leads with shelf stock, products, shipments, profit and
+        # cost before the raw counters (D-046).
+        assert page.locator("#metrics div").count() == 14
+        for index in range(14):
             assert page.locator("#metrics dt").nth(index).inner_text().strip()
             assert page.locator("#metrics dd").nth(index).inner_text().strip()
 

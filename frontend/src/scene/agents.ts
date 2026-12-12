@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-import type { Layout } from "../model/types";
 import { PALETTE, type SceneTheme } from "./palette";
 import { WHEEL_GEO, material } from "./pieces";
 
@@ -128,19 +127,16 @@ export function buildMarker(): THREE.Mesh {
   return marker;
 }
 
-/** The stack of delivered boxes beside the shelf drop, one mesh per slot. */
-export function buildDelivered(layout: Layout, cell: (x: number, y: number) => [number, number]): THREE.Mesh[] {
+/** The products resting on the shelf, one mesh per visible storage slot. */
+export function buildDelivered(cell: (x: number, y: number) => [number, number]): THREE.Mesh[] {
   const meshes: THREE.Mesh[] = [];
-  const [dx, dy] = layout.cells.shelf_drop;
   for (let index = 0; index < 12; index += 1) {
-    const column = Math.floor(index / 4);
-    const row = index % 4;
-    const [wx, wz] = cell(dx + (column % 2), dy + row);
     const mesh = new THREE.Mesh(
       new RoundedBoxGeometry(0.3, 0.3, 0.3, 2, 0.035),
       material(PALETTE.boxDelivered),
     );
-    mesh.position.set(wx + 0.35, 0.62, wz + 0.5);
+    const [wx, wz] = cell(0, 0);
+    mesh.position.set(wx, 0.62, wz);
     mesh.visible = false;
     meshes.push(mesh);
   }

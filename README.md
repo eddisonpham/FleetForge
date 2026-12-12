@@ -1,8 +1,10 @@
 # FleetForge
 
-A deterministic material-handling simulator: a fleet of mobile robots, a ten-cell two-line conveyor and a claw
-station feeding a four-stage line, with seeded disruptions, bit-exact recording and replay,
-a PettingZoo API, a CLI, and an isometric browser control deck with human driving.
+A deterministic material-handling simulator: three raw materials feed a conveyor, a claw station
+and an assembler that combines them into finished products, a fleet of mobile robots stores the
+products and a delivery van takes them out of the building for a profit. Seeded disruptions,
+bit-exact recording and replay, a PettingZoo API, a CLI, and an isometric browser control deck
+with human driving.
 
 ## Quick start
 
@@ -55,6 +57,19 @@ Agents are `amr_0`, `amr_1` and `claw_0`. AMR actions are `NOOP, UP, DOWN, LEFT,
 DROP`; claw actions are `NOOP, PICK, RELEASE`. Agents only ever see the observation vector and
 their own action mask; ground truth stays in the privileged channel.
 
+## Materials, products and profit
+
+Boxes arrive as one of three raw materials (wood, metal, plastic) and cycle through them by id.
+The claw releases into an assembler buffer of four; once per tick it combines the two oldest raw
+boxes into a product. Mixed pairs pay best: wood+metal is a crate, metal+plastic a panel,
+wood+plastic a bin; two of a kind make a plank, an ingot or a shell for less. Products are
+carried to the shelf (storage), and a delivery van docks every 90 ticks to ship up to six of
+them. A shipped box leaves the building for good.
+
+Every episode, live or recorded, reports revenue, each cost line (feedstock, operating, holding,
+drops, rejections, blocked moves, invalid actions), the total cost and the net profit. The
+viewer shows them in the Metrics panel; `summary.json` holds the same block as `economics`.
+
 ## Episodes
 
 Each run writes `runs/<scenario>-<digest>/`:
@@ -67,7 +82,7 @@ Each run writes `runs/<scenario>-<digest>/`:
 | `agent_steps.parquet` | Observation, mask, action, validity, executed action, reward |
 | `events.parquet` | Every disruption with onset, duration, severity and source |
 | `boxes.parquet` | One row per box: arrival, final status, delivered tick |
-| `summary.json` | Counters, exits and totals |
+| `summary.json` | Counters, exits, totals and `economics` (revenue, costs, net profit) |
 | `validation.json` | Validator results |
 
 Two runs with the same scenario, seeds and actions produce identical state hashes and the same
@@ -75,7 +90,9 @@ chain digest. `fleetforge replay` proves it per episode; `tests/golden/` holds c
 
 ## Viewer
 
-The viewer is a clean light control room around an isometric Three.js floor. **Example runs**
+The viewer is a clean light control room around an isometric Three.js floor: a material legend,
+a product stack that shrinks as the van loads, a truck that slides in to the dock, and a Metrics
+panel that leads with shelf stock, products made, shipments and net profit. **Example runs**
 opens a side panel with nine sessions from nominal to severe. Each run simulates its own plant
 layout: an L, a zigzag, a doubled-back dual line, a U-shaped loop, a compact corner, a wide run, a
 serpentine, a long dock and a switchback, each with two conveyor lines that turn a corner, its own

@@ -254,6 +254,9 @@ export const PALETTE = {
   concrete: 0xb9b4aa,
 } as const;
 
+export const RAW_COLORS = [0xb07a52, 0x8fa3b8, 0x7fb79a] as const;
+export const PRODUCT_COLOR = 0xd2ab52;
+
 export function boxColor(status: number): number {
   switch (status) {
     case 0:

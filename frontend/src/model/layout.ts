@@ -50,6 +50,8 @@ export interface BoxPose {
   y: number;
   z: number;
   status: number;
+  material: number;
+  product: boolean;
 }
 
 /** Layer a position along a belt using its progress accumulator (0..2000). */
@@ -80,40 +82,58 @@ export function boxesFromState(state: SimState, layout: Layout): BoxPose[] {
     belt.slots.forEach((id, slot) => {
       if (id < 0) return;
       const [x, y] = alongPath(path, slot, offset);
-      boxes.push({ id, x, y, z: 0.4, status: 1 });
+      boxes.push({ id, x, y, z: 0.4, status: 1, material: id % 3, product: false });
     });
   });
   const [ix, iy] = layout.cells.infeed_buffer;
   state.infeedIds.forEach((id, index) => {
-    boxes.push({ id, x: ix + index * 0.16, y: iy, z: 0.42, status: 0 });
+    boxes.push({ id, x: ix + index * 0.16, y: iy, z: 0.42, status: 0, material: id % 3, product: false });
   });
   const [sx, sy] = layout.cells.staging;
   state.stagingIds.forEach((id, index) => {
-    boxes.push({ id, x: sx + index * 0.16, y: sy, z: 0.44, status: 3 });
+    boxes.push({ id, x: sx + index * 0.16, y: sy, z: 0.44, status: 3, material: id % 3, product: true });
   });
   state.amrs.forEach((amr) => {
     if (amr.carrying >= 0) {
-      boxes.push({ id: amr.carrying, x: amr.x, y: amr.y, z: 0.62, status: 4 });
+      const product = amr.processed === 1;
+      boxes.push({
+        id: amr.carrying,
+        x: amr.x,
+        y: amr.y,
+        z: 0.62,
+        status: 4,
+        material: amr.carrying % 3,
+        product,
+      });
     }
   });
   if (state.clawHeld >= 0) {
     const [cx, cy] = layout.cells.claw_base;
-    boxes.push({ id: state.clawHeld, x: cx, y: cy, z: 1.15, status: 2 });
+    boxes.push({
+      id: state.clawHeld,
+      x: cx,
+      y: cy,
+      z: 1.15,
+      status: 2,
+      material: state.clawHeld % 3,
+      product: false,
+    });
   }
   return boxes;
 }
 
+/** Products resting on the shelf cells: the stock the van has not taken yet. */
 export function deliveredStack(
   state: SimState,
   layout: Layout,
 ): { x: number; y: number; z: number }[] {
   const stacks: { x: number; y: number; z: number }[] = [];
-  const count = Math.min(state.counters.delivered, 12);
-  const [dx, dy] = layout.cells.shelf_drop;
-  for (let index = 0; index < count; index += 1) {
-    const column = Math.floor(index / 4);
-    const row = index % 4;
-    stacks.push({ x: dx + (column % 2) + 0.35, y: dy + row + 0.5, z: 0.4 });
+  const cells = layout.cells.shelf;
+  if (cells.length === 0) return stacks;
+  const stock = Math.min(Math.max(state.counters.delivered - state.counters.shipped, 0), 12);
+  for (let index = 0; index < stock; index += 1) {
+    const [x, y] = cells[index % cells.length];
+    stacks.push({ x, y, z: 0.62 + Math.floor(index / cells.length) * 0.32 });
   }
   return stacks;
 }

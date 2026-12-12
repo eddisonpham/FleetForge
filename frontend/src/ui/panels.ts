@@ -1,4 +1,4 @@
-import type { EventRecord, Frame, Hello, SimState } from "../model/types";
+import type { Economics, EventRecord, Frame, Hello, SimState } from "../model/types";
 import { byId } from "./dom";
 import {
   agentLabel,
@@ -10,7 +10,12 @@ import {
 
 const METRIC_LABELS = [
   "boxes waiting",
-  "delivered",
+  "shelf stock",
+  "products made",
+  "van shipped",
+  "net profit",
+  "revenue",
+  "cost",
   "arrived",
   "dropped",
   "rejected",
@@ -18,10 +23,13 @@ const METRIC_LABELS = [
   "invalid moves",
   "demand",
   "active events",
-  "exit: supply",
-  "exit: transport",
-  "exit: transfer",
 ];
+
+const CREDITS = new Intl.NumberFormat("en-US");
+
+function credits(value: number | undefined): string {
+  return value === undefined ? "—" : CREDITS.format(value);
+}
 
 function paintMetrics(values: string[], activeIndex = -1): void {
   const list = byId<HTMLDListElement>("metrics");
@@ -32,7 +40,7 @@ function paintMetrics(values: string[], activeIndex = -1): void {
       term.textContent = label;
       const detail = document.createElement("dd");
       detail.textContent = values[index] ?? "—";
-      if (index === 1 || (index === activeIndex && Number(values[index]) > 0)) {
+      if (index === 4 || (index === activeIndex && Number(values[index]) > 0)) {
         detail.className = "hot";
       }
       wrapper.append(term, detail);
@@ -41,16 +49,23 @@ function paintMetrics(values: string[], activeIndex = -1): void {
   );
 }
 
-export function renderMetrics(state: SimState, activeCount: number): void {
-  const onBelts = state.belts.reduce(
-    (total, belt) => total + belt.slots.filter((id) => id >= 0).length,
-    0,
-  );
-  const waiting = state.infeedCount + onBelts + state.stagingCount;
+export function renderMetrics(
+  state: SimState,
+  activeCount: number,
+  economics?: Economics,
+): void {
+  const total = state.belts.reduce((sum, belt) => sum + belt.slots.filter((id) => id >= 0).length, 0);
+  const waiting = state.infeedCount + total + state.stagingCount;
+  const stock = Math.max(state.counters.delivered - state.counters.shipped, 0);
   paintMetrics(
     [
       String(waiting),
-      String(state.counters.delivered),
+      String(stock),
+      String(state.counters.combined),
+      String(state.counters.shipped),
+      credits(economics?.profit),
+      credits(economics?.revenue),
+      credits(economics?.cost_total),
       String(state.counters.arrivals),
       String(state.counters.dropped),
       String(state.counters.rejected),
@@ -58,11 +73,8 @@ export function renderMetrics(state: SimState, activeCount: number): void {
       String(state.counters.invalid_actions),
       `${(state.demandMult / 1000).toFixed(2)}×`,
       String(activeCount),
-      String(state.counters.exit_supply),
-      String(state.counters.exit_transport),
-      String(state.counters.exit_transfer),
     ],
-    8,
+    13,
   );
 }
 

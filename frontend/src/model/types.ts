@@ -13,6 +13,16 @@ export interface Counters {
   exit_supply: number;
   exit_transport: number;
   exit_transfer: number;
+  combined: number;
+  shipped: number;
+}
+
+export interface Economics {
+  revenue: number;
+  costs: Record<string, number>;
+  cost_total: number;
+  profit: number;
+  profit_per_1000_ticks: number;
 }
 
 export interface BeltState {
@@ -39,6 +49,9 @@ export interface SimState {
   demandMult: number;
   sensorMask: number;
   activeEventCount: number;
+  vanPhase: number;
+  vanTimer: number;
+  vanLoad: number;
 }
 
 export interface Layout {
@@ -89,6 +102,7 @@ export interface AgentAction {
 
 export interface Frame {
   type: "frame";
+  economics?: Economics;
   tick: number;
   state: number[];
   active_events: number[];

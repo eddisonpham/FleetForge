@@ -145,6 +145,66 @@ function buildStationArchitecture(ctx: FloorContext, cells: Layout["cells"]): vo
   }
 }
 
+export interface VanParts {
+  group: THREE.Group;
+  crates: THREE.Mesh[];
+  dock: [number, number];
+  away: [number, number];
+}
+
+/** The delivery van parked beside the shelf, with one crate per load slot. */
+export function buildVan(ctx: FloorContext, layout: Layout): VanParts {
+  const cells = layout.cells.shelf;
+  const maxX = cells.length > 0 ? Math.max(...cells.map(([x]) => x)) : layout.cells.shelf_drop[0];
+  const ys = cells.length > 0 ? cells.map(([, y]) => y) : [layout.cells.shelf_drop[1]];
+  const midY = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const group = new THREE.Group();
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.62, 0.94), material(0xf3f1e8));
+  body.position.set(0, 0.52, 0);
+  group.add(body);
+  const cargo = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.4, 0.8), material(0xdfe6ea));
+  cargo.position.set(0.18, 0.86, 0);
+  group.add(cargo);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.5, 0.9), material(PALETTE.steel));
+  cab.position.set(-0.74, 0.5, 0);
+  group.add(cab);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.72), material(0x9fd0e6));
+  glass.position.set(-1.0, 0.6, 0);
+  group.add(glass);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.1, 0.98), material(0x2f6fd4));
+  stripe.position.set(0, 0.34, 0);
+  group.add(stripe);
+  for (const dx of [-0.72, 0.1, 0.58]) {
+    for (const dz of [-0.44, 0.44]) {
+      const wheel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 0.2, 0.12, 14),
+        material(0x3b3f44),
+      );
+      wheel.rotation.x = Math.PI / 2;
+      wheel.position.set(dx, 0.2, dz);
+      group.add(wheel);
+    }
+  }
+
+  const crates: THREE.Mesh[] = [];
+  for (let index = 0; index < 6; index += 1) {
+    const crate = new THREE.Mesh(
+      new RoundedBoxGeometry(0.26, 0.26, 0.26, 2, 0.03),
+      material(PALETTE.boxDelivered),
+    );
+    crate.position.set(0.4 - (index % 3) * 0.3, 1.08, index < 3 ? -0.18 : 0.18);
+    crate.visible = false;
+    group.add(crate);
+    crates.push(crate);
+  }
+
+  const [dockX, dockZ] = ctx.cell(maxX + 1.4, midY);
+  const [awayX, awayZ] = ctx.cell(maxX + 6.0, midY);
+  group.position.set(awayX, 0, awayZ);
+  return { group, crates, dock: [dockX, dockZ], away: [awayX, awayZ] };
+}
+
 export function addProp(ctx: FloorContext, kind: string, cell: [number, number]): void {
   const [wx, wz] = ctx.cell(cell[0], cell[1]);
   const theme = ctx.theme;

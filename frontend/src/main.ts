@@ -470,7 +470,7 @@ function showFaults(): boolean {
 function render(): void {
   const state = app.frame ? safeDecode(app.frame.state) : null;
   if (state) {
-    renderMetrics(state, app.frame?.active_events.length ?? 0);
+    renderMetrics(state, app.frame?.active_events.length ?? 0, app.frame?.economics);
     renderTimeline([...app.events.values()], app.hello?.scenario.horizon ?? 600, state.tick);
   } else {
     renderPlaceholderMetrics();

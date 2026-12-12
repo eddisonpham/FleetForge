@@ -1,14 +1,14 @@
 import * as THREE from "three";
 
-import { beltPaths, beltTargetName, boxesFromState } from "../model/layout";
+import { beltPaths, beltTargetName, boxesFromState, deliveredStack } from "../model/layout";
 import { decodeState } from "../model/state";
 import type { EventRecord, Frame, Layout, SimState } from "../model/types";
 import { buildAmr, buildDelivered, buildMarker } from "./agents";
 import { buildBeltRun, buildPlate, type FloorContext } from "./floor";
-import { PALETTE, boxColor, getTheme, type SceneTheme } from "./palette";
+import { PALETTE, PRODUCT_COLOR, RAW_COLORS, getTheme, type SceneTheme } from "./palette";
 import { BOX_GEO, material } from "./pieces";
 import { buildEnvironment } from "./site";
-import { buildClaw, buildDecorations, buildStations } from "./stations";
+import { buildClaw, buildDecorations, buildStations, buildVan, type VanParts } from "./stations";
 
 const MAX_BOXES = 90;
 const DELIVERED_SLOTS = 12;
@@ -44,6 +44,7 @@ export class FactoryScene {
   private readonly boxPool: THREE.Mesh[] = [];
   private readonly boxMaterials: Map<number, THREE.MeshLambertMaterial> = new Map();
   private readonly deliveredMeshes: THREE.Mesh[] = [];
+  private van: VanParts | null = null;
   private readonly observer: ResizeObserver;
   private raf = 0;
 
@@ -123,6 +124,9 @@ export class FactoryScene {
     this.staticGroup.add(this.carriage);
     beltPaths(this.layout).forEach((path, index) => buildBeltRun(ctx, path, this.beltMaterials[index]));
     buildDecorations(ctx);
+    if (this.van) this.dynamicGroup.remove(this.van.group);
+    this.van = buildVan(ctx, this.layout);
+    this.dynamicGroup.add(this.van.group);
   }
 
   private cell(x: number, y: number): [number, number] {
@@ -144,7 +148,7 @@ export class FactoryScene {
   }
 
   private buildDelivered(): void {
-    const meshes = buildDelivered(this.layout, (x, y) => this.cell(x, y));
+    const meshes = buildDelivered((x, y) => this.cell(x, y));
     for (const mesh of meshes) {
       this.dynamicGroup.add(mesh);
       this.deliveredMeshes.push(mesh);
@@ -245,6 +249,7 @@ export class FactoryScene {
 
     this.applyBoxes(state, previous, alpha);
     this.applyDelivered(state);
+    this.applyVan(state, previous, alpha);
     this.applyFaults();
   }
 
@@ -273,7 +278,8 @@ export class FactoryScene {
       } else {
         mesh.position.set(wx, pose.z, wz);
       }
-      mesh.material = this.boxMaterial(boxColor(pose.status));
+      const color = pose.product ? PRODUCT_COLOR : RAW_COLORS[pose.material % RAW_COLORS.length];
+      mesh.material = this.boxMaterial(color);
       mesh.visible = true;
     }
     for (const [id, mesh] of this.boxMeshes) {
@@ -282,9 +288,30 @@ export class FactoryScene {
   }
 
   private applyDelivered(state: SimState): void {
-    const count = Math.min(state.counters.delivered, DELIVERED_SLOTS);
+    const stacks = deliveredStack(state, this.layout).slice(0, DELIVERED_SLOTS);
     this.deliveredMeshes.forEach((mesh, index) => {
-      mesh.visible = index < count;
+      const stack = stacks[index];
+      if (!stack) {
+        mesh.visible = false;
+        return;
+      }
+      const [wx, wz] = this.cell(stack.x, stack.y);
+      mesh.position.set(wx, stack.z, wz);
+      mesh.visible = true;
+    });
+  }
+
+  /** The van waits off the floor and slides in while it is docked. */
+  private applyVan(state: SimState, previous: SimState | null, alpha: number): void {
+    if (!this.van) return;
+    const docked = state.vanPhase === 1;
+    const wasDocked = (previous ?? state).vanPhase === 1;
+    const from = wasDocked ? this.van.dock : this.van.away;
+    const to = docked ? this.van.dock : this.van.away;
+    this.van.group.position.x = from[0] + (to[0] - from[0]) * alpha;
+    this.van.group.position.z = from[1] + (to[1] - from[1]) * alpha;
+    this.van.crates.forEach((crate, index) => {
+      crate.visible = docked && index < state.vanLoad;
     });
   }
 
