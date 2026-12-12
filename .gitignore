@@ -21,3 +21,4 @@ Thumbs.db
 playwright-report/
 test-results/
 work/screenshots/
+work/swarm/.artifacts/

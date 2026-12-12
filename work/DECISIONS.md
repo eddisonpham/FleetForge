@@ -2,6 +2,42 @@
 
 Append only. Number D-001, D-002, and so on. One entry per decision.
 
+### D-043: The inject form sends the fleet size for both agent-count faults
+- Step: 38 (black-box swarm)
+- Context: `sensor_dropout` takes an `agents` count (docs/06 section 1), but the viewer sent `agents` only for `amr_unavailable`, so every `sensor_dropout` injection from the browser failed with `bad_agents`. The Robots field also defaulted to 7 on a two-AMR floor, which `amr_unavailable` rejects.
+- Decision: Send `agents` for `amr_unavailable` and `sensor_dropout`, and clamp the field to the session fleet size whenever the session layout is known or an injection is submitted. The severity field starts empty so an absent value means "auto", as docs/06 section 1 defines; a typed 0 or 1..1000 stays explicit.
+- Alternatives considered: Sending 1 whenever the field is untouched (silently changes the user's intent); hiding the Robots field for other types (does not fix the clamp).
+- Reason: A browser run of all seven types now lands seven events on the default floor, and the e2e viewer test checks `amr_unavailable` and `sensor_dropout` with default inputs.
+- Impact: `frontend/index.html`, `frontend/src/main.ts`, `tests/e2e/test_viewer.py`; rebuilt `src/fleetforge/server/static`.
+- Reversible: yes
+
+### D-042: `native_available` means ready, not merely compiled
+- Step: 38 (black-box swarm)
+- Context: `GET /api/health` and `GET /api/scenarios/{name}` reported `native_available: true` because the compiled module imports, while `resolve_backend("native")` refused with "engine rules are not ported yet". `fleetforge bench` with no backend choice then failed with exit 2 because it tried the unready backend.
+- Decision: Add `bridge.ready()` (module present and `ENGINE_READY`) and use it for the API field and the benchmark backend list. `available()` still means "the compiled module imports" and keeps its handshake tests.
+- Alternatives considered: Renaming the field (a protocol change for one stale value); making `bench` catch the error (hides the same lie).
+- Reason: The viewer and the CLI now tell the same truth: only the Python backend is usable until steps 39+ port the rules (invariant N4).
+- Impact: `native/bridge.py`, `sim/__init__.py`, `server/app.py`, `bench.py`, `tests/unit/test_native_bridge.py`.
+- Reversible: yes
+
+### D-041: A black-box swarm is a work tool, not a product dependency
+- Step: 38 (black-box swarm)
+- Context: The product owner asked for parallel sub-agents that test every pipeline stage as a frontend user and the backend rigorously.
+- Decision: Keep the swarm under `work/swarm/` as nine black-box agents plus a master that plans, dispatches in parallel, verifies planned-versus-ran coverage and writes `report.md` and `results.json`. Agents use only the `fleetforge` console command, the HTTP and WebSocket server, the built viewer in Chromium, and the documented Python API. Nothing under `src/` imports it.
+- Alternatives considered: pytest parametrisation inside `tests/` (not independent agents, no parallel isolation); in-process `TestClient` (not a real server or browser).
+- Reason: Each agent boots its own isolated server, so a failure in one domain cannot wedge another; the master refuses to report success when a planned case never ran.
+- Impact: `work/swarm/`, `work/swarm/README.md`, `.gitignore` (artifacts).
+- Reversible: yes
+
+### D-040: The e2e layout test selects the first fault target
+- Step: 38 (black-box swarm)
+- Context: `tests/e2e/test_viewer_layout.py` selected `belt_a` on a demo plant with more than two lines, where step 37 renamed targets to `belt_0..belt_n-1`, so the test timed out waiting for an option that no longer exists.
+- Decision: Select the first offered target instead of a fixed legacy name.
+- Alternatives considered: Restoring `belt_a` aliases on multi-line plants (reintroduces the ambiguity D-037 removed).
+- Reason: The product is correct; the test pinned a name that applies only to two-line layouts.
+- Impact: `tests/e2e/test_viewer_layout.py`.
+- Reversible: yes
+
 ### D-001: Development and verification host is Windows 11
 - Step: 00
 - Context: docs/02 section 5 states Linux and macOS are supported and Windows is untested and out of scope.

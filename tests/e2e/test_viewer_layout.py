@@ -140,7 +140,9 @@ def test_viewer_layout_is_clean_and_populated(live_server: str, tmp_path: Path) 
             assert _within(_box(page, f".agent-card:nth-of-type({index + 1})"), robots_panel), index
 
         page.select_option("#inj-type", "belt_jam")
-        page.select_option("#inj-target", "belt_a")
+        # This demo plant has more than two lines, so targets are belt_0..belt_n-1 (D-037).
+        target = page.eval_on_selector("#inj-target", "el => el.options[0].value")
+        page.select_option("#inj-target", target)
         page.fill("#inj-duration", "8")
         page.click("#inj-submit")
         page.wait_for_function(

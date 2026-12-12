@@ -534,9 +534,21 @@ function setupInject(): void {
   const typeSelect = byId<HTMLSelectElement>("inj-type");
   typeSelect.replaceChildren(...EVENT_TYPES.map((type) => option(type, eventName(type))));
   const targetSelect = byId<HTMLSelectElement>("inj-target");
+  const agentsInput = byId<HTMLInputElement>("inj-agents");
+  const fleetSize = () =>
+    Math.max(1, (app.hello?.agents ?? []).filter((agent) => agent.startsWith("amr_")).length);
+  const clampAgents = () => {
+    const fleet = fleetSize();
+    agentsInput.max = String(fleet);
+    const wanted = Number(agentsInput.value);
+    if (!Number.isFinite(wanted) || wanted < 1 || wanted > fleet) {
+      agentsInput.value = String(fleet);
+    }
+  };
   const sync = () => {
     const targets = targetsFor(typeSelect.value, app.hello?.layout ?? null);
     targetSelect.replaceChildren(...targets.map((target) => option(target, targetLabel(target))));
+    clampAgents();
   };
   syncInjectTargets = sync;
   sync();
@@ -549,14 +561,16 @@ function setupInject(): void {
     }
     const severityText = byId<HTMLInputElement>("inj-severity").value;
     const type = typeSelect.value;
-    const agents = Number(byId<HTMLInputElement>("inj-agents").value);
+    clampAgents();
+    const agents = Number(agentsInput.value);
+    const usesAgents = type === "amr_unavailable" || type === "sensor_dropout";
     app.socket.send({
       type: "inject_event",
       type_name: type,
       target: targetSelect.value,
       duration: Number(byId<HTMLInputElement>("inj-duration").value),
       severity: severityText === "" ? null : Number(severityText),
-      agents: type === "amr_unavailable" ? agents : null,
+      agents: usesAgents ? agents : null,
     });
   });
 }

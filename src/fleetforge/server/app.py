@@ -24,7 +24,7 @@ from fleetforge.server.protocol import (
     layout_payload,
 )
 from fleetforge.server.sessions import SessionManager
-from fleetforge.sim import native_available
+from fleetforge.sim import native_ready
 from fleetforge.version import SIMULATOR_VERSION
 
 EPISODE_ID = re.compile(r"^[A-Za-z0-9._-]+$")
@@ -75,7 +75,7 @@ def create_app(
         return {
             "ok": True,
             "simulator_version": SIMULATOR_VERSION,
-            "native_available": native_available(),
+            "native_available": native_ready(),
             "runs_dir": str(sessions.runs_dir),
         }
 
@@ -92,7 +92,7 @@ def create_app(
             "hash": scenario.hash(),
             "layout": layout_payload(layout_for(scenario.layout)),
             "controllers": list_controllers(),
-            "native_available": native_available(),
+            "native_available": native_ready(),
         }
 
     @app.post("/api/sessions")

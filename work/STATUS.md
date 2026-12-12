@@ -1,9 +1,10 @@
 # STATUS
 
-Last updated: 2026-12-12, native shell, per-line faults and a second builder lane (steps 36 to 38)
+Last updated: 2026-12-12, black-box swarm over every pipeline stage (after step 38)
 
 ## Current position
 - Current step: 38 Second supply lane in the builder — complete (D-038). Steps 22 to 37 are complete.
+- Black-box swarm: `work/swarm/master.py` runs nine isolated agents (107 cases) in parallel against the installed CLI, the real HTTP/WebSocket server, the built viewer in Chromium, and the documented Python API. Measured 107 passed, 0 failed, 0 skipped in 190 s. The master refuses to pass when a planned case did not run, and each stage of the pipeline has at least one case. Two product bugs surfaced and are fixed with tests: `sensor_dropout` injections always failed from the viewer (the `agents` count was not sent, and the field defaulted to 7 on a two-AMR floor), and `native_available` reported true while the native backend refused to run, which also made `fleetforge bench` exit 2 (D-041 to D-043).
 - Recording finding: the runner and the recorder hashed every tick separately and every save re-validated the episode it had just written. Recording now hashes once per tick and benchmarks skip the write-time pass: 3,032 -> 7,766 ticks/s on a 600-tick episode (+156%), headless unchanged at about 12,100 ticks/s, episode content and chain digests identical.
 - Controller finding: `fixed_roles`, `greedy_nearest` and `recovery_aware` delivered 0 boxes in 400 ticks on every plant (0 on the default layout for the two heuristics) while conservation passed. A carrier blocked on a full belt slot held the only approach to staging; 4-6 AMR crews queued on one pickup cell; the heuristics excluded unstocked pickups so every AMR chose the same cell. All three causes are fixed in shared controller code: 31 deliveries per 400 ticks on all nine plants plus the default floor, 0 blocked moves, 0 frozen carriers. Five golden traces were regenerated deliberately; greedy/recovery went 0 -> 51 deliveries per 600 ticks.
 - Robot finding: goal cells are now layout-derived and the `dispatch` planner (one supplier, one taker, deadlock breaker) replaced the crew assignment in the example runs. Measured 51 deliveries per 600 ticks on every plant, up from 0-2. `greedy_nearest` and `recovery_aware` still deadlock and are pinned by their goldens (B-007); extra AMRs park because a plant has one work cell (B-008).
@@ -65,7 +66,8 @@ Last updated: 2026-12-12, native shell, per-line faults and a second builder lan
 - `uv run ruff check src tests scripts` — All checks passed
 - `uv run ruff format --check src tests scripts` — 109 files already formatted
 - `uv run mypy` — Success: no issues found in 75 source files
-- `uv run pytest -p no:cacheprovider` — 422 passed in 49.93 s (includes the Playwright e2e and the 18 native bridge and audit tests); all 14 goldens reproduce and none was regenerated after step 35
+- `uv run pytest -p no:cacheprovider` — 424 passed (includes the Playwright e2e and the native bridge, bench and audit tests); all 14 goldens reproduce and none was regenerated after step 35
+- `uv run python work/swarm/master.py` — 107 passed, 0 failed, 0 skipped of 107 across nine parallel agents in 190 s; five Python agents finish in 20 s, the three browser agents take 91 s, 32 s and 20 s. Report: `work/swarm/report.md`.
 - `uv run python scripts/build_native.py --test` — five targets build with `/W4 /WX`; `100% tests passed, 0 tests failed out of 2`
 - `cd frontend && npx vitest run` — 24 passed; `npx tsc --noEmit` clean; `npm run build` and `scripts/copy_frontend.py` clean
 - `scripts/diagnose.py --ticks 400` — all nine plants plus `default_workflow` deliver 31 boxes with 0 frozen carriers for all four navigating controllers

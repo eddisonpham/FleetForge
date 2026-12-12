@@ -109,6 +109,11 @@ def _load() -> tuple[ModuleType | None, str]:
 _module, _reason = _load()
 
 
+def ready() -> bool:
+    """True only when the compiled module exists and its rules are ported (docs/15)."""
+    return available() and ENGINE_READY
+
+
 def available() -> bool:
     """True when the compiled module is importable and version-compatible."""
     return _module is not None
@@ -159,6 +164,7 @@ __all__ = [
     "BACKENDS",
     "BUILD_DIRS",
     "ENGINE_READY",
+    "ready",
     "ENV_VAR",
     "REQUIRED_VERSIONS",
     "available",

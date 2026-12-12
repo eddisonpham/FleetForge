@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from fleetforge.native.bridge import available as native_available
+from fleetforge.native.bridge import ready as native_ready
 from fleetforge.runner import run_episode
 from fleetforge.scenario.models import Scenario
 from fleetforge.scenario.presets import load_scenario
@@ -37,7 +37,7 @@ def run_benchmark(
     rows: list[dict[str, Any]] = []
     scenario = load_scenario("nominal", {"horizon": max(ticks, 100)})
     rows.append({"backend": "py", "recording": record, **bench_once(scenario, "py", record)})
-    if backend in (None, "native", "auto") and native_available():
+    if backend in (None, "native", "auto") and native_ready():
         rows.append(
             {"backend": "native", "recording": record, **bench_once(scenario, "native", record)}
         )

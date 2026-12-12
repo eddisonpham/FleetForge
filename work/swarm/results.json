@@ -1,0 +1,1083 @@
+{
+  "generated": "2026-12-12T14:40:50",
+  "elapsed_s": 190.1,
+  "timeout_per_agent_s": 600.0,
+  "totals": {
+    "pass": 107,
+    "fail": 0,
+    "skip": 0
+  },
+  "problems": [],
+  "cases": [
+    {
+      "id": "core-01",
+      "stage": "scenario",
+      "title": "scenario hash is stable",
+      "status": "pass",
+      "detail": "",
+      "ms": 143,
+      "agent": "backend_core",
+      "domain": "Public Python API"
+    },
+    {
+      "id": "core-02",
+      "stage": "observation",
+      "title": "reset returns integer observations",
+      "status": "pass",
+      "detail": "",
+      "ms": 27,
+      "agent": "backend_core",
+      "domain": "Public Python API"
+    },
+    {
+      "id": "core-03",
+      "stage": "world",
+      "title": "two simulators stay identical",
+      "status": "pass",
+      "detail": "",
+      "ms": 13,
+      "agent": "backend_core",
+      "domain": "Public Python API"
+    },
+    {
+      "id": "core-04",
+      "stage": "world",
+      "title": "snapshot restores state and tick",
+      "status": "pass",
+      "detail": "",
+      "ms": 3,
+      "agent": "backend_core",
+      "domain": "Public Python API"
+    },
+    {
+      "id": "core-05",
+      "stage": "controllers",
+      "title": "action masks are legal and dense",
+      "status": "pass",
+      "detail": "",
+      "ms": 1,
+      "agent": "backend_core",
+      "domain": "Public Python API"
+    },
+    {
+      "id": "core-06",
+      "stage": "observation",
+      "title": "privileged vector is 54 long",
+      "status": "pass",
+      "detail": "",
+      "ms": 1,
+      "agent": "backend_core",
+      "domain": "Public Python API"
+    },
+    {
+      "id": "core-07",
+      "stage": "observation",
+      "title": "all observation levels keep shapes",
+      "status": "pass",
+      "detail": "",
+      "ms": 12,
+      "agent": "backend_core",
+      "domain": "Public Python API"
+    },
+    {
+      "id": "core-08",
+      "stage": "disruptions",
+      "title": "ineligible injection is refused",
+      "status": "pass",
+      "detail": "",
+      "ms": 1,
+      "agent": "backend_core",
+      "domain": "Public Python API"
+    },
+    {
+      "id": "core-09",
+      "stage": "disruptions",
+      "title": "injection starts and expires",
+      "status": "pass",
+      "detail": "",
+      "ms": 1,
+      "agent": "backend_core",
+      "domain": "Public Python API"
+    },
+    {
+      "id": "core-10",
+      "stage": "native",
+      "title": "py and auto match, native is gated",
+      "status": "pass",
+      "detail": "",
+      "ms": 9,
+      "agent": "backend_core",
+      "domain": "Public Python API"
+    },
+    {
+      "id": "core-11",
+      "stage": "dynamics",
+      "title": "episode truncates at the horizon",
+      "status": "pass",
+      "detail": "",
+      "ms": 5,
+      "agent": "backend_core",
+      "domain": "Public Python API"
+    },
+    {
+      "id": "core-12",
+      "stage": "disruptions",
+      "title": "scripted faults are deterministic",
+      "status": "pass",
+      "detail": "",
+      "ms": 57,
+      "agent": "backend_core",
+      "domain": "Public Python API"
+    },
+    {
+      "id": "core-13",
+      "stage": "controllers",
+      "title": "runner delivers with fixed_roles",
+      "status": "pass",
+      "detail": "",
+      "ms": 97,
+      "agent": "backend_core",
+      "domain": "Public Python API"
+    },
+    {
+      "id": "cli-01",
+      "stage": "cli",
+      "title": "scenarios lists ten presets",
+      "status": "pass",
+      "detail": "",
+      "ms": 505,
+      "agent": "backend_cli",
+      "domain": "CLI"
+    },
+    {
+      "id": "cli-02",
+      "stage": "cli",
+      "title": "run --no-record finishes",
+      "status": "pass",
+      "detail": "",
+      "ms": 574,
+      "agent": "backend_cli",
+      "domain": "CLI"
+    },
+    {
+      "id": "cli-03",
+      "stage": "recording",
+      "title": "run writes a complete episode",
+      "status": "pass",
+      "detail": "",
+      "ms": 760,
+      "agent": "backend_cli",
+      "domain": "CLI"
+    },
+    {
+      "id": "cli-04",
+      "stage": "recording",
+      "title": "validate accepts a fresh episode",
+      "status": "pass",
+      "detail": "",
+      "ms": 1367,
+      "agent": "backend_cli",
+      "domain": "CLI"
+    },
+    {
+      "id": "cli-05",
+      "stage": "replay",
+      "title": "replay matches every tick",
+      "status": "pass",
+      "detail": "",
+      "ms": 1401,
+      "agent": "backend_cli",
+      "domain": "CLI"
+    },
+    {
+      "id": "cli-06",
+      "stage": "recording",
+      "title": "demo deep-validates",
+      "status": "pass",
+      "detail": "",
+      "ms": 814,
+      "agent": "backend_cli",
+      "domain": "CLI"
+    },
+    {
+      "id": "cli-07",
+      "stage": "cli",
+      "title": "unknown scenario exits 2",
+      "status": "pass",
+      "detail": "",
+      "ms": 489,
+      "agent": "backend_cli",
+      "domain": "CLI"
+    },
+    {
+      "id": "cli-08",
+      "stage": "native",
+      "title": "native backend is refused with a reason",
+      "status": "pass",
+      "detail": "",
+      "ms": 560,
+      "agent": "backend_cli",
+      "domain": "CLI"
+    },
+    {
+      "id": "cli-09",
+      "stage": "replay",
+      "title": "counterfactual --all writes labels",
+      "status": "pass",
+      "detail": "",
+      "ms": 1745,
+      "agent": "backend_cli",
+      "domain": "CLI"
+    },
+    {
+      "id": "cli-10",
+      "stage": "replay",
+      "title": "counterfactual single and controller mode",
+      "status": "pass",
+      "detail": "",
+      "ms": 2460,
+      "agent": "backend_cli",
+      "domain": "CLI"
+    },
+    {
+      "id": "cli-11",
+      "stage": "recording",
+      "title": "export writes readable CSV",
+      "status": "pass",
+      "detail": "",
+      "ms": 1307,
+      "agent": "backend_cli",
+      "domain": "CLI"
+    },
+    {
+      "id": "cli-12",
+      "stage": "cli",
+      "title": "bench reports ticks per second",
+      "status": "pass",
+      "detail": "",
+      "ms": 553,
+      "agent": "backend_cli",
+      "domain": "CLI"
+    },
+    {
+      "id": "cli-13",
+      "stage": "cli",
+      "title": "help lists every command",
+      "status": "pass",
+      "detail": "",
+      "ms": 630,
+      "agent": "backend_cli",
+      "domain": "CLI"
+    },
+    {
+      "id": "cli-14",
+      "stage": "controllers",
+      "title": "unknown controller is rejected",
+      "status": "pass",
+      "detail": "",
+      "ms": 540,
+      "agent": "backend_cli",
+      "domain": "CLI"
+    },
+    {
+      "id": "cli-15",
+      "stage": "scenario",
+      "title": "all ten presets run headless",
+      "status": "pass",
+      "detail": "",
+      "ms": 6112,
+      "agent": "backend_cli",
+      "domain": "CLI"
+    },
+    {
+      "id": "api-01",
+      "stage": "api",
+      "title": "health reports version and backend",
+      "status": "pass",
+      "detail": "",
+      "ms": 1121,
+      "agent": "backend_api",
+      "domain": "REST API"
+    },
+    {
+      "id": "api-02",
+      "stage": "scenario",
+      "title": "all ten scenarios resolve",
+      "status": "pass",
+      "detail": "",
+      "ms": 30,
+      "agent": "backend_api",
+      "domain": "REST API"
+    },
+    {
+      "id": "api-03",
+      "stage": "api",
+      "title": "session creation returns hello and frame",
+      "status": "pass",
+      "detail": "",
+      "ms": 64,
+      "agent": "backend_api",
+      "domain": "REST API"
+    },
+    {
+      "id": "api-04",
+      "stage": "api",
+      "title": "status and delete follow the session",
+      "status": "pass",
+      "detail": "",
+      "ms": 6,
+      "agent": "backend_api",
+      "domain": "REST API"
+    },
+    {
+      "id": "api-05",
+      "stage": "recording",
+      "title": "save writes a listable episode",
+      "status": "pass",
+      "detail": "",
+      "ms": 92,
+      "agent": "backend_api",
+      "domain": "REST API"
+    },
+    {
+      "id": "api-06",
+      "stage": "api",
+      "title": "frames paginate and cap at 1000",
+      "status": "pass",
+      "detail": "",
+      "ms": 1022,
+      "agent": "backend_api",
+      "domain": "REST API"
+    },
+    {
+      "id": "api-07",
+      "stage": "recording",
+      "title": "validate shallow and deep",
+      "status": "pass",
+      "detail": "",
+      "ms": 399,
+      "agent": "backend_api",
+      "domain": "REST API"
+    },
+    {
+      "id": "api-08",
+      "stage": "replay",
+      "title": "replay compares 1200 ticks",
+      "status": "pass",
+      "detail": "",
+      "ms": 168,
+      "agent": "backend_api",
+      "domain": "REST API"
+    },
+    {
+      "id": "api-09",
+      "stage": "replay",
+      "title": "counterfactual modes and bad id",
+      "status": "pass",
+      "detail": "",
+      "ms": 653,
+      "agent": "backend_api",
+      "domain": "REST API"
+    },
+    {
+      "id": "api-10",
+      "stage": "api",
+      "title": "custom layout round trip",
+      "status": "pass",
+      "detail": "",
+      "ms": 55,
+      "agent": "backend_api",
+      "domain": "REST API"
+    },
+    {
+      "id": "api-11",
+      "stage": "api",
+      "title": "four AMR layout runs at 62 cells",
+      "status": "pass",
+      "detail": "",
+      "ms": 59,
+      "agent": "backend_api",
+      "domain": "REST API"
+    },
+    {
+      "id": "api-12",
+      "stage": "api",
+      "title": "error codes are specific",
+      "status": "pass",
+      "detail": "",
+      "ms": 7,
+      "agent": "backend_api",
+      "domain": "REST API"
+    },
+    {
+      "id": "api-13",
+      "stage": "api",
+      "title": "the ninth session is refused",
+      "status": "pass",
+      "detail": "",
+      "ms": 21,
+      "agent": "backend_api",
+      "domain": "REST API"
+    },
+    {
+      "id": "ws-01",
+      "stage": "api",
+      "title": "hello and first frame",
+      "status": "pass",
+      "detail": "",
+      "ms": 1251,
+      "agent": "backend_ws",
+      "domain": "WebSocket protocol"
+    },
+    {
+      "id": "ws-02",
+      "stage": "api",
+      "title": "play, pause and step",
+      "status": "pass",
+      "detail": "",
+      "ms": 489,
+      "agent": "backend_ws",
+      "domain": "WebSocket protocol"
+    },
+    {
+      "id": "ws-03",
+      "stage": "api",
+      "title": "bad speed and unknown command errors",
+      "status": "pass",
+      "detail": "",
+      "ms": 16,
+      "agent": "backend_ws",
+      "domain": "WebSocket protocol"
+    },
+    {
+      "id": "ws-04",
+      "stage": "controllers",
+      "title": "human wait mode stalls then ticks",
+      "status": "pass",
+      "detail": "",
+      "ms": 840,
+      "agent": "backend_ws",
+      "domain": "WebSocket protocol"
+    },
+    {
+      "id": "ws-05",
+      "stage": "controllers",
+      "title": "release returns the crew controller",
+      "status": "pass",
+      "detail": "",
+      "ms": 88,
+      "agent": "backend_ws",
+      "domain": "WebSocket protocol"
+    },
+    {
+      "id": "ws-06",
+      "stage": "api",
+      "title": "unknown agent cannot be taken",
+      "status": "pass",
+      "detail": "",
+      "ms": 27,
+      "agent": "backend_ws",
+      "domain": "WebSocket protocol"
+    },
+    {
+      "id": "ws-07",
+      "stage": "disruptions",
+      "title": "injection starts and shows in frames",
+      "status": "pass",
+      "detail": "",
+      "ms": 26,
+      "agent": "backend_ws",
+      "domain": "WebSocket protocol"
+    },
+    {
+      "id": "ws-08",
+      "stage": "disruptions",
+      "title": "ineligible and duplicate injections are refused",
+      "status": "pass",
+      "detail": "",
+      "ms": 27,
+      "agent": "backend_ws",
+      "domain": "WebSocket protocol"
+    },
+    {
+      "id": "ws-09",
+      "stage": "api",
+      "title": "reset restarts with new seeds",
+      "status": "pass",
+      "detail": "",
+      "ms": 17,
+      "agent": "backend_ws",
+      "domain": "WebSocket protocol"
+    },
+    {
+      "id": "ws-10",
+      "stage": "recording",
+      "title": "save over the socket writes an episode",
+      "status": "pass",
+      "detail": "",
+      "ms": 92,
+      "agent": "backend_ws",
+      "domain": "WebSocket protocol"
+    },
+    {
+      "id": "ws-11",
+      "stage": "api",
+      "title": "the shift ends at the horizon",
+      "status": "pass",
+      "detail": "",
+      "ms": 3655,
+      "agent": "backend_ws",
+      "domain": "WebSocket protocol"
+    },
+    {
+      "id": "ws-12",
+      "stage": "observation",
+      "title": "frame payload keeps its shape",
+      "status": "pass",
+      "detail": "",
+      "ms": 16,
+      "agent": "backend_ws",
+      "domain": "WebSocket protocol"
+    },
+    {
+      "id": "rec-01",
+      "stage": "recording",
+      "title": "artifacts and version stamps",
+      "status": "pass",
+      "detail": "",
+      "ms": 1099,
+      "agent": "backend_record",
+      "domain": "Recording and replay"
+    },
+    {
+      "id": "rec-02",
+      "stage": "recording",
+      "title": "validation report and deep check",
+      "status": "pass",
+      "detail": "",
+      "ms": 1434,
+      "agent": "backend_record",
+      "domain": "Recording and replay"
+    },
+    {
+      "id": "rec-03",
+      "stage": "replay",
+      "title": "replay compares every tick",
+      "status": "pass",
+      "detail": "",
+      "ms": 1457,
+      "agent": "backend_record",
+      "domain": "Recording and replay"
+    },
+    {
+      "id": "rec-04",
+      "stage": "recording",
+      "title": "trajectory and agents are complete",
+      "status": "pass",
+      "detail": "",
+      "ms": 767,
+      "agent": "backend_record",
+      "domain": "Recording and replay"
+    },
+    {
+      "id": "rec-05",
+      "stage": "recording",
+      "title": "same seed reproduces the episode",
+      "status": "pass",
+      "detail": "",
+      "ms": 1537,
+      "agent": "backend_record",
+      "domain": "Recording and replay"
+    },
+    {
+      "id": "rec-06",
+      "stage": "recording",
+      "title": "validator rejects a bad action",
+      "status": "pass",
+      "detail": "",
+      "ms": 1473,
+      "agent": "backend_record",
+      "domain": "Recording and replay"
+    },
+    {
+      "id": "rec-07",
+      "stage": "replay",
+      "title": "replay rejects a tampered state",
+      "status": "pass",
+      "detail": "",
+      "ms": 1363,
+      "agent": "backend_record",
+      "domain": "Recording and replay"
+    },
+    {
+      "id": "rec-08",
+      "stage": "replay",
+      "title": "counterfactual writes labels",
+      "status": "pass",
+      "detail": "",
+      "ms": 1827,
+      "agent": "backend_record",
+      "domain": "Recording and replay"
+    },
+    {
+      "id": "rec-09",
+      "stage": "recording",
+      "title": "export writes every table",
+      "status": "pass",
+      "detail": "",
+      "ms": 1355,
+      "agent": "backend_record",
+      "domain": "Recording and replay"
+    },
+    {
+      "id": "rec-10",
+      "stage": "recording",
+      "title": "episode tables keep their columns",
+      "status": "pass",
+      "detail": "",
+      "ms": 764,
+      "agent": "backend_record",
+      "domain": "Recording and replay"
+    },
+    {
+      "id": "rec-11",
+      "stage": "recording",
+      "title": "--no-record writes no folder",
+      "status": "pass",
+      "detail": "",
+      "ms": 569,
+      "agent": "backend_record",
+      "domain": "Recording and replay"
+    },
+    {
+      "id": "env-01",
+      "stage": "env",
+      "title": "official parallel API test passes",
+      "status": "pass",
+      "detail": "",
+      "ms": 423,
+      "agent": "backend_env",
+      "domain": "PettingZoo environment"
+    },
+    {
+      "id": "env-02",
+      "stage": "env",
+      "title": "spaces match the spec",
+      "status": "pass",
+      "detail": "",
+      "ms": 1,
+      "agent": "backend_env",
+      "domain": "PettingZoo environment"
+    },
+    {
+      "id": "env-03",
+      "stage": "env",
+      "title": "infos carry masks and validity",
+      "status": "pass",
+      "detail": "",
+      "ms": 1,
+      "agent": "backend_env",
+      "domain": "PettingZoo environment"
+    },
+    {
+      "id": "env-04",
+      "stage": "env",
+      "title": "rewards are milli-rewards",
+      "status": "pass",
+      "detail": "",
+      "ms": 4,
+      "agent": "backend_env",
+      "domain": "PettingZoo environment"
+    },
+    {
+      "id": "env-05",
+      "stage": "env",
+      "title": "truncation empties the agents",
+      "status": "pass",
+      "detail": "",
+      "ms": 6,
+      "agent": "backend_env",
+      "domain": "PettingZoo environment"
+    },
+    {
+      "id": "env-06",
+      "stage": "env",
+      "title": "the state vector is exposed",
+      "status": "pass",
+      "detail": "",
+      "ms": 1,
+      "agent": "backend_env",
+      "domain": "PettingZoo environment"
+    },
+    {
+      "id": "env-07",
+      "stage": "env",
+      "title": "seeded rollouts match",
+      "status": "pass",
+      "detail": "",
+      "ms": 11,
+      "agent": "backend_env",
+      "domain": "PettingZoo environment"
+    },
+    {
+      "id": "env-08",
+      "stage": "env",
+      "title": "reset options override the scenario",
+      "status": "pass",
+      "detail": "",
+      "ms": 6,
+      "agent": "backend_env",
+      "domain": "PettingZoo environment"
+    },
+    {
+      "id": "ui-01",
+      "stage": "viewer",
+      "title": "the viewer boots cleanly",
+      "status": "pass",
+      "detail": "",
+      "ms": 2809,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-02",
+      "stage": "viewer",
+      "title": "the guide opens, pages and closes",
+      "status": "pass",
+      "detail": "",
+      "ms": 3356,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-03",
+      "stage": "viewer",
+      "title": "nine example runs, escape closes",
+      "status": "pass",
+      "detail": "",
+      "ms": 3076,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-04",
+      "stage": "viewer",
+      "title": "start paints agents and metrics",
+      "status": "pass",
+      "detail": "",
+      "ms": 3019,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-05",
+      "stage": "viewer",
+      "title": "play advances and pause holds",
+      "status": "pass",
+      "detail": "",
+      "ms": 4581,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-06",
+      "stage": "viewer",
+      "title": "step advances one tick",
+      "status": "pass",
+      "detail": "",
+      "ms": 4452,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-07",
+      "stage": "viewer",
+      "title": "reset returns to tick zero",
+      "status": "pass",
+      "detail": "",
+      "ms": 3697,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-08",
+      "stage": "viewer",
+      "title": "30x speed advances quickly",
+      "status": "pass",
+      "detail": "",
+      "ms": 5018,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-09",
+      "stage": "disruptions",
+      "title": "belt jam lands in log and timeline",
+      "status": "pass",
+      "detail": "",
+      "ms": 3586,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-10",
+      "stage": "disruptions",
+      "title": "all seven fault types can be injected",
+      "status": "pass",
+      "detail": "",
+      "ms": 12791,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-11",
+      "stage": "disruptions",
+      "title": "a duplicate fault is refused",
+      "status": "pass",
+      "detail": "",
+      "ms": 4890,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-12",
+      "stage": "controllers",
+      "title": "take and release a robot",
+      "status": "pass",
+      "detail": "",
+      "ms": 4579,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-13",
+      "stage": "controllers",
+      "title": "wait mode holds until a key",
+      "status": "pass",
+      "detail": "",
+      "ms": 4831,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-14",
+      "stage": "viewer",
+      "title": "typing does not move robots",
+      "status": "pass",
+      "detail": "",
+      "ms": 3581,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-15",
+      "stage": "recording",
+      "title": "save lists the episode for replay",
+      "status": "pass",
+      "detail": "",
+      "ms": 5105,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-16",
+      "stage": "replay",
+      "title": "load and scrub a recorded episode",
+      "status": "pass",
+      "detail": "",
+      "ms": 5591,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-17",
+      "stage": "replay",
+      "title": "verify replay from the panel",
+      "status": "pass",
+      "detail": "",
+      "ms": 5697,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-18",
+      "stage": "replay",
+      "title": "counterfactual runs from the panel",
+      "status": "pass",
+      "detail": "",
+      "ms": 6070,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "ui-19",
+      "stage": "viewer",
+      "title": "fault overlay toggles, scene renders",
+      "status": "pass",
+      "detail": "",
+      "ms": 4014,
+      "agent": "frontend_ui",
+      "domain": "Viewer, as a user"
+    },
+    {
+      "id": "build-01",
+      "stage": "builder",
+      "title": "the panel opens with every tool",
+      "status": "pass",
+      "detail": "",
+      "ms": 3248,
+      "agent": "frontend_builder",
+      "domain": "Floor builder, as a user"
+    },
+    {
+      "id": "build-02",
+      "stage": "builder",
+      "title": "the default floor is ready",
+      "status": "pass",
+      "detail": "",
+      "ms": 3076,
+      "agent": "frontend_builder",
+      "domain": "Floor builder, as a user"
+    },
+    {
+      "id": "build-03",
+      "stage": "builder",
+      "title": "clear lists problems and blocks start",
+      "status": "pass",
+      "detail": "",
+      "ms": 3219,
+      "agent": "frontend_builder",
+      "domain": "Floor builder, as a user"
+    },
+    {
+      "id": "build-04",
+      "stage": "builder",
+      "title": "load default restores the floor",
+      "status": "pass",
+      "detail": "",
+      "ms": 3471,
+      "agent": "frontend_builder",
+      "domain": "Floor builder, as a user"
+    },
+    {
+      "id": "build-05",
+      "stage": "builder",
+      "title": "paint and erase a prop cell",
+      "status": "pass",
+      "detail": "",
+      "ms": 3986,
+      "agent": "frontend_builder",
+      "domain": "Floor builder, as a user"
+    },
+    {
+      "id": "build-06",
+      "stage": "builder",
+      "title": "a lone second pickup is refused",
+      "status": "pass",
+      "detail": "",
+      "ms": 3456,
+      "agent": "frontend_builder",
+      "domain": "Floor builder, as a user"
+    },
+    {
+      "id": "build-07",
+      "stage": "builder",
+      "title": "a paired second lane is accepted",
+      "status": "pass",
+      "detail": "",
+      "ms": 3908,
+      "agent": "frontend_builder",
+      "domain": "Floor builder, as a user"
+    },
+    {
+      "id": "build-08",
+      "stage": "builder",
+      "title": "escape closes the builder",
+      "status": "pass",
+      "detail": "",
+      "ms": 3225,
+      "agent": "frontend_builder",
+      "domain": "Floor builder, as a user"
+    },
+    {
+      "id": "build-09",
+      "stage": "builder",
+      "title": "a hand-built floor runs a session",
+      "status": "pass",
+      "detail": "",
+      "ms": 4076,
+      "agent": "frontend_builder",
+      "domain": "Floor builder, as a user"
+    },
+    {
+      "id": "res-01",
+      "stage": "viewer",
+      "title": "1280x800 has no overflow",
+      "status": "pass",
+      "detail": "",
+      "ms": 3585,
+      "agent": "frontend_resilience",
+      "domain": "Viewer resilience"
+    },
+    {
+      "id": "res-02",
+      "stage": "viewer",
+      "title": "1920x1080 keeps every panel",
+      "status": "pass",
+      "detail": "",
+      "ms": 3080,
+      "agent": "frontend_resilience",
+      "domain": "Viewer resilience"
+    },
+    {
+      "id": "res-03",
+      "stage": "viewer",
+      "title": "the served bundle is complete",
+      "status": "pass",
+      "detail": "",
+      "ms": 1118,
+      "agent": "frontend_resilience",
+      "domain": "Viewer resilience"
+    },
+    {
+      "id": "res-04",
+      "stage": "api",
+      "title": "unknown routes answer predictably",
+      "status": "pass",
+      "detail": "",
+      "ms": 1084,
+      "agent": "frontend_resilience",
+      "domain": "Viewer resilience"
+    },
+    {
+      "id": "res-05",
+      "stage": "viewer",
+      "title": "no build version leaks",
+      "status": "pass",
+      "detail": "",
+      "ms": 2514,
+      "agent": "frontend_resilience",
+      "domain": "Viewer resilience"
+    },
+    {
+      "id": "res-06",
+      "stage": "viewer",
+      "title": "a dead server does not break the page",
+      "status": "pass",
+      "detail": "",
+      "ms": 4696,
+      "agent": "frontend_resilience",
+      "domain": "Viewer resilience"
+    },
+    {
+      "id": "res-07",
+      "stage": "viewer",
+      "title": "reload mid-session reboots the app",
+      "status": "pass",
+      "detail": "",
+      "ms": 4051,
+      "agent": "frontend_resilience",
+      "domain": "Viewer resilience"
+    }
+  ]
+}

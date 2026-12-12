@@ -109,6 +109,30 @@ def test_viewer_end_to_end(live_server: tuple[str, Path], tmp_path: Path) -> Non
         )
         assert "belt_a" in page.inner_text("#event-log")
 
+        before = int(page.inner_text("#event-count"))
+        page.select_option("#inj-type", "amr_unavailable")
+        page.select_option("#inj-target", "amr_0")
+        page.fill("#inj-duration", "5")
+        page.click("#inj-submit")
+        page.wait_for_function(
+            "n => Number(document.querySelector('#event-count').textContent) > n",
+            arg=before,
+            timeout=10000,
+        )
+        assert "Could not inject" not in page.inner_text("#toast")
+
+        before = int(page.inner_text("#event-count"))
+        page.select_option("#inj-type", "sensor_dropout")
+        page.fill("#inj-duration", "4")
+        page.click("#inj-submit")
+        page.wait_for_function(
+            "n => Number(document.querySelector('#event-count').textContent) > n",
+            arg=before,
+            timeout=10000,
+        )
+        assert "Could not inject" not in page.inner_text("#toast")
+        assert int(page.locator("#inj-agents").input_value()) <= 2
+
         page.click(".agent-card[data-agent='amr_0']")
         page.keyboard.press("KeyW")
         page.keyboard.press("Space")

@@ -75,6 +75,26 @@ def test_auto_stays_on_python_until_the_port_is_ready(monkeypatch: pytest.Monkey
         bridge.resolve_backend("native")
 
 
+def test_ready_needs_the_ported_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(bridge, "available", lambda: True)
+    monkeypatch.setattr(bridge, "ENGINE_READY", False)
+    assert bridge.ready() is False
+    monkeypatch.setattr(bridge, "ENGINE_READY", True)
+    assert bridge.ready() is True
+    monkeypatch.setattr(bridge, "available", lambda: False)
+    assert bridge.ready() is False
+
+
+def test_bench_skips_an_unready_native_core() -> None:
+    if not bridge.available():
+        pytest.skip("compiled module not built")
+    from fleetforge import bench
+
+    assert bridge.ENGINE_READY is False
+    rows = bench.run_benchmark(ticks=100)
+    assert [row["backend"] for row in rows] == ["py"]
+
+
 def test_unknown_backend_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv(bridge.ENV_VAR, raising=False)
     with pytest.raises(BackendError):
