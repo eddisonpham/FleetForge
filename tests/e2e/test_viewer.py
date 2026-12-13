@@ -83,7 +83,7 @@ def test_viewer_end_to_end(live_server: tuple[str, Path], tmp_path: Path) -> Non
         assert page.locator(".demo-card").count() == 9
         page.click("#close-demos")
         page.wait_for_selector("#demo-backdrop", state="hidden")
-        assert page.locator("#scenario option").count() == 10
+        assert page.locator("#scenario option").count() == 11
 
         page.select_option("#scenario", "nominal")
         page.click(".advanced summary")

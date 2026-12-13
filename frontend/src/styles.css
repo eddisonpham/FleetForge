@@ -1650,6 +1650,44 @@ summary:focus-visible {
   background: #d98b4a;
   color: #ffffff;
 }
+
+/* Builder cells carry a `tone-<name>` class; keep every station visible, not only the lines. */
+.tone-infeed_buffer {
+  --tone: #d9b45c;
+  background: #d9b45c;
+}
+.tone-infeed_pick,
+.tone-belt_load {
+  --tone: #e0c489;
+  background: #e0c489;
+  color: #4a3c1c;
+}
+.tone-claw_base {
+  --tone: #c97f70;
+  background: #c97f70;
+}
+.tone-staging {
+  --tone: #74b98c;
+  background: #74b98c;
+}
+.tone-staging_pick {
+  --tone: #9bcfad;
+  background: #9bcfad;
+  color: #1f4a2d;
+}
+.tone-shelf,
+.tone-shelf_drop {
+  --tone: #9a92c9;
+  background: #9a92c9;
+}
+.tone-obstacle {
+  --tone: #c98d7e;
+  background: #c98d7e;
+}
+.tone-amr {
+  --tone: #2f9e8f;
+  background: #2f9e8f;
+}
 .tone-infeed_buffer_2 {
   --tone: #c9a04a;
   background: #c9a04a;

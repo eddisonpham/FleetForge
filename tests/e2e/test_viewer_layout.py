@@ -118,7 +118,8 @@ def test_viewer_layout_is_clean_and_populated(live_server: str, tmp_path: Path) 
 
         page.click("#open-demos")
         page.wait_for_selector("#demo-drawer.open")
-        page.click(".demo-card[data-demo='first-shift']")
+        # Two claw stations and six lanes: eight agents and a layout with more than two lines.
+        page.click(".demo-card[data-demo='dual-claw']")
         page.wait_for_function("document.querySelector('#connection').textContent === 'online'")
         page.select_option("#speed", "30")
         page.click("#play")
@@ -135,9 +136,14 @@ def test_viewer_layout_is_clean_and_populated(live_server: str, tmp_path: Path) 
             assert page.locator("#metrics dt").nth(index).inner_text().strip()
             assert page.locator("#metrics dd").nth(index).inner_text().strip()
 
-        assert page.locator(".agent-card").count() == 6
-        robots_panel = _box(page, ".robots")
+        assert page.locator(".agent-card").count() == 8
+        # The demo names a controller for every AMR of its six-lane floor, not just the two of
+        # the nominal floor: the select list must follow the session's layout.
+        assert page.locator("#controller-fields select").count() == 8
         for index in range(6):
+            assert page.locator(f"#ctrl-amr_{index}").input_value() == "dispatch"
+        robots_panel = _box(page, ".robots")
+        for index in range(8):
             card = page.locator(".agent-card").nth(index)
             assert _within(_box(page, f".agent-card:nth-of-type({index + 1})"), robots_panel), index
 
@@ -153,6 +159,29 @@ def test_viewer_layout_is_clean_and_populated(live_server: str, tmp_path: Path) 
         page.wait_for_function(
             "document.querySelectorAll('#event-log li').length >= 1", timeout=10000
         )
+
+        # The builder paints every station, shelf cell and AMR bay, not only the conveyors: a
+        # white cell is a missing `tone-*` rule and the floor looks empty.
+        page.click("#open-builder")
+        page.wait_for_selector("#builder:not([hidden])")
+        assert page.locator(".builder-tools .tool").count() == 29
+        for tone in (
+            "infeed_buffer",
+            "infeed_pick",
+            "claw_base",
+            "staging",
+            "shelf",
+            "shelf_drop",
+            "amr",
+        ):
+            cells = page.locator(f".bcell.tone-{tone}")
+            assert cells.count() > 0, tone
+            colour = cells.first.evaluate("el => getComputedStyle(el).backgroundColor")
+            assert colour not in ("rgba(0, 0, 0, 0)", "rgb(255, 255, 255)", "transparent"), (
+                tone,
+                colour,
+            )
+        page.click("#builder-close")
 
         page.click("#mode-replay")
         page.wait_for_selector("#replay-panel:not([hidden])")

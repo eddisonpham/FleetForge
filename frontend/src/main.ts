@@ -412,7 +412,7 @@ async function applyDemo(demo: DemoPreset): Promise<void> {
       select.value = wanted;
     }
   }
-  await startSession(true, demo.layout);
+  await startSession(true, demo.layout, demo.controllers);
   closeDemoDrawer();
 }
 
@@ -487,7 +487,11 @@ function seedPayload(): Record<string, number> {
   return { world: seed, events: seed, sensor: seed, controller: seed };
 }
 
-async function startSession(fromDemo = false, layout?: Layout | string): Promise<void> {
+async function startSession(
+  fromDemo = false,
+  layout?: Layout | string,
+  preset?: Record<string, string>,
+): Promise<void> {
   if (app.busy.start) return;
   if (app.mode === "replay") await setMode("live");
   app.busy.start = true;
@@ -510,12 +514,17 @@ async function startSession(fromDemo = false, layout?: Layout | string): Promise
       observation_level: Number(byId<HTMLSelectElement>("level").value),
       seeds: seedPayload(),
     },
-    controllers: Object.fromEntries(
-      [...document.querySelectorAll<HTMLSelectElement>("[data-agent]")].map((select) => [
-        select.dataset.agent as string,
-        select.value,
-      ]),
-    ),
+    controllers: {
+      ...Object.fromEntries(
+        [...document.querySelectorAll<HTMLSelectElement>("[data-agent]")].map((select) => [
+          select.dataset.agent as string,
+          select.value,
+        ]),
+      ),
+      // A demo names a controller for every agent of its plant, including stations that the
+      // current scenario floor does not show yet. Those values win over a stale select.
+      ...(preset ?? {}),
+    },
     backend: byId<HTMLSelectElement>("backend").value,
     human_wait: true,
   };
@@ -555,6 +564,13 @@ async function startSession(fromDemo = false, layout?: Layout | string): Promise
 function applyHello(hello: Hello): void {
   app.hello = hello;
   syncInjectTargets();
+  if (app.detail) {
+    renderControllerFields(
+      hello.layout,
+      app.detail.controllers.map((row) => row.id),
+      hello.controllers,
+    );
+  }
   const scenario = hello.scenario;
   byId<HTMLDivElement>("tick-readout").textContent = "T+0000";
   byId<HTMLSpanElement>("fault-note").textContent =
