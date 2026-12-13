@@ -9,6 +9,7 @@ from fleetforge.controllers.registry import make_controllers
 from fleetforge.scenario.layouts import DEFAULT_LAYOUT, layout_for, register_layout
 from fleetforge.scenario.presets import build_scenario, load_scenario
 from fleetforge.sim.simulator import Simulator
+from fleetforge.world.privileged import vector_length
 
 
 def fleet_scenario(count: int):
@@ -44,7 +45,7 @@ def test_four_amr_fleet_is_deterministic() -> None:
     scenario = fleet_scenario(4)
     observed, state_length, hashes = run(scenario)
     assert observed == list(agent_names(4))
-    assert state_length == 67
+    assert state_length == vector_length(2, 4)
     assert run(scenario)[2] == hashes
 
 
@@ -52,7 +53,7 @@ def test_six_amr_fleet_is_deterministic() -> None:
     scenario = fleet_scenario(6)
     observed, state_length, hashes = run(scenario)
     assert observed == list(agent_names(6))
-    assert state_length == 75
+    assert state_length == vector_length(2, 6)
     assert run(scenario)[2] == hashes
 
 

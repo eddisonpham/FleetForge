@@ -75,7 +75,7 @@ def build_observations(
     """Observation vector for every agent at the current tick and scenario level."""
     return {
         agent: build_observation(world, scenario, agent, history, sensor_seed, active_events)
-        for agent in agent_names(len(world.amrs))
+        for agent in agent_names(len(world.amrs), len(world.claws))
     }
 
 
@@ -90,8 +90,9 @@ def build_observation(
     """Build one agent's observation at the scenario's level."""
     level = scenario.observation_level
     tick = world.tick
-    if agent == "claw_0":
-        vector = _claw_local(world, scenario)
+    if agent.startswith("claw_"):
+        index = int(agent.split("_", 1)[1])
+        vector = _claw_local(world, scenario, index)
         remote = CLAW_REMOTE_MAP
         remote_values = _remote_values(world, history, level, 2, 5, 9, sensor_seed, tick, remote)
         vector.extend(remote_values)
@@ -209,15 +210,16 @@ def _apply_dropout(
     ]
 
 
-def _claw_local(world: World, scenario: Scenario) -> list[int]:
-    holding = world.claw.phase in (CLAW_HOLDING, CLAW_TRANSFERRING, CLAW_RELEASING)
-    output = world.output_belt()
+def _claw_local(world: World, scenario: Scenario, index: int) -> list[int]:
+    claw = world.claws[index]
+    holding = claw.phase in (CLAW_HOLDING, CLAW_TRANSFERRING, CLAW_RELEASING)
+    output = world.output_belt(index)
     return [
         _tick_permille(world, scenario),
-        world.claw.phase,
-        world.claw.timer,
+        claw.phase,
+        claw.timer,
         1 if holding else 0,
-        1 if output.slots and output.slots[world.layout.claw_pick_slot()] >= 0 else 0,
+        1 if output.slots and output.slots[world.layout.claw_pick_slot(index)] >= 0 else 0,
     ]
 
 

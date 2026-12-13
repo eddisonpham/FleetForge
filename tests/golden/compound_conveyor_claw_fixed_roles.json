@@ -1,6 +1,6 @@
 {
   "catalogue_version": "1.0.0",
-  "chain_digest": "0f69670f271f7205ce93d3086562b38049e53392d06bf50a321696346da53756",
+  "chain_digest": "cab4d857a54e4e103b165b4e0800cf9fdb81e6035634088c17db9cb1ebe647e5",
   "controller": "fixed_roles",
   "final_counters": {
     "admitted": 51,
@@ -19,36 +19,36 @@
   },
   "samples": [
     {
-      "state_hash": "8a730cc9f266e71a5720bf6492ed4390086f2519f77575f4ba30009864543c4e",
+      "state_hash": "0c21cd1d026bb5654d8e6cc434ed143437b73e5f4e5952fee6a942e4e038c53d",
       "tick": 0
     },
     {
-      "state_hash": "773297566574789862fe74297a0a18e72357ce8e2aa8bbff7de5c821d79dbb01",
+      "state_hash": "28e96878d04187b7ba3e90c3fc55295cd9530b3c077c362586ac2ac616ab579d",
       "tick": 100
     },
     {
-      "state_hash": "74311fd6a26e70fc1acf58c8f5cffd86b49a19869e62fb1f2c44c2fe06b1a8d7",
+      "state_hash": "d01ada90797646cc95b92f6a6acea0580e5ca831b7277cbff0767be38de3b05b",
       "tick": 200
     },
     {
-      "state_hash": "0e5b102742de9da34eca6820d2fb9d0157f0901676163b56be34e97611a09458",
+      "state_hash": "da1a0a03759e0c2e8685cc72651bbff03f937643ae8af5507501731858ba6e32",
       "tick": 300
     },
     {
-      "state_hash": "d1000f1504b17afdee4c15333520cc0b3ed0fbefebd7ceb71d213aeb4c59340e",
+      "state_hash": "7acd626bdfa01c13db171c15d67c67e480f9b92e12469c9bd34e5d1668834190",
       "tick": 400
     },
     {
-      "state_hash": "7ceddc887ff9af4db921372bad1ffaef6affcd121d8ba0df713ace9d8e48ddca",
+      "state_hash": "aa57c6d58d412f9b0621eddd671169d81812d03bb7c4cc7636e3b6c94df76ca7",
       "tick": 500
     },
     {
-      "state_hash": "a78018867cf0b24abb2bbdc147c06fa969fca1a39aad09906b9bfe8c919989a0",
+      "state_hash": "ca6347054b2ce587afa4e34864e0f0dbed827407d8f7f878257d4f9f124aa07c",
       "tick": 600
     }
   ],
   "scenario": "compound_conveyor_claw",
-  "scenario_hash": "01851c91988ebdba20dfb1cb2fba58fb424ce5dda3353feb112b911ef68bf762",
+  "scenario_hash": "ef62805b4bea4c9e4fab174a3f94c0436f1fc982f2d45db3a9a86af828f1eeea",
   "schema_version": 1,
   "seeds": {
     "controller": 3,

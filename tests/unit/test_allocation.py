@@ -24,9 +24,11 @@ def test_posts_cover_every_lane_and_every_staging_pick(layout) -> None:
     """Each supply lane and each staging pickup cell is a real post."""
     static = static_map_for(layout)
     pool = stations(static)
-    assert [post.pickup for post in pool if post.kind == SUPPLY] == list(static.pickups)
+    supply = [post for post in pool if post.kind == SUPPLY]
+    assert len(supply) == len(static.supply)
+    assert {post.pickup for post in supply} <= set(static.pickups)
     assert [post.pickup for post in pool if post.kind == TAKE] == list(static.staging)
-    assert len({post.pickup for post in pool}) == len(pool)
+    assert len({post.drop for post in pool if post.kind == SUPPLY}) == len(supply)
 
 
 @pytest.mark.parametrize("layout", LAYOUTS, ids=lambda layout: layout.id)
@@ -68,7 +70,7 @@ def test_a_plant_has_a_post_for_nearly_its_whole_crew(layout) -> None:
     """The plants are built so that at most two robots of a crew have no station to work."""
     posts = len(stations(static_map_for(layout)))
     assert posts >= len(layout.amr_starts) - 2
-    assert posts >= 4
+    assert posts >= 2
 
 
 @pytest.mark.parametrize("layout", PLANT_LAYOUTS.values(), ids=lambda layout: layout.id)

@@ -1,6 +1,6 @@
 {
   "catalogue_version": "1.0.0",
-  "chain_digest": "6a02ff44c1713b1a726e6efd9901fdbd2692d286810362149e56844cc1a0d297",
+  "chain_digest": "b2ec291c82ddf68c603516d22203aaa5efb5c40f926aee81e5908e2839d7d5d5",
   "controller": "random_valid",
   "final_counters": {
     "admitted": 6,
@@ -19,36 +19,36 @@
   },
   "samples": [
     {
-      "state_hash": "8a730cc9f266e71a5720bf6492ed4390086f2519f77575f4ba30009864543c4e",
+      "state_hash": "0c21cd1d026bb5654d8e6cc434ed143437b73e5f4e5952fee6a942e4e038c53d",
       "tick": 0
     },
     {
-      "state_hash": "12396116fd5ff83859b7950533ca46b31d0142777d7eb7cf3fda409b1e2ea6d9",
+      "state_hash": "01a1d0382ff035a1177cb64df538786855d187bd73af3228d57c6b30b4a6202e",
       "tick": 100
     },
     {
-      "state_hash": "233d8bc3ebf51d60458d8cee4847dfe7a7b20b43200f07e0412fca322bc30951",
+      "state_hash": "ef64a493e8b36e4c8298372b84d5ab47ad0dac64ef36b2db9cdf40a335447f41",
       "tick": 200
     },
     {
-      "state_hash": "4d379a8b817bf88ea86e048b775e5f1c95d917866665c35a11d262d655f77a44",
+      "state_hash": "e8520c68bef3cfe330ade62ea7dfe8861b3f4d2d5a636443eb315050f3907745",
       "tick": 300
     },
     {
-      "state_hash": "5de62fb1d2d029b87f4ed903f62bd90401ea40b059d5e2bae6836035e7a5fc5b",
+      "state_hash": "6165c0336e470e3c89433d4d6a734833fbda89e8ed62d006b5ab381d283d6621",
       "tick": 400
     },
     {
-      "state_hash": "ca077e0bd78fd90879486d7e57a1d75ddcd675b2c4515ee82e0dc9d78a201ff8",
+      "state_hash": "12cf060cdfb5c6a74b51e1aa4e58a15d49e88c698331c8dafecb4af05ce7ab3c",
       "tick": 500
     },
     {
-      "state_hash": "b30e668d4b92d5eb097da478811620131600dc80a74c0cd61f865e97d61eb4ce",
+      "state_hash": "19f95df93057be37dbade46b343dad06066ae67bba82ad99916fa9afb40a040e",
       "tick": 600
     }
   ],
   "scenario": "nominal",
-  "scenario_hash": "eba1745c5f26e59a6a676924442888accc48bca5f687d9edfc23c26aee1010e2",
+  "scenario_hash": "bc09fc21f9614ccddc7ee8f568bbfd80ce98f69a8fc0727687e58197f65ab7fe",
   "schema_version": 1,
   "seeds": {
     "controller": 3,

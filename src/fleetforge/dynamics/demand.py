@@ -1,8 +1,13 @@
-"""Demand: keyed arrival draws and infeed admission (docs/04 section 5)."""
+"""Demand: keyed arrival draws and spawn admission (docs/04 section 5).
+
+A floor may have several package spawn points. Each arrival goes to the next point in turn, so
+two lanes fill evenly, and a full point only rejects its own arrival; the other point keeps
+working.
+"""
 
 from __future__ import annotations
 
-from fleetforge.catalogue.entities import INFEED_CAPACITY, STATUS_INFEED
+from fleetforge.catalogue.entities import SPAWN_CAPACITY, STATUS_INFEED
 from fleetforge.catalogue.materials import balanced_material
 from fleetforge.rng import STREAM_DEMAND, draw_mod
 from fleetforge.scenario.models import Scenario
@@ -22,7 +27,9 @@ def apply_demand(world: World, scenario: Scenario, world_seed: int) -> int:
     if roll >= probability:
         return -1
     world.counters.bump("arrivals")
-    if len(world.infeed) >= INFEED_CAPACITY:
+    spawn = world.counters.arrivals % len(world.infeed_buffers)
+    queue = world.infeed_buffers[spawn]
+    if len(queue) >= SPAWN_CAPACITY:
         world.counters.bump("rejected")
         return -1
     box = world.add_box(
@@ -30,7 +37,7 @@ def apply_demand(world: World, scenario: Scenario, world_seed: int) -> int:
         world.tick,
         material=balanced_material(world.counters.admitted),
     )
-    world.infeed.append(box.id)
+    queue.append(box.id)
     world.counters.bump("admitted")
     return box.id
 

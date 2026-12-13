@@ -33,9 +33,13 @@ export class FactoryScene {
   private theme: SceneTheme = getTheme("sunny");
 
   private beltMaterials: THREE.MeshLambertMaterial[][] = [];
-  private clawMaterials: THREE.MeshLambertMaterial[] = [];
+  private claws: {
+    carriage: THREE.Group;
+    materials: THREE.MeshLambertMaterial[];
+    base: [number, number];
+  }[] = [];
   private stagingMaterials: THREE.MeshLambertMaterial[] = [];
-  private carriage = new THREE.Group();
+  private machineMaterials: THREE.MeshLambertMaterial[] = [];
   private readonly amrGroups: THREE.Group[] = [];
   private readonly amrBodies: THREE.MeshLambertMaterial[] = [];
   private readonly amrStripes: THREE.MeshLambertMaterial[] = [];
@@ -120,10 +124,16 @@ export class FactoryScene {
     buildEnvironment(ctx);
     const stations = buildStations(ctx, this.layout);
     this.stagingMaterials = stations.stagingMaterials;
-    const claw = buildClaw(ctx, this.layout);
-    this.clawMaterials = claw.materials;
-    this.carriage = claw.carriage;
-    this.staticGroup.add(this.carriage);
+    this.machineMaterials = stations.machineMaterials;
+    const bases =
+      this.layout.claws?.map((claw) => claw.base) ??
+      this.layout.cells.claw_bases ??
+      [this.layout.cells.claw_base];
+    this.claws = bases.map((base) => {
+      const claw = buildClaw(ctx, base);
+      this.staticGroup.add(claw.carriage);
+      return { carriage: claw.carriage, materials: claw.materials, base };
+    });
     beltPaths(this.layout).forEach((path, index) => buildBeltRun(ctx, path, this.beltMaterials[index]));
     buildDecorations(ctx);
     if (this.van) this.dynamicGroup.remove(this.van.group);
@@ -255,9 +265,13 @@ export class FactoryScene {
       marker.visible = this.controlled.includes(`amr_${index}`);
     });
 
-    this.carriage.position.x = lerp(this.carriage.position.x, this.clawOffset(state));
-    const lift = state.clawHeld >= 0 ? 0.02 : 0;
-    this.carriage.position.y = lerp(this.carriage.position.y, 1.5 - lift);
+    this.claws.forEach((claw, index) => {
+      const clawState = state.claws[index];
+      if (!clawState) return;
+      claw.carriage.position.x = lerp(claw.carriage.position.x, this.clawOffset(clawState.phase, clawState.held, claw.base));
+      const lift = clawState.held >= 0 ? 0.02 : 0;
+      claw.carriage.position.y = lerp(claw.carriage.position.y, 1.5 - lift);
+    });
 
     this.applyBoxes(state, previous, alpha);
     this.applyDelivered(state);
@@ -265,11 +279,11 @@ export class FactoryScene {
     this.applyFaults();
   }
 
-  private clawOffset(state: SimState): number {
-    const offset = this.layout.cells.claw_base[0] + this.offsetX;
-    if (state.clawPhase === 1) return offset - 0.42;
-    if (state.clawPhase === 3) return offset + 0.42;
-    if (state.clawHeld >= 0) return offset + 0.2;
+  private clawOffset(phase: number, held: number, base: [number, number]): number {
+    const offset = base[0] + this.offsetX;
+    if (phase === 1) return offset - 0.42;
+    if (phase === 3) return offset + 0.42;
+    if (held >= 0) return offset + 0.2;
     return offset;
   }
 
@@ -349,12 +363,15 @@ export class FactoryScene {
     this.beltMaterials.forEach((materials, index) => {
       tint(materials, beltTint(beltTargetName(index, lines)));
     });
-    tint(
-      this.clawMaterials,
+    const clawFault =
       faults.has("claw_grasp_failure:claw") || faults.has("claw_payload_drop:claw")
         ? PALETTE.faultClaw
-        : null,
-    );
+        : null;
+    this.claws.forEach((claw) => tint(claw.materials, clawFault));
+    const machineFault = this.active.some((event) => event.type === "machine_breakdown")
+      ? PALETTE.faultSlow
+      : null;
+    tint(this.machineMaterials, machineFault);
     const amrFault = (index: number) =>
       faults.has(`amr_unavailable:amr_${index}`) ? PALETTE.faultAmr : null;
     tint([this.amrBodies[0], this.amrStripes[0]], amrFault(0));

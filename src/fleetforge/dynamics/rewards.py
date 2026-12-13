@@ -14,8 +14,9 @@ COMPONENT_NAMES = ("delivered", "rejected", "dropped", "queue", "invalid_action"
 
 
 def queue_size(world: World) -> int:
-    """Boxes in the infeed, on every belt and in staging at the end of the tick."""
-    return len(world.infeed) + sum(world.belt_counts()) + len(world.staging)
+    """Boxes at every spawn point, on every belt, in staging and inside refiners."""
+    refining = sum(1 for processor in world.processors if processor.box >= 0)
+    return world.infeed_count() + sum(world.belt_counts()) + len(world.staging) + refining
 
 
 def reward_components(

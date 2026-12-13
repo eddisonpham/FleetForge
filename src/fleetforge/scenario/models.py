@@ -126,9 +126,11 @@ class Scenario(StrictModel):
         )
         return hashlib.sha256(payload.encode("ascii")).hexdigest()
 
-    def controllers_for_agents(self, amr_count: int = 2) -> dict[str, str]:
+    def controllers_for_agents(self, amr_count: int = 2, claw_count: int = 1) -> dict[str, str]:
         """Controller id for every agent of a fleet, defaulting to ``fixed_roles``."""
-        names = tuple(f"amr_{index}" for index in range(amr_count)) + ("claw_0",)
+        names = tuple(f"amr_{index}" for index in range(amr_count)) + tuple(
+            f"claw_{index}" for index in range(claw_count)
+        )
         base = dict.fromkeys(names, "fixed_roles")
         for name, value in (self.controllers or {}).items():
             if name in base:
@@ -144,7 +146,7 @@ def severity_range(type_index: int) -> tuple[int, int]:
     """
     if type_index == 5:
         return 1000, 5000
-    if type_index in (1, 4, 6):
+    if type_index in (1, 4, 6, 7):
         fixed = DEFAULT_SEVERITY_BANDS[type_index][0]
         return fixed, fixed
     return 0, 1000

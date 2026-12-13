@@ -128,7 +128,8 @@ def test_privileged_vector_shape() -> None:
     infeed_count = BELT_COUNT_INDEX - 1 - INFEED_CAPACITY
     assert vector[infeed_count] == 1
     assert vector[BELT_COUNT_INDEX] == 2
-    assert vector[amr_offset(vector) : amr_offset(vector) + 4] == [2, 7, -1, 0]
+    assert vector[amr_offset(vector)] == 2
+    assert vector[amr_offset(vector) + 1 : amr_offset(vector) + 5] == [2, 7, -1, 0]
     base = len(vector) - 9
     assert vector[base : base + 5] == [0, 0, 0, 1000, 0]
     assert vector[base + 5] == 0

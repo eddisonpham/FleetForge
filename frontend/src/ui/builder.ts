@@ -6,9 +6,11 @@ type SingleKey =
   | "infeed_buffer"
   | "infeed_pick"
   | "belt_load"
+  | "infeed_buffer_2"
   | "infeed_pick_2"
   | "belt_load_2"
   | "claw_base"
+  | "claw_base_2"
   | "staging"
   | "staging_pick"
   | "shelf_drop";
@@ -19,6 +21,7 @@ type Tool =
   | PropKind
   | "shelf"
   | "obstacle"
+  | "refiner"
   | "amr_0"
   | "amr_1"
   | "amr_2"
@@ -33,6 +36,7 @@ export interface Draft {
   singles: Record<SingleKey, Cell | null>;
   shelf: Cell[];
   obstacles: Cell[];
+  refiners: Cell[];
   props: { kind: PropKind; cell: Cell }[];
   starts: (Cell | null)[];
 }
@@ -52,37 +56,40 @@ const SINGLES: SingleKey[] = [
   "shelf_drop",
 ];
 
-/** Optional second supply lane: one more pickup and one more load cell on conveyor 2. */
-const LANE_SINGLES: SingleKey[] = ["infeed_pick_2", "belt_load_2"];
+/** Optional extra stations: a second spawn point, a second claw and a second loaded lane. */
+const LANE_SINGLES: SingleKey[] = ["infeed_buffer_2", "infeed_pick_2", "belt_load_2", "claw_base_2"];
 const ALL_SINGLES: SingleKey[] = [...SINGLES, ...LANE_SINGLES];
 
-const TOOLS: { id: Tool; label: string; tone: string }[] = [
-  { id: "line_0", label: "Conveyor 1", tone: "belt" },
-  { id: "line_1", label: "Conveyor 2", tone: "belt-alt" },
-  { id: "line_2", label: "Conveyor 3", tone: "belt-alt" },
-  { id: "line_3", label: "Conveyor 4", tone: "belt-alt" },
-  { id: "infeed_buffer", label: "Infeed buffer", tone: "infeed" },
-  { id: "infeed_pick", label: "Infeed pick", tone: "infeed-soft" },
-  { id: "belt_load", label: "Belt load", tone: "infeed-soft" },
-  { id: "infeed_pick_2", label: "Infeed pick 2", tone: "infeed-soft" },
-  { id: "belt_load_2", label: "Belt load 2", tone: "infeed-soft" },
-  { id: "claw_base", label: "Claw base", tone: "claw" },
-  { id: "staging", label: "Staging", tone: "staging" },
-  { id: "staging_pick", label: "Staging pick", tone: "staging-soft" },
-  { id: "shelf_drop", label: "Shelf drop", tone: "shelf" },
-  { id: "shelf", label: "Shelf cell", tone: "shelf" },
-  { id: "obstacle", label: "Obstacle", tone: "obstacle" },
-  { id: "pallet", label: "Pallet", tone: "pallet" },
-  { id: "bin", label: "Bin", tone: "bin" },
-  { id: "charger", label: "Charger", tone: "charger" },
-  { id: "barrier", label: "Barrier", tone: "barrier" },
-  { id: "amr_0", label: "AMR 1 start", tone: "amr" },
-  { id: "amr_1", label: "AMR 2 start", tone: "amr" },
-  { id: "amr_2", label: "AMR 3 start", tone: "amr" },
-  { id: "amr_3", label: "AMR 4 start", tone: "amr" },
-  { id: "amr_4", label: "AMR 5 start", tone: "amr" },
-  { id: "amr_5", label: "AMR 6 start", tone: "amr" },
-  { id: "erase", label: "Erase", tone: "erase" },
+const TOOLS: { id: Tool; label: string; tone: string; hint: string }[] = [
+  { id: "line_0", label: "Conveyor 1", tone: "belt", hint: "Paint the first conveyor, one cell at a time. It carries boxes from the load pad to the claw." },
+  { id: "line_1", label: "Conveyor 2", tone: "belt-alt", hint: "A later conveyor must start next to the end of the one before. Chain them into an L or a merge." },
+  { id: "line_2", label: "Conveyor 3", tone: "belt-alt", hint: "Third conveyor in the chain. Two claw stations need two finished lines." },
+  { id: "line_3", label: "Conveyor 4", tone: "belt-alt", hint: "Fourth conveyor in the chain." },
+  { id: "infeed_buffer", label: "Infeed buffer", tone: "infeed", hint: "Where packages appear. One queue, six slots, next to the infeed pick." },
+  { id: "infeed_pick", label: "Infeed pick", tone: "infeed-soft", hint: "The cell a robot stands on to lift a package from the first spawn point." },
+  { id: "belt_load", label: "Belt load", tone: "infeed-soft", hint: "The drop pad beside conveyor 1 where a loaded robot puts a package on the line." },
+  { id: "infeed_buffer_2", label: "Spawn 2 buffer", tone: "infeed", hint: "A second package spawn point. Its own queue doubles the raw supply of the floor." },
+  { id: "infeed_pick_2", label: "Spawn 2 pick", tone: "infeed-soft", hint: "Pickup cell for spawn 2. It must touch the spawn 2 buffer." },
+  { id: "belt_load_2", label: "Belt load 2", tone: "infeed-soft", hint: "A second load pad, placed beside conveyor 2, so spawn 2 can feed its own lane." },
+  { id: "claw_base", label: "Claw base", tone: "claw", hint: "The gantry over the end of conveyor 1. It lifts boxes off the line." },
+  { id: "claw_base_2", label: "Claw 2 base", tone: "claw", hint: "A second claw station on the last conveyor. Two claws unload two lanes at once." },
+  { id: "staging", label: "Staging", tone: "staging", hint: "The packing bench. Products wait here for a taker robot; two boxes fit." },
+  { id: "staging_pick", label: "Staging pick", tone: "staging-soft", hint: "Where a taker robot lifts a finished product from the bench." },
+  { id: "shelf_drop", label: "Shelf drop", tone: "shelf", hint: "The offload pad where a taker puts the product before it is stored and sold." },
+  { id: "refiner", label: "Refiner", tone: "machine", hint: "Paint on a conveyor cell: the machine holds a box for a few ticks and turns it into a finished product. It can shut down in a fault run." },
+  { id: "shelf", label: "Shelf cell", tone: "shelf", hint: "A storage cell. Delivered products stack here until the van takes them." },
+  { id: "obstacle", label: "Obstacle", tone: "obstacle", hint: "A blocked cell. Robots route around it, so keep the corridors open." },
+  { id: "pallet", label: "Pallet", tone: "pallet", hint: "Decor: a loaded pallet in a corner." },
+  { id: "bin", label: "Bin", tone: "bin", hint: "Decor: a waste bin." },
+  { id: "charger", label: "Charger", tone: "charger", hint: "Decor: a robot charging post." },
+  { id: "barrier", label: "Barrier", tone: "barrier", hint: "Decor: a safety barrier." },
+  { id: "amr_0", label: "AMR 1 start", tone: "amr", hint: "The home bay of the first robot." },
+  { id: "amr_1", label: "AMR 2 start", tone: "amr", hint: "The home bay of the second robot." },
+  { id: "amr_2", label: "AMR 3 start", tone: "amr", hint: "The home bay of the third robot." },
+  { id: "amr_3", label: "AMR 4 start", tone: "amr", hint: "The home bay of the fourth robot." },
+  { id: "amr_4", label: "AMR 5 start", tone: "amr", hint: "The home bay of the fifth robot." },
+  { id: "amr_5", label: "AMR 6 start", tone: "amr", hint: "The home bay of the sixth robot." },
+  { id: "erase", label: "Erase", tone: "erase", hint: "Remove whatever sits on a cell." },
 ];
 
 export function blankDraft(): Draft {
@@ -92,15 +99,18 @@ export function blankDraft(): Draft {
       infeed_buffer: null,
       infeed_pick: null,
       belt_load: null,
+      infeed_buffer_2: null,
       infeed_pick_2: null,
       belt_load_2: null,
       claw_base: null,
+      claw_base_2: null,
       staging: null,
       staging_pick: null,
       shelf_drop: null,
     },
     shelf: [],
     obstacles: [],
+    refiners: [],
     props: [],
     starts: [null, null, null, null, null, null],
   };
@@ -172,6 +182,13 @@ function usedLines(draft: Draft): { tool: LineKey; path: Cell[] }[] {
     .filter((line) => line.path.length > 0);
 }
 
+/** Index of the line whose final cell a claw base stands next to, or -1. */
+function attachedLine(lines: { path: Cell[] }[], cell: Cell): number {
+  return lines.findIndex(
+    (line) => line.path.length > 0 && adjacent(cell, line.path[line.path.length - 1]),
+  );
+}
+
 function occupied(draft: Draft): Map<string, string> {
   const map = new Map<string, string>();
   draft.lines.forEach((path, index) => path.forEach((cell) => map.set(key(cell), `line_${index}`)));
@@ -181,6 +198,7 @@ function occupied(draft: Draft): Map<string, string> {
   }
   draft.shelf.forEach((cell) => map.set(key(cell), "shelf"));
   draft.obstacles.forEach((cell) => map.set(key(cell), "obstacle"));
+  draft.refiners.forEach((cell) => map.set(key(cell), "refiner"));
   draft.props.forEach((prop) => map.set(key(prop.cell), prop.kind));
   draft.starts.forEach((cell, index) => {
     if (cell) map.set(key(cell), `amr_${index}`);
@@ -197,6 +215,7 @@ function removeAt(draft: Draft, cell: Cell): void {
   }
   draft.shelf = draft.shelf.filter((item) => !same(item, cell));
   draft.obstacles = draft.obstacles.filter((item) => !same(item, cell));
+  draft.refiners = draft.refiners.filter((item) => !same(item, cell));
   draft.props = draft.props.filter((prop) => !same(prop.cell, cell));
   draft.starts = draft.starts.map((item) => (item && same(item, cell) ? null : item));
 }
@@ -213,6 +232,14 @@ function apply(draft: Draft, tool: Tool, cell: Cell): void {
       return;
     }
     if (!occupied(draft).has(key(cell))) draft.props.push({ kind: tool, cell });
+    return;
+  }
+  if (tool === "refiner") {
+    const onBelt = draft.lines.some((path) => path.some((item) => same(item, cell)));
+    if (!onBelt) return;
+    const index = draft.refiners.findIndex((item) => same(item, cell));
+    if (index >= 0) draft.refiners.splice(index, 1);
+    else draft.refiners.push(cell);
     return;
   }
   if (tool === "shelf" || tool === "obstacle") {
@@ -273,27 +300,54 @@ export function draftToLayout(draft: Draft): Layout {
   const picks = [draft.singles.infeed_pick, draft.singles.infeed_pick_2].filter(
     (cell): cell is Cell => cell !== null,
   );
+  const buffers = [draft.singles.infeed_buffer, draft.singles.infeed_buffer_2].filter(
+    (cell): cell is Cell => cell !== null,
+  );
   const loads = [draft.singles.belt_load, draft.singles.belt_load_2].filter(
     (cell): cell is Cell => cell !== null,
   );
+  const clawBase = draft.singles.claw_base as Cell;
+  const firstBelt = Math.max(attachedLine(lines, clawBase), 0);
+  const claws = [{ id: "claw_0", base: clawBase, belt: firstBelt }];
+  if (draft.singles.claw_base_2) {
+    const second = attachedLine(lines, draft.singles.claw_base_2);
+    claws.push({
+      id: "claw_1",
+      base: draft.singles.claw_base_2,
+      belt: second >= 0 ? second : Math.min(firstBelt + 1, Math.max(lines.length - 1, 0)),
+    });
+  }
+  const processors = draft.refiners.map((cell, index) => ({
+    id: `refiner_${index}`,
+    cell,
+    belt: Math.max(
+      lines.findIndex((line) => line.path.some((item) => same(item, cell))),
+      0,
+    ),
+    ticks: 8,
+  }));
   return {
     id: "custom",
     grid: { width: WIDTH, height: HEIGHT },
     cells: {
       infeed_buffer: draft.singles.infeed_buffer as Cell,
       infeed_pick: draft.singles.infeed_pick as Cell,
+      infeed_buffers: buffers,
       infeed_picks: picks,
       belt_load: draft.singles.belt_load as Cell,
       belt_loads: loads,
       belt_a: first,
       belt_b: last,
-      claw_base: draft.singles.claw_base as Cell,
+      claw_base: clawBase,
+      claw_bases: claws.map((claw) => claw.base),
       staging: draft.singles.staging as Cell,
       staging_pick: draft.singles.staging_pick as Cell,
       shelf_drop: draft.singles.shelf_drop as Cell,
       shelf: draft.shelf,
       obstacles: draft.obstacles,
     },
+    claws,
+    processors,
     props: draft.props.map((prop) => ({ kind: prop.kind, cell: prop.cell })),
     constants: {},
     belts,
@@ -332,17 +386,52 @@ export function validateDraft(draft: Draft): string[] {
       problems.push("Belt load must sit next to the first conveyor 1 cell.");
     }
   }
-  if (Boolean(draft.singles.infeed_pick_2) !== Boolean(draft.singles.belt_load_2)) {
-    problems.push("A second supply lane needs both infeed pick 2 and belt load 2.");
+  if (Boolean(draft.singles.infeed_buffer_2) !== Boolean(draft.singles.infeed_pick_2)) {
+    problems.push("A second spawn point needs both its buffer and its pick.");
   }
   if (draft.singles.infeed_pick_2) {
     if (same(draft.singles.infeed_pick_2, draft.singles.infeed_pick as Cell)) {
       problems.push("Infeed pick 2 must be a cell of its own.");
-    } else if (
-      draft.singles.infeed_buffer &&
-      !adjacent(draft.singles.infeed_pick_2, draft.singles.infeed_buffer)
+    }
+    if (
+      draft.singles.infeed_buffer_2 &&
+      !adjacent(draft.singles.infeed_pick_2, draft.singles.infeed_buffer_2)
     ) {
-      problems.push("Infeed pick 2 must sit next to the infeed buffer.");
+      problems.push("Infeed pick 2 must sit next to the spawn 2 buffer.");
+    }
+    if (
+      draft.singles.infeed_buffer_2 &&
+      same(draft.singles.infeed_buffer_2, draft.singles.infeed_buffer as Cell)
+    ) {
+      problems.push("Spawn 2 buffer must be a cell of its own.");
+    }
+  }
+  if (Boolean(draft.singles.infeed_pick_2) !== Boolean(draft.singles.belt_load_2)) {
+    problems.push("A second loaded lane needs both infeed pick 2 and belt load 2.");
+  }
+  if (draft.singles.claw_base_2) {
+    if (lines.length < 2) {
+      problems.push("A second claw needs a second conveyor.");
+    }
+    if (same(draft.singles.claw_base_2, draft.singles.claw_base as Cell)) {
+      problems.push("Claw 2 base must be a cell of its own.");
+    }
+    if (lines.length >= 2) {
+      const second = attachedLine(lines, draft.singles.claw_base_2);
+      const first = draft.singles.claw_base ? attachedLine(lines, draft.singles.claw_base) : -1;
+      if (second < 0) {
+        problems.push("Claw 2 base must sit next to the final cell of a conveyor.");
+      } else if (second === first) {
+        problems.push("Each claw needs its own conveyor line.");
+      }
+    }
+  }
+  if (lines.length > 0 && draft.singles.claw_base && attachedLine(lines, draft.singles.claw_base) < 0) {
+    problems.push("Claw base must sit next to the final cell of a conveyor.");
+  }
+  for (const cell of draft.refiners) {
+    if (!draft.lines.some((path) => path.some((item) => same(item, cell)))) {
+      problems.push("A refiner must sit on a conveyor cell.");
     }
   }
   if (draft.singles.belt_load_2) {
@@ -386,9 +475,11 @@ function cellsOfDraft(draft: Draft): Map<string, { label: string; tone: string }
       infeed_buffer: "IB",
       infeed_pick: "IP",
       belt_load: "LD",
+      infeed_buffer_2: "IB2",
       infeed_pick_2: "IP2",
       belt_load_2: "LD2",
       claw_base: "CL",
+      claw_base_2: "CL2",
       staging: "ST",
       staging_pick: "SP",
       shelf_drop: "SD",
@@ -397,6 +488,7 @@ function cellsOfDraft(draft: Draft): Map<string, { label: string; tone: string }
   }
   draft.shelf.forEach((cell) => map.set(key(cell), { label: "", tone: "shelf" }));
   draft.obstacles.forEach((cell) => map.set(key(cell), { label: "", tone: "obstacle" }));
+  draft.refiners.forEach((cell) => map.set(key(cell), { label: "RF", tone: "machine" }));
   const propLabels: Record<PropKind, string> = {
     pallet: "P",
     bin: "B",
@@ -470,7 +562,12 @@ export function setupBuilder(onStart: (layout: Layout) => void): void {
       button.classList.toggle("active", button.dataset.tool === tool);
     }
     const problems = validateDraft(draft);
+    const hint = TOOLS.find((entry) => entry.id === tool)?.hint ?? "";
+    const hintRow = document.createElement("p");
+    hintRow.className = "builder-hint";
+    hintRow.textContent = hint;
     status!.replaceChildren(
+      hintRow,
       ...(problems.length === 0
         ? [Object.assign(document.createElement("p"), { textContent: "Floor ready." })]
         : problems.map((text) => {

@@ -15,8 +15,13 @@ World effects below are applied through overlays recomputed by the event refresh
 | 4 | amr_unavailable | amr | amr_0, amr_1, ... | fixed 1000 | 20..60 | 1000 |
 | 5 | demand_surge | demand | demand | arrival multiplier in permille | 30..80 | 2000..3000 |
 | 6 | sensor_dropout | sensor | sensor | fixed 1000 | 15..40 | 1000 |
+| 7 | machine_breakdown | conveyor | any conveyor line (section 1.1) | fixed 1000 (the refiner stops) | 20..60 | 1000 |
 
 Sensor dropout also carries `agents`: a bitmask over the agents (amr_0 = 1, amr_1 = 2, claw_0 = 4), value 1..7.
+
+`machine_breakdown` targets a line, not a refiner: it stops every refiner that sits on that line
+for the duration. A line with no refiner accepts the event but nothing changes, which keeps
+scripted presets valid on the two-line default floor.
 
 ### 1.1 Target index space
 
@@ -44,6 +49,7 @@ A scenario may replace the severity or duration band of any type (docs/09 sectio
 | amr_unavailable | that AMR's bit set in the unavailability mask | The AMR does nothing and stays put |
 | demand_surge | demand multiplier = severity | Arrival probability multiplied (docs/04 Demand) |
 | sensor_dropout | sensor mask = the event's agent bitmask | That agent's remote observation fields become -1 at O1 and O2 (docs/05 section 4.4) |
+| machine_breakdown | `machine_mask` has one bit per refiner on the target line | Those refiners take and release nothing; their lanes back up (docs/04 section 10.3) |
 
 Neutral overlays: belt speeds 1000, probabilities 0, masks 0, demand multiplier 1000. With at most one active event per target (section 4), overlays never conflict.
 
@@ -110,8 +116,9 @@ Defaults: `warmup` 30, `cooldown` 15 ticks, `max_concurrent` 2. Rates default to
 | compound_amr_demand | compound | amr_unavailable 4000, demand_surge 4000 | 2 | 1 | |
 | shifted_severe | shifted | all seven types at 3000 | 3 | 1 | Shifted bands: belt_slowdown severity 100..400, duration 40..100; belt_jam duration 20..60; claw_grasp_failure severity 600..900, duration 50..120; claw_payload_drop severity 400..800, duration 40..100; amr_unavailable duration 40..100; demand_surge severity 3000..4000, duration 50..120; sensor_dropout duration 30..80 |
 | recovery_scripted | recovery | none (scripted only) | 2 | 1 | Scripted: belt_jam on belt_b at tick 150 for 25; claw_grasp_failure severity 800 at tick 300 for 60; amr_unavailable on amr_1 at tick 400 for 40; sensor_dropout agents 7 at tick 450 for 20 |
+| machine_faults | compound | machine_breakdown 2500 | 2 | 1 | Scripted: machine_breakdown on belt_a at 80 for 45; machine_breakdown on belt_b at 220 for 35; belt_jam on belt_b at 330 for 25. Generated machine faults hit every line |
 
-All presets use layout `default_workflow`, horizon 600, arrival_permille 90, and seeds world 0, events 1, sensor 2, controller 3 unless overridden.
+Eleven presets ship in `scenarios/`. The default floor is `default_workflow`; an example run may retarget a preset at a plant layout, and the machine faults then hit that plant's refiners. All presets use horizon 600, arrival_permille 90, and seeds world 0, events 1, sensor 2, controller 3 unless overridden.
 
 Expected sanity (tested): over seeds 0..9, each non-nominal generated preset yields at least one event in at least 8 of 10 seeds.
 

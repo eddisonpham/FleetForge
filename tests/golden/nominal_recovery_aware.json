@@ -1,6 +1,6 @@
 {
   "catalogue_version": "1.0.0",
-  "chain_digest": "4845f4429afe7f2289b98ac36654f7eec54bc0c7c5f39d708210ac7b1bbc69b9",
+  "chain_digest": "8974631b96060842dde33477ee6054f6d1e7c3b9097cd12871c9f073446f6f9a",
   "controller": "recovery_aware",
   "final_counters": {
     "admitted": 51,
@@ -19,36 +19,36 @@
   },
   "samples": [
     {
-      "state_hash": "8a730cc9f266e71a5720bf6492ed4390086f2519f77575f4ba30009864543c4e",
+      "state_hash": "0c21cd1d026bb5654d8e6cc434ed143437b73e5f4e5952fee6a942e4e038c53d",
       "tick": 0
     },
     {
-      "state_hash": "773297566574789862fe74297a0a18e72357ce8e2aa8bbff7de5c821d79dbb01",
+      "state_hash": "28e96878d04187b7ba3e90c3fc55295cd9530b3c077c362586ac2ac616ab579d",
       "tick": 100
     },
     {
-      "state_hash": "d31ff885583b4161265cf0fb75332439560fbbb4bf40e539e3e1316d4859a841",
+      "state_hash": "8fa1e8482c3b1b34c553da722fbc86837c25b7702c02fd910667d9109fe3541e",
       "tick": 200
     },
     {
-      "state_hash": "773d383a3abe896cae0ac94d3a6db542e304debda62928c0f749b334d7cbfe4d",
+      "state_hash": "bc1e1bfe16e3ca0c0ca81930ee79a956a460f6434592d0586ea4345bc9b58296",
       "tick": 300
     },
     {
-      "state_hash": "80f529cbb21e9b1166c0263c51675acf0ad21b107279e628109002541c9fa1bd",
+      "state_hash": "4885f2c6dc524182180825a4dbf16457a7b0ec6142cc60e957552ef9274d3c5f",
       "tick": 400
     },
     {
-      "state_hash": "c76cab3b6ec9a65953bc3062d0a578187e3729de935187645274c3d598280e08",
+      "state_hash": "ad5d7b0e968a721a21ceb24c0878e0fead667fd8c43b2baba2f52f18723e0078",
       "tick": 500
     },
     {
-      "state_hash": "87a4ea0d4f8841e75a3f6321d0c1708c1d870fd42e48f946871c4504eb1d6c59",
+      "state_hash": "ab0130d7a99b2c23284b7178249f5a5d51a2bdb5a139f94fc6c78581ae63ce78",
       "tick": 600
     }
   ],
   "scenario": "nominal",
-  "scenario_hash": "eba1745c5f26e59a6a676924442888accc48bca5f687d9edfc23c26aee1010e2",
+  "scenario_hash": "bc09fc21f9614ccddc7ee8f568bbfd80ce98f69a8fc0727687e58197f65ab7fe",
   "schema_version": 1,
   "seeds": {
     "controller": 3,

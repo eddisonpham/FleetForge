@@ -27,8 +27,9 @@ def amr_mask(world: World, index: int) -> list[bool]:
         mask.append(world.layout.standable(*target) and target not in others)
     cell = (amr.x, amr.y)
     layout = world.layout
+    spawn = world.spawn_index(cell)
     can_pick = amr.carrying < 0 and (
-        (cell in layout.pick_cells() and len(world.infeed) > 0)
+        (spawn >= 0 and len(world.infeed_buffers[spawn]) > 0)
         or (cell in layout.staging_pick_cells() and len(world.staging) > 0)
     )
     can_drop = False
@@ -44,26 +45,28 @@ def amr_mask(world: World, index: int) -> list[bool]:
     return mask
 
 
-def claw_mask(world: World) -> list[bool]:
-    """Mask for the claw station."""
-    output = world.output_belt()
+def claw_mask(world: World, index: int = 0) -> list[bool]:
+    """Mask for one claw station (the first by default)."""
+    output = world.output_belt(index)
+    claw = world.claws[index]
     return [
         True,
-        world.claw.phase == CLAW_IDLE and output.slots[world.layout.claw_pick_slot()] >= 0,
-        world.claw.phase == CLAW_HOLDING,
+        claw.phase == CLAW_IDLE and output.slots[world.layout.claw_pick_slot(index)] >= 0,
+        claw.phase == CLAW_HOLDING,
     ]
 
 
 def masks(world: World) -> dict[str, list[bool]]:
     """Masks for every agent in agent order."""
     result = {f"amr_{index}": amr_mask(world, index) for index in range(len(world.amrs))}
-    result["claw_0"] = claw_mask(world)
+    for index in range(len(world.claws)):
+        result[f"claw_{index}"] = claw_mask(world, index)
     return result
 
 
 def action_length(agent: str) -> int:
     """Number of discrete actions for one agent."""
-    return CLAW_MASK_LENGTH if agent == "claw_0" else AMR_MASK_LENGTH
+    return CLAW_MASK_LENGTH if agent.startswith("claw_") else AMR_MASK_LENGTH
 
 
 __all__ = [

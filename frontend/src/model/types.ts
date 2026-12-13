@@ -31,12 +31,32 @@ export interface BeltState {
   slots: number[];
 }
 
+export interface ClawState {
+  phase: number;
+  timer: number;
+  held: number;
+}
+
+export interface ProcessorState {
+  state: number;
+  box: number;
+  timer: number;
+}
+
+export interface InfeedState {
+  count: number;
+  ids: number[];
+}
+
 export interface SimState {
   tick: number;
   counters: Counters;
   infeedCount: number;
   infeedIds: number[];
+  infeeds: InfeedState[];
   belts: BeltState[];
+  claws: ClawState[];
+  processorStates: ProcessorState[];
   clawPhase: number;
   clawTimer: number;
   clawHeld: number;
@@ -60,21 +80,32 @@ export interface Layout {
   cells: {
     infeed_buffer: [number, number];
     infeed_pick: [number, number];
+    infeed_buffers?: [number, number][];
     infeed_picks?: [number, number][];
     belt_load: [number, number];
     belt_loads?: [number, number][];
     belt_a: [number, number][];
     belt_b: [number, number][];
     claw_base: [number, number];
+    claw_bases?: [number, number][];
     staging: [number, number];
     staging_pick: [number, number];
+    staging_picks?: [number, number][];
     shelf_drop: [number, number];
     shelf_drops?: [number, number][];
     shelf: [number, number][];
     obstacles: [number, number][];
   };
   constants: Record<string, number>;
-  belts?: { id: string; path: [number, number][]; receives_from: string | null }[];
+  belts?: {
+    id: string;
+    path: [number, number][];
+    receives_from: string | null;
+    merge_from?: string[];
+  }[];
+  claws?: { id: string; base: [number, number]; belt: number }[];
+  claw_belt?: number;
+  processors?: { id: string; cell: [number, number]; belt: number; ticks: number }[];
   amr_starts?: [number, number][];
   props?: { kind: string; cell: [number, number] }[];
 }

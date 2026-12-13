@@ -56,7 +56,7 @@ class Dispatch(Controller):
         self.fields = {}
 
     def act(self, obs: list[int], mask: list[bool], tick: int) -> int:
-        if self.agent_id == "claw_0":
+        if self.agent_id.startswith("claw_"):
             return self._claw_action(mask)
         self.tick = tick
         position = (obs[1], obs[2])

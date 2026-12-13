@@ -9,7 +9,7 @@ Conventions for the step cards: **Spec** lists what to read; **Work** the items;
 | Step | Title | Main output |
 | --- | --- | --- |
 | 00 | Bootstrap | Repo, tooling, Makefile, empty packages, import-rule test, work ledger |
-| 01 | Scenario and catalogue | Pydantic scenario models, ten presets, hashes |
+| 01 | Scenario and catalogue | Pydantic scenario models, eleven presets, hashes |
 | 02 | Keyed RNG | The draw function matching the conformance vectors |
 | 03 | World state, hash, snapshot | State dataclasses, builders, hash, invariants |
 | 04 | Demand, belts, boxes | Arrival draws, belt advance rules |
@@ -49,8 +49,8 @@ Conventions for the step cards: **Spec** lists what to read; **Work** the items;
 ## Step 01. Scenario and catalogue
 
 - **Spec:** docs/04 (constants, layout), docs/06 sections 1 and 6, docs/09 section 6.
-- **Work:** catalogue module (entity names, versions, event types and targets with their indices, constants, layout cells, allowed ranges); pydantic models for the scenario with strict validation; override merge with the overridable-field rule; scenario hash; the ten preset files in `scenarios/`; `list_presets`, `load_scenario`.
-- **Deliver:** `load_scenario("nominal")` and all ten presets validate; helpful errors with field paths.
+- **Work:** catalogue module (entity names, versions, event types and targets with their indices, constants, layout cells, allowed ranges); pydantic models for the scenario with strict validation; override merge with the overridable-field rule; scenario hash; the eleven preset files in `scenarios/`; `list_presets`, `load_scenario`.
+- **Deliver:** `load_scenario("nominal")` and all eleven presets validate; helpful errors with field paths.
 - **Tests:** T-SCN-1, T-SCN-2, T-SCN-3, T-CAT-1.
 - **Gate:** `uv run pytest tests/unit/test_scenario.py tests/unit/test_catalogue.py -q` passes; `make check` clean.
 - **Fallback:** none expected; simplify validation messages, never loosen rules.

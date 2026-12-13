@@ -88,7 +88,8 @@ class Session:
     def __post_init__(self) -> None:
         self.simulator = Simulator(self.scenario, self.backend)
         self.simulator.reset()
-        self.agents = agent_names(len(layout_for(self.scenario.layout).amr_starts))
+        layout = layout_for(self.scenario.layout)
+        self.agents = agent_names(len(layout.amr_starts), len(layout.claw_specs()))
         self.human_agents = {a for a, c in self.controllers_spec.items() if c == "human"}
         self.recorder = Recorder(runs_dir=self.runs_dir)
         self.recorder.begin(
@@ -383,7 +384,8 @@ class Session:
             self.scenario = self.scenario.model_copy(update=updates)
         self.simulator = Simulator(self.scenario, self.backend)
         self.simulator.reset()
-        self.agents = agent_names(len(layout_for(self.scenario.layout).amr_starts))
+        layout = layout_for(self.scenario.layout)
+        self.agents = agent_names(len(layout.amr_starts), len(layout.claw_specs()))
         self.holding_ticks = 0
         self.pending.clear()
         self.recorder = Recorder(runs_dir=self.runs_dir)
@@ -462,7 +464,9 @@ class SessionManager:
             load_scenario(request.scenario, overrides or None), request.layout
         )
         layout = layout_for(scenario.layout)
-        assignment = scenario.controllers_for_agents(len(layout.amr_starts))
+        assignment = scenario.controllers_for_agents(
+            len(layout.amr_starts), len(layout.claw_specs())
+        )
         if request.controllers:
             assignment.update(request.controllers)
         session = Session(
@@ -474,7 +478,7 @@ class SessionManager:
             runs_dir=self.runs_dir,
         )
         session.controllers = make_controllers(
-            agent_names(len(layout.amr_starts)),
+            agent_names(len(layout.amr_starts), len(layout.claw_specs())),
             assignment,
             scenario.seeds.controller,
             layout,

@@ -96,7 +96,7 @@ class Simulator:
             raise SimulationError(
                 f"episode truncated at tick {self.scenario.horizon}; call reset() to run again"
             )
-        names = agent_names(len(self._world.amrs))
+        names = agent_names(len(self._world.amrs), len(self._world.claws))
         unknown = set(actions) - set(names)
         if unknown:
             raise SimulationError(f"unknown agent(s) in actions: {', '.join(sorted(unknown))}")

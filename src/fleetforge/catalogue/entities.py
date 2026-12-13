@@ -49,19 +49,35 @@ BLOCKED_CELLS: Final = frozenset(
 
 # --- Agents (docs/05 section 1) -------------------------------------------
 MAX_AMR_COUNT: Final = 6
+MAX_CLAW_COUNT: Final = 3
+CLAW_COUNT: Final = 1
 AGENTS: Final = ("amr_0", "amr_1", "claw_0")
 AMR_AGENTS: Final = ("amr_0", "amr_1")
 
+# --- Factory lanes (docs/04 sections 1 and 2) ------------------------------
+MAX_SPAWN_COUNT: Final = 3
+SPAWN_CAPACITY: Final = INFEED_CAPACITY
 
-@lru_cache(maxsize=16)
-def agent_names(amr_count: int = AMR_COUNT) -> tuple[str, ...]:
-    """Agent ids for a fleet of ``amr_count`` AMRs plus the claw, in fixed order."""
-    return (*(f"amr_{index}" for index in range(amr_count)), "claw_0")
+
+@lru_cache(maxsize=32)
+def agent_names(amr_count: int = AMR_COUNT, claw_count: int = CLAW_COUNT) -> tuple[str, ...]:
+    """Agent ids for ``amr_count`` AMRs then ``claw_count`` claw stations, in fixed order."""
+    return (
+        *(f"amr_{index}" for index in range(amr_count)),
+        *(f"claw_{index}" for index in range(claw_count)),
+    )
 
 
 def amr_index(agent: str) -> int:
-    """Index of an ``amr_N`` id, or -1 for the claw."""
+    """Index of an ``amr_N`` id, or -1 for a claw."""
     if not agent.startswith("amr_"):
+        return -1
+    return int(agent.split("_", 1)[1])
+
+
+def claw_index(agent: str) -> int:
+    """Index of a ``claw_N`` id, or -1 for an AMR."""
+    if not agent.startswith("claw_"):
         return -1
     return int(agent.split("_", 1)[1])
 
@@ -103,6 +119,7 @@ STATUS_DROPPED: Final = 6
 STATUS_ASSEMBLING: Final = 7
 STATUS_SHIPPED: Final = 8
 STATUS_CONSUMED: Final = 9
+STATUS_REFINING: Final = 10
 BOX_STATUS_NAMES: Final = (
     "INFEED",
     "ON_BELT",
@@ -114,6 +131,7 @@ BOX_STATUS_NAMES: Final = (
     "ASSEMBLING",
     "SHIPPED",
     "CONSUMED",
+    "REFINING",
 )
 
 # --- Claw phases (docs/04 section 4) --------------------------------------
@@ -157,6 +175,7 @@ EVENT_TYPE_NAMES: Final = (
     "amr_unavailable",
     "demand_surge",
     "sensor_dropout",
+    "machine_breakdown",
 )
 EVENT_FAMILY_NAMES: Final = ("conveyor", "claw", "amr", "demand", "sensor")
 EVENT_TYPE_FAMILY: Final = (
@@ -167,6 +186,7 @@ EVENT_TYPE_FAMILY: Final = (
     "amr",
     "demand",
     "sensor",
+    "conveyor",
 )
 # The target space depends on the layout (docs/06 section 3, decision D-037). The
 # constants below are the two-line, two-AMR view; code that knows the layout uses
@@ -178,7 +198,7 @@ TARGET_NAMES: Final = tuple(
 EVENT_ELIGIBLE_TARGETS: Final = tuple(
     DEFAULT_TARGET_SPACE.eligible(index) for index in range(len(EVENT_TYPE_NAMES))
 )
-FIXED_SEVERITY_TYPES: Final = frozenset({1, 4, 6})
+FIXED_SEVERITY_TYPES: Final = frozenset({1, 4, 6, 7})
 DEFAULT_SEVERITY_BANDS: Final = (
     (300, 700),
     (0, 0),
@@ -187,6 +207,7 @@ DEFAULT_SEVERITY_BANDS: Final = (
     (1000, 1000),
     (2000, 3000),
     (1000, 1000),
+    (0, 0),
 )
 DEFAULT_DURATION_BANDS: Final = (
     (20, 60),
@@ -196,6 +217,7 @@ DEFAULT_DURATION_BANDS: Final = (
     (20, 60),
     (30, 80),
     (15, 40),
+    (20, 60),
 )
 EVENT_TYPE_INDEX: Final = {name: i for i, name in enumerate(EVENT_TYPE_NAMES)}
 
@@ -210,6 +232,9 @@ __all__ = [name for name in dir() if name.isupper()] + [
     "DEFAULT_TARGET_SPACE",
     "EVENT_TYPE_INDEX",
     "STAGE_ROOT_BY_TARGET",
+    "agent_names",
+    "amr_index",
+    "claw_index",
 ]
 
 

@@ -1,6 +1,6 @@
 {
   "catalogue_version": "1.0.0",
-  "chain_digest": "f544c26b022c9aaf16fa28fd633c86fbe1dbe6431af97907ea6f15288dd1d281",
+  "chain_digest": "4cbc6e8f0c9e9612f3023ee5ad2d02f7d35239a052ceb9df95d278690c7b606e",
   "controller": "fixed_roles",
   "final_counters": {
     "admitted": 66,
@@ -11,7 +11,7 @@
     "dropped": 0,
     "exit_supply": 65,
     "exit_transfer": 55,
-    "exit_transport": 55,
+    "exit_transport": 56,
     "grasp_failures": 0,
     "invalid_actions": 0,
     "rejected": 0,
@@ -19,36 +19,36 @@
   },
   "samples": [
     {
-      "state_hash": "8a730cc9f266e71a5720bf6492ed4390086f2519f77575f4ba30009864543c4e",
+      "state_hash": "0c21cd1d026bb5654d8e6cc434ed143437b73e5f4e5952fee6a942e4e038c53d",
       "tick": 0
     },
     {
-      "state_hash": "773297566574789862fe74297a0a18e72357ce8e2aa8bbff7de5c821d79dbb01",
+      "state_hash": "28e96878d04187b7ba3e90c3fc55295cd9530b3c077c362586ac2ac616ab579d",
       "tick": 100
     },
     {
-      "state_hash": "d31ff885583b4161265cf0fb75332439560fbbb4bf40e539e3e1316d4859a841",
+      "state_hash": "8fa1e8482c3b1b34c553da722fbc86837c25b7702c02fd910667d9109fe3541e",
       "tick": 200
     },
     {
-      "state_hash": "773d383a3abe896cae0ac94d3a6db542e304debda62928c0f749b334d7cbfe4d",
+      "state_hash": "bc1e1bfe16e3ca0c0ca81930ee79a956a460f6434592d0586ea4345bc9b58296",
       "tick": 300
     },
     {
-      "state_hash": "80f529cbb21e9b1166c0263c51675acf0ad21b107279e628109002541c9fa1bd",
+      "state_hash": "4885f2c6dc524182180825a4dbf16457a7b0ec6142cc60e957552ef9274d3c5f",
       "tick": 400
     },
     {
-      "state_hash": "cf20c90dbfe54cb19f0eb7b3b4dd536461b55ec73b3616f62030096e6a4418b9",
+      "state_hash": "4c4987994b1b0e73697ed6393fe4f1275bf4797231d9b919a486a922a725e1fe",
       "tick": 500
     },
     {
-      "state_hash": "618dbbac1d8a68c0e7d03dd66a26e4e792cb73ed43486432b1ddb48633cc78a6",
+      "state_hash": "6a427d83aa31a08ed7fa5d653a311455d345480adf2999651e5cdb3c5849caf1",
       "tick": 600
     }
   ],
   "scenario": "single_demand",
-  "scenario_hash": "0bf5c35912ea7fb5a88cf7132cdfdff0127baeec13d8e1c36d7ffb1d9e932be6",
+  "scenario_hash": "d8215a574f7a2afa98c6d31717eb867afa21fbc69b17c342361db96a08594bf1",
   "schema_version": 1,
   "seeds": {
     "controller": 3,

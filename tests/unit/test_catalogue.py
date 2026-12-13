@@ -14,10 +14,12 @@ def test_event_types_and_indices() -> None:
         "amr_unavailable",
         "demand_surge",
         "sensor_dropout",
+        "machine_breakdown",
     )
     assert cat.EVENT_TYPE_INDEX["belt_jam"] == 1
     assert cat.EVENT_ELIGIBLE_TARGETS[2] == (2,)
     assert cat.EVENT_ELIGIBLE_TARGETS[4] == (3, 4)
+    assert cat.EVENT_ELIGIBLE_TARGETS[7] == (0, 1)
 
 
 def test_targets_and_stages() -> None:

@@ -31,7 +31,7 @@ SNAPSHOT_LENGTH = 15
 def remote_snapshot(world: World) -> tuple[int, ...]:
     """Raw remote field values of the world at one tick.
 
-    ``belt_count`` is every box on every line; ``belt_end_count`` is the output line alone, and
+    ``belt_count`` is every box on every line; ``belt_end_count`` is the last line alone, and
     ``belt_end_occupied`` reports its claw pick slot. A layout with any number of lines therefore
     still fills the same fixed snapshot.
     """
@@ -46,7 +46,7 @@ def remote_snapshot(world: World) -> tuple[int, ...]:
     end_occupied = 1 if output.slots[world.layout.claw_pick_slot()] >= 0 else 0
     entry_free = 1 if world.supply_belt().slots[0] == -1 else 0
     return (
-        len(world.infeed),
+        world.infeed_count(),
         sum(counts),
         counts[-1],
         world.claw.phase,

@@ -34,11 +34,40 @@ Cell = tuple[int, int]
 
 @dataclass(frozen=True, slots=True)
 class BeltSpec:
-    """One conveyor line: an ordered cell path plus the line that feeds it."""
+    """One conveyor line: an ordered cell path plus the lines that feed it.
+
+    ``receives_from`` is the primary upstream line. ``merge_from`` lists further upstream lines;
+    a box enters the entry slot only when it is free, so two lines that meet never overlap.
+    """
 
     id: str
     path: tuple[Cell, ...]
     receives_from: str | None = None
+    merge_from: tuple[str, ...] = ()
+
+    def sources(self) -> tuple[str, ...]:
+        """Every upstream line of this line, primary first."""
+        primary = () if self.receives_from is None else (self.receives_from,)
+        return primary + tuple(self.merge_from)
+
+
+@dataclass(frozen=True, slots=True)
+class ClawSpec:
+    """One claw station and the conveyor line it unloads."""
+
+    id: str
+    base: Cell
+    belt_index: int
+
+
+@dataclass(frozen=True, slots=True)
+class ProcessorSpec:
+    """A refining machine on one conveyor cell: it turns a raw box into a finished product."""
+
+    id: str
+    cell: Cell
+    belt_index: int
+    ticks: int = 8
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +92,10 @@ class LayoutSpec:
     infeed_picks: tuple[Cell, ...] = ()
     staging_picks: tuple[Cell, ...] = ()
     extra_shelf_drops: tuple[Cell, ...] = ()
+    extra_infeeds: tuple[Cell, ...] = ()
+    extra_claws: tuple[ClawSpec, ...] = ()
+    processors: tuple[ProcessorSpec, ...] = ()
+    claw_belt: int | None = None
     _blocked: frozenset[Cell] = field(init=False, repr=False, compare=False, default=frozenset())
 
     def __post_init__(self) -> None:
@@ -73,8 +106,10 @@ class LayoutSpec:
             frozenset(
                 {
                     self.infeed_buffer,
+                    *self.extra_infeeds,
                     *(cell for belt in self.belts for cell in belt.path),
                     self.claw_base,
+                    *(claw.base for claw in self.extra_claws),
                     self.staging,
                     *self.shelf,
                     *self.obstacles,
@@ -106,9 +141,19 @@ class LayoutSpec:
     def belt(self, index: int) -> BeltSpec:
         return self.belts[index]
 
+    def infeed_buffers(self) -> tuple[Cell, ...]:
+        """Every package spawn point, primary first."""
+        return (self.infeed_buffer, *self.extra_infeeds)
+
     def pick_cells(self) -> tuple[Cell, ...]:
-        """One infeed pickup cell per supply lane, primary first."""
+        """One infeed pickup cell per spawn point, primary first."""
         return (self.infeed_pick, *self.infeed_picks)
+
+    def claw_specs(self) -> tuple[ClawSpec, ...]:
+        """Every claw station; the primary claw unloads the last line unless stated."""
+        belt = len(self.belts) - 1 if self.claw_belt is None else self.claw_belt
+        primary = ClawSpec("claw_0", self.claw_base, belt)
+        return (primary, *self.extra_claws)
 
     def shelf_drops(self) -> tuple[Cell, ...]:
         """Every offload pad: products dropped on any of them reach the same shelf."""
@@ -136,12 +181,23 @@ class LayoutSpec:
                 return index
         raise ScenarioError(f"unknown belt {belt_id!r}", path="layout.belts", rule="belt-id")
 
-    def claw_pick(self) -> Cell:
-        """The cell the claw takes boxes from: the end of the last conveyor."""
-        return self.belts[-1].path[-1]
+    def claw_line(self, index: int = 0) -> int:
+        """Index of the conveyor line a claw unloads."""
+        return self.claw_specs()[index].belt_index
 
-    def claw_pick_slot(self) -> int:
-        return len(self.belts[-1].path) - 1
+    def claw_pick(self, index: int = 0) -> Cell:
+        """The cell a claw takes boxes from: the end of its conveyor line."""
+        return self.belts[self.claw_line(index)].path[-1]
+
+    def claw_pick_slot(self, index: int = 0) -> int:
+        return len(self.belts[self.claw_line(index)].path) - 1
+
+    def processor_for_cell(self, cell: Cell) -> ProcessorSpec | None:
+        """The refiner on a cell, if any."""
+        for processor in self.processors:
+            if processor.cell == cell:
+                return processor
+        return None
 
 
 DEFAULT_LAYOUT = LayoutSpec(
@@ -183,7 +239,9 @@ __all__ = [
     "MAX_BELT_PATH",
     "PROP_KINDS",
     "BeltSpec",
+    "ClawSpec",
     "LayoutSpec",
+    "ProcessorSpec",
     "layout_for",
     "layout_from_dict",
     "layout_to_dict",

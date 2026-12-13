@@ -98,11 +98,11 @@ def run(plant: str, controller: str, ticks: int) -> Report:
     """Step one plant with one controller set and collect liveness counters."""
     scenario = scenario_for(plant)
     layout = layout_for(scenario.layout)
-    names = agent_names(len(layout.amr_starts))
+    names = agent_names(len(layout.amr_starts), len(layout.claw_specs()))
     controllers = make_controllers(names, controller, scenario.seeds.controller, layout)
     simulator = Simulator(scenario)
     simulator.reset()
-    traces = {name: AgentTrace() for name in names if name != "claw_0"}
+    traces = {name: AgentTrace() for name in names if not name.startswith("claw_")}
     runs = dict.fromkeys(traces, 0)
     frozen = 0
     horizon = min(ticks, scenario.horizon)

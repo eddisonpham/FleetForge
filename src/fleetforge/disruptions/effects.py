@@ -12,12 +12,14 @@ from fleetforge.world.events import Event
 from fleetforge.world.state import Overlays, World
 
 
-def compute_overlays(active_events: list[Event], belt_count: int) -> tuple[Overlays, list[int]]:
+def compute_overlays(
+    active_events: list[Event], belt_count: int, processor_belts: tuple[int, ...] = ()
+) -> tuple[Overlays, list[int]]:
     """Overlay values implied by the active events, plus one speed per conveyor line.
 
-    Conveyor targets address lines directly: target ``i`` is line ``i`` (docs/06 section 3).
-    Out-of-range targets are clamped to the nearest line, so a hand-written snapshot from a
-    longer chain still loads.
+    Conveyor and machine targets address lines directly: target ``i`` is line ``i`` (docs/06
+    section 3). A machine breakdown stops every refiner on the targeted line. Out-of-range
+    targets are clamped to the nearest line, so a hand-written snapshot still loads.
     """
     overlays = Overlays(
         grasp_fail=NEUTRAL_GRASP_FAIL,
@@ -38,6 +40,11 @@ def compute_overlays(active_events: list[Event], belt_count: int) -> tuple[Overl
             overlays.demand_mult = event.severity
         elif event.type == 6:
             overlays.sensor_mask = event.agents
+        elif event.type == 7:
+            line = _line_index(event.target, belt_count)
+            for index, belt in enumerate(processor_belts):
+                if belt == line:
+                    overlays.machine_mask |= 1 << index
     return overlays, speeds
 
 
@@ -59,12 +66,15 @@ def refresh(world: World, schedule: list[Event], tick: int) -> tuple[list[int], 
     ended = sorted(event.event_id for event in schedule if event.end == tick)
     active = active_on(schedule, tick)
     world.active_events = sorted(event.event_id for event in active)
-    overlays, speeds = compute_overlays(active, len(world.belts))
+    overlays, speeds = compute_overlays(
+        active, len(world.belts), tuple(processor.belt for processor in world.processors)
+    )
     world.overlays.grasp_fail = overlays.grasp_fail
     world.overlays.payload_drop = overlays.payload_drop
     world.overlays.amr_unavail = overlays.amr_unavail
     world.overlays.demand_mult = overlays.demand_mult
     world.overlays.sensor_mask = overlays.sensor_mask
+    world.overlays.machine_mask = overlays.machine_mask
     for belt, speed in zip(world.belts, speeds, strict=True):
         belt.speed = speed
     return started, ended

@@ -33,32 +33,28 @@ Observation vectors are plain integer lists in the core API; they become int32 N
 
 ## 3. Privileged state vector
 
-Integer vector, the same everywhere it appears (recorder, replay, environment `state()`, viewer frames). Its length is `54 + 7 * (belts - 2) + 4 * (amrs - 2)`, so it is 54 on every two-belt, two-AMR layout; the field order below is fixed.
+Integer vector, the same everywhere it appears (recorder, replay, environment `state()`, viewer frames). Since version 2 it carries explicit counts for every factory block, so a reader never has to guess the length. The default floor (two lines, two AMRs, one claw, no refiner, one spawn) is 70 entries.
 
-| Index | Name |
+| Block | Width |
 | --- | --- |
-| 0 | tick |
-| 1 to 11 | counters in order: arrivals, admitted, rejected, delivered, dropped, grasp_failures, blocked_moves, invalid_actions, exit_supply, exit_transport, exit_transfer |
-| 12 | infeed_count |
-| 13 to 18 | infeed box ids in FIFO order, padded with -1 |
-| 19 | belt_count (number of conveyor lines, n) |
-| 20 + 7k | line k speed (k = 0..n-1) |
-| 21 + 7k | line k progress |
-| 22 + 7k to 26 + 7k | line k slots, padded with -1 to five entries |
-| 20 + 7n | claw_phase |
-| 21 + 7n | claw_timer |
-| 22 + 7n | claw_held_box |
-| 23 + 7n | staging_count |
-| 24 + 7n to 25 + 7n | staging box ids in FIFO order, padded with -1 |
-| 26 + 7n + 4j | amr_j x, y, carrying, carrying_processed (j = 0..m-1) |
-| 26 + 7n + 4m | claw grasp-failure overlay (permille) |
-| 27 + 7n + 4m | claw payload-drop overlay (permille) |
-| 28 + 7n + 4m | AMR unavailability mask |
-| 29 + 7n + 4m | demand multiplier (permille) |
-| 30 + 7n + 4m | sensor mask |
-| 31 + 7n + 4m | active event count |
+| tick | 1 |
+| counters in order: arrivals, admitted, rejected, delivered, dropped, grasp_failures, blocked_moves, invalid_actions, exit_supply, exit_transport, exit_transfer, combined, shipped | 13 |
+| infeed count (flat queue) and six ids, padded with -1 | 1 + 6 |
+| belt count, n | 1 |
+| belts: speed, progress, five slots (7 each) | 7n |
+| staging count and two ids | 1 + 2 |
+| AMR count, m | 1 |
+| AMRs: x, y, carrying, carrying_processed (4 each) | 4m |
+| claw count, c | 1 |
+| claws: phase, timer, held_box (3 each) | 3c |
+| refiner count, r | 1 |
+| refiners: state, box, timer (3 each) | 3r |
+| spawn count, s | 1 |
+| spawns: queue count, then two ids (3 each) | 3s |
+| grasp-fail, payload-drop, AMR-unavailable, demand multiplier, sensor mask, active event count | 6 |
+| van phase, timer, load | 3 |
 
-The vector is a derived view. The canonical state and the state hash are defined in docs/07 section 3.
+`vector_length(belts, amrs, claws=1, processors=0, spawns=1)` in `world/privileged.py` computes the length. The frontend decoder reads the counts, so it accepts any floor without a hard-coded size. The vector is a derived view; the canonical state and the state hash are defined in docs/07 section 3.
 
 ## 4. PettingZoo environment
 
@@ -67,13 +63,13 @@ The vector is a derived view. The canonical state and the state hash are defined
 | Item | Specification |
 | --- | --- |
 | Construction | From a scenario name or object plus optional overrides, an optional `observation_level` override, and an optional `backend` |
-| possible_agents | amr_0 .. amr_{n-1}, then claw_0, where n is the layout fleet size (2..6) |
+| possible_agents | amr_0 .. amr_{n-1}, then claw_0 .. claw_{c-1}, where n is the layout fleet size (2..6) and c the claw count (1..3) |
 | Observation space per agent | Box of int32, shape (34,) for AMRs and (28,) for the claw, low -1, high 1,000,000 |
 | Action space per agent | Discrete(7) for AMRs, Discrete(3) for the claw |
 | reset(seed, options) | `seed`, if given, sets all four scenario seeds to it; `options` may carry `scenario_overrides`. Returns observations and infos |
 | step(actions) | Returns observations, rewards (float, milli-reward divided by 1000), terminations (always false), truncations (true for every agent at the horizon), and infos. After truncation the active agent list is empty |
 | infos | Per agent: `action_mask` (int8 array), `executed_action`, `action_valid`, `reward_components` (list of milli values), `events_started` and `events_ended` (event ids) |
-| state() | The privileged vector as an int32 array; `state_space` is a Box of shape (54 + 7 per belt beyond the first two + 4 per AMR beyond the first two,) |
+| state() | The privileged vector as an int32 array; `state_space` is a Box whose length is `vector_length(...)` for the scenario layout |
 | Rendering | None (`render_mode` is None). The viewer is the visualization |
 | Seeding | Same scenario and seed gives identical rollouts |
 
@@ -143,7 +139,7 @@ FastAPI application served by uvicorn on 127.0.0.1 by default. JSON everywhere. 
 | DELETE /api/sessions/{id} | Close |
 | POST /api/sessions/{id}/save | Write the episode now (valid at any tick; truncates the record at that tick). Returns episode_id |
 | GET /api/episodes?scenario=&sort=&limit= | Saved episodes from the SQLite index: id, scenario, seeds, ticks, admitted, combined, delivered, shipped, revenue, cost, profit, events, validation status. `sort` is `recent` (default), `profit`, `shipped` or `delivered`; `scenario` and `limit` filter |
-| GET /api/examples | The thirteen example runs with their scenario, plant, seed, controllers, theme and measured profit, revenue, cost and shipments (D-050, D-052) |
+| GET /api/examples | The nine example runs with their scenario, plant, seed, controllers, theme and measured profit, revenue, cost and shipments (D-057) |
 | GET /api/episodes/{id} | Manifest, summary, events |
 | GET /api/episodes/{id}/frames?from=A&to=B | Frames in the same shape as live frames, capped at 1000 per request |
 | POST /api/episodes/{id}/validate | Body: `deep` flag; returns the validation report |

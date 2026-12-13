@@ -16,8 +16,10 @@ from fleetforge.world.canonical import chain_next, chain_start
 from fleetforge.world.privileged import (
     BELT_BLOCK,
     BELTS_START,
+    amr_count_of,
     amr_offset,
     belt_count_of,
+    claw_count_of,
     claw_offset,
     vector_length,
 )
@@ -139,8 +141,8 @@ def _v2(episode: Any) -> list[tuple[str, str, int, str]]:
 
 
 def _per_tick(episode: Any) -> int:
-    """Agent rows recorded per tick: one per AMR plus the claw (D-022)."""
-    return len(episode.layout.amr_starts) + 1
+    """Agent rows recorded per tick: one per AMR plus one per claw station (D-022)."""
+    return len(episode.layout.amr_starts) + len(episode.layout.claw_specs())
 
 
 def _v3(episode: Any) -> list[tuple[str, str, int, str]]:
@@ -150,7 +152,9 @@ def _v3(episode: Any) -> list[tuple[str, str, int, str]]:
     if ticks != list(range(len(ticks))):
         problems.append(("V3", "trajectory.parquet", -1, "ticks are not contiguous from 0"))
     agents = episode.agent_steps
-    names = tuple(f"amr_{index}" for index in range(len(episode.layout.amr_starts))) + ("claw_0",)
+    names = tuple(f"amr_{index}" for index in range(len(episode.layout.amr_starts))) + tuple(
+        f"claw_{index}" for index in range(len(episode.layout.claw_specs()))
+    )
     per_tick = len(names)
     if len(agents) != per_tick * max(len(ticks) - 1, 0):
         problems.append(("V3", "agent_steps.parquet", -1, f"expected {per_tick} rows per tick"))
@@ -164,17 +168,24 @@ def _v3(episode: Any) -> list[tuple[str, str, int, str]]:
 
 def _v4(episode: Any) -> list[tuple[str, str, int, str]]:
     problems = []
-    expected_state = vector_length(len(episode.layout.belts), len(episode.layout.amr_starts))
+    expected_state = vector_length(
+        len(episode.layout.belts),
+        len(episode.layout.amr_starts),
+        len(episode.layout.claw_specs()),
+        len(episode.layout.processors),
+        len(episode.layout.infeed_buffers()),
+    )
     for index, row in enumerate(episode.trajectory):
         if len(row["state"]) != expected_state:
             problems.append(
                 ("V4", "trajectory.parquet", index, f"state length is not {expected_state}")
             )
     for index, row in enumerate(episode.agent_steps):
-        length = 28 if row["agent"] == "claw_0" else 34
+        is_claw = str(row["agent"]).startswith("claw_")
+        length = 28 if is_claw else 34
         if len(row["obs"]) != length or len(row["next_obs"]) != length:
             problems.append(("V4", "agent_steps.parquet", index, "observation length wrong"))
-        if len(row["mask"]) != (3 if row["agent"] == "claw_0" else 7):
+        if len(row["mask"]) != (3 if is_claw else 7):
             problems.append(("V4", "agent_steps.parquet", index, "mask length wrong"))
         if len(row["reward_components"]) != 5:
             problems.append(("V4", "agent_steps.parquet", index, "reward components length"))
@@ -276,7 +287,9 @@ def _v9(episode: Any) -> list[tuple[str, str, int, str]]:
         )
         layout = episode.layout or DEFAULT_LAYOUT
         first = amr_offset(state)
-        cells = [(state[first + 4 * i], state[first + 4 * i + 1]) for i in range(2)]
+        cells = [
+            (state[first + 1 + 4 * i], state[first + 2 + 4 * i]) for i in range(amr_count_of(state))
+        ]
         for cell in cells:
             if not layout.standable(*cell):
                 problems.append(("V9", "trajectory.parquet", index, "AMR on a non-standable cell"))
@@ -284,8 +297,10 @@ def _v9(episode: Any) -> list[tuple[str, str, int, str]]:
         if len(set(cells)) != len(cells):
             problems.append(("V9", "trajectory.parquet", index, "AMRs share a cell"))
         claw = claw_offset(state)
-        if state[claw] in (2, 3, 4) and state[claw + 2] < 0:
-            problems.append(("V9", "trajectory.parquet", index, "claw phase without payload"))
+        for slot in range(claw_count_of(state)):
+            base = claw + 1 + 3 * slot
+            if state[base] in (2, 3, 4) and state[base + 2] < 0:
+                problems.append(("V9", "trajectory.parquet", index, "claw phase without payload"))
     return problems
 
 
@@ -368,7 +383,7 @@ def _v12(episode: Any) -> list[tuple[str, str, int, str]]:
     if level == 0:
         return problems
     for index, row in enumerate(episode.agent_steps):
-        start = 14 if row["agent"] == "claw_0" else 20
+        start = 14 if str(row["agent"]).startswith("claw_") else 20
         for name in ("obs", "next_obs"):
             if any(int(value) != 0 for value in row[name][start:]):
                 problems.append(("V12", "agent_steps.parquet", index, "oracle data at level 1/2"))

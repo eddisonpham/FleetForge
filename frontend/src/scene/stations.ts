@@ -8,6 +8,7 @@ import { block, material, stud } from "./pieces";
 
 export interface StationParts {
   stagingMaterials: THREE.MeshLambertMaterial[];
+  machineMaterials: THREE.MeshLambertMaterial[];
 }
 
 function pad(
@@ -36,19 +37,31 @@ export function buildStations(ctx: FloorContext, layout: Layout): StationParts {
   const cells = layout.cells;
   const theme = ctx.theme;
   const stagingMaterials: THREE.MeshLambertMaterial[] = [];
+  const machineMaterials: THREE.MeshLambertMaterial[] = [];
+  const seen = new Set<string>();
+  const place = (
+    cell: [number, number],
+    color: number,
+    height = 0.2,
+    store?: THREE.MeshLambertMaterial[],
+  ): void => {
+    const name = `${cell[0]},${cell[1]}`;
+    if (seen.has(name)) return;
+    seen.add(name);
+    pad(ctx, cell[0], cell[1], color, height, store);
+  };
 
-  pad(ctx, cells.infeed_buffer[0], cells.infeed_buffer[1], theme.infeed, 0.26);
-  pad(ctx, cells.infeed_pick[0], cells.infeed_pick[1], theme.infeed, 0.2);
-  const loads = cells.belt_loads ?? [cells.belt_load];
-  for (const [x, y] of loads) {
-    pad(ctx, x, y, theme.belt, 0.2);
-  }
-  pad(ctx, cells.claw_base[0], cells.claw_base[1], theme.rim, 0.2);
-  pad(ctx, cells.staging[0], cells.staging[1], theme.staging, 0.26, stagingMaterials);
-  for (const [x, y] of cells.shelf_drops ?? [cells.shelf_drop]) {
-    pad(ctx, x, y, theme.rim, 0.2);
-  }
+  for (const cell of cells.infeed_buffers ?? [cells.infeed_buffer]) place(cell, theme.infeed, 0.26);
+  for (const cell of cells.infeed_picks ?? [cells.infeed_pick]) place(cell, theme.infeed, 0.2);
+  for (const cell of cells.belt_loads ?? [cells.belt_load]) place(cell, theme.belt, 0.2);
+  for (const cell of cells.claw_bases ?? [cells.claw_base]) place(cell, theme.rim, 0.2);
+  place(cells.staging, theme.staging, 0.26, stagingMaterials);
+  for (const cell of cells.staging_picks ?? [cells.staging_pick]) place(cell, theme.staging, 0.18);
+  for (const cell of cells.shelf_drops ?? [cells.shelf_drop]) place(cell, theme.rim, 0.2);
   buildStationArchitecture(ctx, cells);
+  for (const processor of layout.processors ?? []) {
+    buildMachine(ctx, processor.cell, machineMaterials);
+  }
 
   for (const [x, y] of cells.shelf) {
     const [wx, wz] = ctx.cell(x, y);
@@ -91,7 +104,29 @@ export function buildStations(ctx: FloorContext, layout: Layout): StationParts {
     }
     ctx.group.add(block([0.66, 0.07, rackDepth - 0.2], PALETTE.steel, [wx, 1.93, rackZ]));
   }
-  return { stagingMaterials };
+  return { stagingMaterials, machineMaterials };
+}
+
+/** A refiner machine: dark base, warm housing and a status lamp on top. */
+function buildMachine(
+  ctx: FloorContext,
+  cell: [number, number],
+  store: THREE.MeshLambertMaterial[],
+): void {
+  const [wx, wz] = ctx.cell(cell[0], cell[1]);
+  ctx.group.add(block([0.86, 0.18, 0.86], 0x3d4147, [wx, 0.09, wz]));
+  const housing = material(0xd98b4a);
+  store.push(housing);
+  const body = new THREE.Mesh(new RoundedBoxGeometry(0.7, 0.62, 0.7, 2, 0.05), housing);
+  body.position.set(wx, 0.5, wz);
+  ctx.group.add(body);
+  ctx.group.add(block([0.5, 0.12, 0.5], 0xffd08a, [wx, 0.88, wz]));
+  const lamp = material(0x6fd3a1);
+  store.push(lamp);
+  const light = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), lamp);
+  light.position.set(wx + 0.24, 0.98, wz + 0.24);
+  ctx.group.add(light);
+  ctx.group.add(block([0.2, 0.34, 0.2], 0x7d8288, [wx - 0.26, 1.0, wz - 0.26]));
 }
 
 function buildStationArchitecture(ctx: FloorContext, cells: Layout["cells"]): void {
@@ -326,10 +361,10 @@ export interface ClawParts {
   materials: THREE.MeshLambertMaterial[];
 }
 
-/** The claw gantry plus its moving carriage, placed over the layout's claw base. */
-export function buildClaw(ctx: FloorContext, layout: Layout): ClawParts {
+/** The claw gantry plus its moving carriage, placed over one claw base. */
+export function buildClaw(ctx: FloorContext, base: [number, number]): ClawParts {
   const theme = ctx.theme;
-  const [cx, cz] = ctx.cell(layout.cells.claw_base[0], layout.cells.claw_base[1]);
+  const [cx, cz] = ctx.cell(base[0], base[1]);
   const postMat = material(theme.belt);
   const beamMat = material(PALETTE.clawArm);
   const materials = [postMat, beamMat];

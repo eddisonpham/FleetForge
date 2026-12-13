@@ -38,9 +38,10 @@ const LAYOUT: Layout = {
   constants: {},
 };
 
+/** A two-line, two-AMR, one-claw, one-spawn vector: 70 entries (docs/09 section 3). */
 function vector(): number[] {
   const state = new Array<number>(STATE_LENGTH).fill(0);
-  for (const index of [16, 17, 18, 19, 20, 25, 26, 27, 28, 31, 32, 33, 34, 35, 40, 41, 44, 48]) {
+  for (const index of [16, 17, 18, 19, 20, 25, 26, 27, 28, 31, 32, 33, 34, 35, 41, 42, 45, 46, 50, 56, 57, 58, 59, 60]) {
     state[index] = -1;
   }
   state[0] = 7;
@@ -53,20 +54,31 @@ function vector(): number[] {
   state[23] = 500;
   state[24] = 42;
   state[29] = 1000;
-  state[36] = 2;
-  state[37] = 0;
-  state[38] = 42;
-  state[39] = 0;
-  state[42] = 4;
-  state[43] = 7;
-  state[46] = 16;
-  state[47] = 7;
-  state[48] = 55;
-  state[53] = 1500;
-  state[55] = 2;
-  state[56] = 1;
-  state[57] = 44;
-  state[58] = 3;
+  state[36] = 0;
+  state[37] = -1;
+  state[38] = -1;
+  state[39] = 2;
+  state[40] = 4;
+  state[41] = 7;
+  state[42] = -1;
+  state[43] = 0;
+  state[44] = 9;
+  state[45] = 9;
+  state[46] = 55;
+  state[47] = 0;
+  state[48] = 1;
+  state[49] = 2;
+  state[50] = 0;
+  state[51] = 42;
+  state[52] = 0;
+  state[53] = 1;
+  state[54] = 1;
+  state[55] = 101;
+  state[64] = 1500;
+  state[66] = 2;
+  state[67] = 1;
+  state[68] = 44;
+  state[69] = 3;
   return state;
 }
 
@@ -82,8 +94,12 @@ describe("decodeState", () => {
     expect(state.infeedIds).toEqual([101]);
     expect(state.belts[0].slots[0]).toBe(42);
     expect(state.belts[1].slots.every((slot) => slot < 0)).toBe(true);
+    expect(state.claws).toHaveLength(1);
+    expect(state.claws[0].phase).toBe(2);
     expect(state.clawPhase).toBe(2);
     expect(state.clawHeld).toBe(42);
+    expect(state.infeeds[0]).toEqual({ count: 1, ids: [101] });
+    expect(state.processorStates).toHaveLength(0);
     expect(state.amrs[0]).toEqual({ x: 4, y: 7, carrying: -1, processed: 0 });
     expect(state.amrs[1].carrying).toBe(55);
     expect(state.demandMult).toBe(1500);
@@ -94,7 +110,7 @@ describe("decodeState", () => {
   });
 
   it("rejects a short vector", () => {
-    expect(() => decodeState([1, 2, 3])).toThrow(/59/);
+    expect(() => decodeState([1, 2, 3])).toThrow(/70/);
   });
 
   it("names claw phases", () => {
@@ -125,7 +141,8 @@ describe("layout helpers", () => {
     state.stagingIds = [12];
     state.infeedIds = [];
     state.amrs[1].carrying = -1;
-    state.clawHeld = -1;
+    state.claws[0].held = -1;
+    state.infeeds = [];
     const boxes = boxesFromState(state, LAYOUT, new Map([[12, 3]]));
     expect(boxes.map((box) => box.id).sort((a, b) => a - b)).toEqual([10, 11, 12]);
     expect(boxes.find((box) => box.id === 10)?.status).toBe(1);

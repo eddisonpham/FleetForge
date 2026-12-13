@@ -49,13 +49,15 @@ def _pick(world: World, index: int) -> None:
     if amr.carrying >= 0:
         raise SimulationError(f"amr_{index} picked while already carrying")
     cell = (amr.x, amr.y)
-    if cell in world.layout.pick_cells():
-        if not world.infeed:
-            # Another AMR emptied the shared queue earlier this tick; the mask was true at the
+    spawn = world.spawn_index(cell)
+    if spawn >= 0:
+        queue = world.infeed_buffers[spawn]
+        if not queue:
+            # Another AMR emptied this spawn point earlier this tick; the mask was true at the
             # start of the tick, so the action is lost rather than invalid.
             world.counters.bump("blocked_moves")
             return
-        box_id = world.infeed.pop(0)
+        box_id = queue.pop(0)
     elif cell in world.layout.staging_pick_cells():
         if not world.staging:
             world.counters.bump("blocked_moves")

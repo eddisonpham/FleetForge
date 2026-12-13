@@ -1,0 +1,13 @@
+schema_version: 1
+name: machine_faults
+description: Refiner breakdowns plus generated machine faults and a merge-line jam.
+tier: compound
+layout: default_workflow
+disruptions:
+  max_concurrent: 2
+  rates_ppm:
+    machine_breakdown: 2500
+  scripted:
+    - { type: machine_breakdown, target: belt_a, onset: 80, duration: 45 }
+    - { type: machine_breakdown, target: belt_b, onset: 220, duration: 35 }
+    - { type: belt_jam, target: belt_b, onset: 330, duration: 25 }

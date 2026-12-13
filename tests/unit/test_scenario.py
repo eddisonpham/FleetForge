@@ -32,6 +32,7 @@ EXPECTED_TIERS = {
     "compound_amr_demand": "compound",
     "shifted_severe": "shifted",
     "recovery_scripted": "recovery",
+    "machine_faults": "compound",
 }
 
 EXPECTED_RATES = {
@@ -47,6 +48,7 @@ EXPECTED_RATES = {
         "claw_payload_drop": 2000,
     },
     "compound_amr_demand": {"amr_unavailable": 4000, "demand_surge": 4000},
+    "machine_faults": {"machine_breakdown": 2500},
     "shifted_severe": dict.fromkeys(
         EXPECTED_TIERS
         and (
@@ -93,7 +95,7 @@ def test_ten_presets_exist() -> None:
     names = set(preset_paths())
     assert names == set(EXPECTED_TIERS)
     listed = list_presets()
-    assert len(listed) == 10
+    assert len(listed) == 11
     assert all(row["tier"] and row["description"] for row in listed)
 
 
@@ -123,6 +125,16 @@ def test_recovery_scripted_events() -> None:
     ]
     assert events[1].severity == 800
     assert events[3].agents == 7
+
+
+def test_machine_faults_are_scripted_on_lines() -> None:
+    scenario = load_scenario("machine_faults")
+    events = scenario.disruptions.scripted
+    assert [(event.type, event.target, event.onset) for event in events] == [
+        ("machine_breakdown", "belt_a", 80),
+        ("machine_breakdown", "belt_b", 220),
+        ("belt_jam", "belt_b", 330),
+    ]
 
 
 def test_shifted_severe_bands() -> None:

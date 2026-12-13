@@ -58,7 +58,8 @@ def many_lines() -> LayoutSpec:
         height=8,
         infeed_buffer=(0, 1),
         infeed_pick=(1, 1),
-        infeed_picks=((0, 0), (0, 2)),
+        extra_infeeds=((0, 0), (0, 2)),
+        infeed_picks=((1, 0), (1, 2)),
         belt_loads=((2, 0), (7, 0), (5, 3)),
         belts=(
             BeltSpec(id="belt_0", path=((3, 0), (4, 0), (5, 0))),
@@ -208,6 +209,7 @@ def test_builder_document_with_two_supply_lanes() -> None:
         "cells": {
             "infeed_buffer": [1, 5],
             "infeed_pick": [2, 5],
+            "infeed_buffers": [[1, 5], [0, 4]],
             "infeed_picks": [[2, 5], [1, 4]],
             "belt_load": [3, 5],
             "belt_loads": [[3, 5], [6, 9]],
@@ -240,14 +242,15 @@ def test_builder_document_with_two_supply_lanes() -> None:
     assert len(world.belts) == 3
 
 
-def test_two_lanes_need_two_pickups() -> None:
-    """A second load cell without a second pickup is rejected."""
+def test_two_spawn_points_need_two_pickups() -> None:
+    """A second spawn point without its own pickup is rejected."""
     document = {
         "id": "custom",
         "grid": {"width": 20, "height": 12},
         "cells": {
             "infeed_buffer": [1, 5],
             "infeed_pick": [2, 5],
+            "infeed_buffers": [[1, 5], [0, 4]],
             "belt_loads": [[3, 5], [6, 9]],
             "belt_a": [[4, 5], [5, 5], [6, 5], [6, 6], [6, 7]],
             "belt_b": [[9, 8], [9, 9]],

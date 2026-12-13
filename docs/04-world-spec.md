@@ -46,6 +46,22 @@ A supply lane is one infeed pickup cell plus one belt load cell. A line has at m
 because the cell loads `slot 0` of that line, so a layout never has more lanes than lines. Every
 shipped plant gives every line a load cell, so each line has its own supplier post (D-055).
 
+A layout may declare up to three spawn points: the primary `infeed_buffer`/`infeed_pick` pair plus
+`extra_infeeds` and `infeed_picks`. Each spawn point owns its own FIFO queue of six boxes and its
+own pickup cell, and every pickup cell touches its buffer. Admission rotates over the spawn points
+in arrival order, so a second point doubles the raw supply without deeper queues. AMRs pick from
+the queue of the spawn point they stand on (section 10).
+
+A layout may declare up to three claw stations (`ClawSpec`): the primary `claw_base` on
+`claw_belt` plus `extra_claws`. Each station picks from the final slot of its own belt, and two
+stations never share a line. Staging and the shelf stay shared, so any claw can feed any staging
+pickup and any product can use any offload pad.
+
+A refiner (`ProcessorSpec`) sits on one belt cell of one line. It takes the box on that cell, holds
+it for `ticks`, and puts it back as a refined product (`processed` 1) when the cell is free.
+Refined boxes skip the assembler and go straight to staging. A broken refiner takes and releases
+nothing, so its lane backs up behind it (section 9.6.3).
+
 Initial world: amr_0 at (2,7), amr_1 at (16,7), both empty. Belts, infeed, staging and shelf empty. Claw IDLE with timer 0 and no held box. All counters zero. Belt speeds 1000. All overlays neutral (docs/06).
 
 ## 3. Constants
@@ -77,17 +93,24 @@ Status values: INFEED 0, ON_BELT 1, HELD 2, STAGING 3, CARRIED 4, DELIVERED 5, D
 Location is implied by the container that holds the id (infeed list, belt slot, claw, assembler list, staging list, an AMR). Containers and box status must agree at all times. All admitted boxes stay in a `boxes` list in state; rejected arrivals never get an id. The `admitted` counter counts raw arrivals, `combined` counts products, and `admitted + combined == len(boxes)` holds at every tick (D-044).
 
 ### Infeed
-FIFO list of box ids, at most 6.
+One FIFO list of box ids per spawn point, at most 6 each. `World.infeed_buffers` holds every queue;
+`World.infeed` is the first queue, kept for single-spawn tests.
 
 ### Belts
 One belt object per conveyor line, in layout order. A line has `slots` (one entry per path cell, each a box id or -1), `progress` (permille accumulator) and `speed_permille` (nominal 1000, set by overlays). A layout may declare any number of lines; each line has 1..5 cells, line `k` starts next to the end of line `k-1` and receives boxes from it, and the last line feeds the claw. A layout may give the first lines load cells (with one infeed pickup cell per load cell), so several AMRs can supply different lines at once; a line without a load cell only receives boxes by hand-off.
 
 ### Claw
-`phase` (IDLE 0, ACQUIRING 1, HOLDING 2, TRANSFERRING 3, RELEASING 4), `timer`, `held_box`.
-Phase and `held_box` agree: HOLDING, TRANSFERRING and RELEASING imply a held box; IDLE and ACQUIRING imply none (during ACQUIRING the box stays on the belt until the acquire succeeds).
+One claw object per station, in layout order. Each has `phase` (IDLE 0, ACQUIRING 1, HOLDING 2,
+TRANSFERRING 3, RELEASING 4), `timer` and `held_box`. Phase and `held_box` agree: HOLDING,
+TRANSFERRING and RELEASING imply a held box; IDLE and ACQUIRING imply none (during ACQUIRING the
+box stays on the belt until the acquire succeeds). `World.claw` is claw 0.
 
 ### Staging
-FIFO list of finished product ids, at most 2.
+One FIFO list of finished product ids shared by every claw, at most 2.
+
+### Refiner
+One object per refining machine, in layout order: `box` (-1 when idle), `timer` and a state code
+(0 idle, 1 running, 2 done, 3 broken). Section 10.3 defines intake, release and shutdown.
 
 ### Assembler
 FIFO list of raw box ids, at most 4 (D-044). The claw releases into it; the assembler combines two raw boxes into one product (section 9).
@@ -111,25 +134,26 @@ Active event ids and the overlays derived from them (belt speeds, claw failure a
 ## 5. Rules
 
 ### Demand
-At each tick a keyed draw (stream `demand`, keys = (tick,)) decides arrival: the draw modulo 1000 is below the current arrival probability. That probability is `arrival_permille` times the demand multiplier (permille, 1000 when no surge) divided by 1000, capped at 1000. On arrival: arrivals increments; if the infeed has space, admit a box (status INFEED, `processed` = 0, `arrival_tick` = tick), otherwise `rejected` increments.
+At each tick a keyed draw (stream `demand`, keys = (tick,)) decides arrival: the draw modulo 1000 is below the current arrival probability. That probability is `arrival_permille` times the demand multiplier (permille, 1000 when no surge) divided by 1000, capped at 1000. On arrival: arrivals increments. The target spawn point is `counters.arrivals % spawn_count`, so successive arrivals rotate. If that queue has space, admit a box there (status INFEED, `processed` = 0, `arrival_tick` = tick), otherwise `rejected` increments.
 
 ### Belts
 Each tick, a belt adds its `speed_permille` to `progress`. While `progress` is at least `belt_period_permille`, subtract that amount and perform one advance (with speeds at most 1000 this happens at most once per tick).
-An advance processes slots from the front (the last slot) toward slot 0. A box in slot i moves to slot i+1 if that slot is empty at that moment. A box in the last slot of a line moves to slot 0 of the next line if that slot is empty; a box in the last slot of the final line stays (it waits for the claw). Because slots are processed front to back, a contiguous train moves together. Speed 0 never advances (a jam). Lines are updated last to first in each tick, so a hand-off can use a slot just freed. A box moving between lines changes no status (both are ON_BELT). Loading a line writes slot 0 of that line from its load cell.
+An advance processes slots from the front (the last slot) toward slot 0. A box in slot i moves to slot i+1 if that slot is empty at that moment. A box in the last slot of a line moves to slot 0 of the next line if that slot is empty; a box in the last slot of the final line stays (it waits for the claw). A merge works the same way: line `k` may declare several sources, they are offered in line order, and the entry slot of the receiving line accepts one box per tick. That entry slot is the collision point. Because slots are processed front to back, a contiguous train moves together. Speed 0 never advances (a jam). Lines are updated last to first in each tick, so a hand-off can use a slot just freed. A box moving between lines changes no status (both are ON_BELT). Loading a line writes slot 0 of that line from its load cell.
 
 ### Claw
-Evaluated once per tick, handling only the current phase (no chaining within a tick):
-- IDLE: on action PICK (valid if belt B slot 4 holds a box), go to ACQUIRING with `timer` = 2.
+Every claw is evaluated once per tick, handling only its current phase (no chaining within a tick).
+The rules below use claw `k`, its line and that line's final slot:
+- IDLE: on action PICK (valid if the line's final slot holds a box), go to ACQUIRING with `timer` = 2.
 - ACQUIRING: decrement `timer`. At zero, resolve the grasp with one keyed draw (stream `grasp`, keys = (tick, 0)): the grasp fails if the claw grasp-failure overlay is above zero and the draw modulo 1000 is below that probability. On failure, `grasp_failures` increments and the claw returns to IDLE (the box stays on the belt). Otherwise remove the box from belt B slot 4, set its status HELD, set `held_box`, increment `exit_transport`, and go to HOLDING.
 - HOLDING: on action RELEASE, go to TRANSFERRING with `timer` = 3.
 - TRANSFERRING: decrement `timer`. At zero, go to RELEASING.
-- RELEASING: if the payload-drop overlay is above zero and a keyed draw (stream `grasp`, keys = (tick, 1)) modulo 1000 is below that probability, the box becomes DROPPED (`dropped` increments) and the claw goes IDLE. Otherwise, if the assembler buffer has space, append the box, set its status ASSEMBLING and increment `exit_transfer`, and go IDLE. Otherwise wait (stay in RELEASING, no draw consumed).
+- RELEASING: if the payload-drop overlay is above zero and a keyed draw (stream `grasp`, keys = (tick, 1)) modulo 1000 is below that probability, the box becomes DROPPED (`dropped` increments) and the claw goes IDLE. A refined box (`processed` 1) goes to staging when staging has space, with status STAGING and `exit_transfer` incremented; it never enters the assembler. A raw box goes to the assembler when that buffer has space, with status ASSEMBLING and `exit_transfer` incremented. If the target buffer is full, wait (stay in RELEASING, no draw consumed).
 Timeline: PICK at tick t resolves at tick t+2; RELEASE at tick t+3 reaches RELEASING at tick t+6; assembler append and IDLE at tick t+7; the next PICK can start at tick t+8. The cycle is 8 ticks.
 
 ### AMRs
 AMRs are resolved sequentially in id order, each seeing the world as already updated by earlier AMRs this tick.
 - Move actions: if the target cell is in the grid, standable, and not occupied by an AMR at that moment, the AMR moves. Otherwise it stays and `blocked_moves` increments.
-- PICK: the AMR takes the front box of the infeed if it stands on the infeed pick cell and the infeed is non-empty, or the front box of staging if it stands on the staging pick cell and staging is non-empty. It must not already carry a box. The box becomes CARRIED.
+- PICK: the AMR takes the front box of the spawn queue whose pickup cell it stands on (when that queue is non-empty), or the front box of staging if it stands on any staging pick cell and staging is non-empty. It must not already carry a box. The box becomes CARRIED.
 - DROP: valid if the AMR carries a box and either (a) it is on the belt load cell, the box is unprocessed, and the load line's slot 0 is empty: the box goes to slot 0, status ON_BELT, `exit_supply` increments; or (b) it is on the shelf drop cell, the box is a product (`processed` = 1), and the shelf has space: the box is DELIVERED, `delivered_tick` is set, `delivered` increments.
 - An unavailable AMR (overlay) does nothing and stays in place, occupying its cell.
 - NOOP does nothing.
@@ -144,13 +168,15 @@ Precondition: the state at tick t already includes the overlays for tick t. The 
 
 For tick t, given the joint action vector:
 
-1. **Sanitize.** Compute action masks from the state at the start of the tick (before any change this tick). For each agent in order (amr_0, amr_1, claw_0): if the agent is unavailable (AMR overlay), its action becomes NOOP with no penalty. If the action is invalid under its mask, it becomes NOOP and `invalid_actions` increments (and the agent's invalid_action reward component applies, docs/05).
+1. **Sanitize.** Compute action masks from the state at the start of the tick (before any change this tick). For each agent in order (amr_0..amr_{m-1}, then claw_0..claw_{c-1}): if the agent is unavailable (AMR overlay), its action becomes NOOP with no penalty. If the action is invalid under its mask, it becomes NOOP and `invalid_actions` increments (and the agent's invalid_action reward component applies, docs/05).
 2. **Demand.**
-3. **Claw.**
+3. **Claws**, in station order.
 4. **Assembler** (section 9.2): combine at most one pair.
 5. **AMRs**, in id order.
 6. **Van** (section 9.4): dock, load or leave.
-7. **Belts**: from the last line to the first line.
+7. **Belts**: from the last line to the first line, honouring merges.
+7a. **Refiners**: every machine finishes its cycle, puts the product back or takes the next box
+    (section 9.6.3).
 8. **Rewards and counters** (docs/05).
 9. **Advance.** The tick counter becomes t + 1. If it equals the horizon, the episode is truncated.
 10. **Event refresh** for the new tick: deactivate events whose end tick equals the new tick; activate events whose onset equals the new tick; recompute overlays. An event is active on ticks onset..end-1.
@@ -185,6 +211,48 @@ The assembler holds at most 4 raw boxes. Once per tick, if it holds at least two
 Constants: cycle 60 ticks, load window 8 ticks, capacity 6 products, first visit at tick 50 (D-048).
 AWAY: `timer` decreases; at zero the van docks (`phase` DOCKED, `timer` = 8, `load` = 0).
 DOCKED: while `load` is below capacity and the shelf holds products, take the oldest product (lowest id): status SHIPPED, `shipped_tick` = tick, `load` + 1, `shipped` + 1. Then `timer` decreases; at zero the van leaves (`phase` AWAY, `timer` = 60). A shipped box never changes again, so the shelf is a real buffer. A shorter cycle keeps the last products of a shift from waiting a whole cycle: every example plant now empties its shelf before the horizon.
+
+### 9.6 Factory extension (v2)
+
+The original MVP was one spawn, two lines, one claw. The current world keeps every MVP rule and
+adds three independent extensions. Each one is off in the default layout, so old tests and golden
+traces describe the same floor.
+
+#### 9.6.1 Several spawn points
+A spawn point is a buffer cell plus an adjacent pickup cell. `LayoutSpec.extra_infeeds` and
+`infeed_picks` hold the second and third point. Demand rotates over them with
+`counters.arrivals % spawn_count`, and an AMR picks only from the queue of the point it stands on.
+Each queue holds `SPAWN_CAPACITY` (6) boxes and rejects independently. This is why two suppliers
+can feed one merge without sharing a queue.
+
+#### 9.6.2 Merging conveyors
+A line declares `receives_from` (one upstream line) and `merge_from` (any more). All its sources are
+collision candidates for its entry slot, offered in line order: the first source with a box in its
+final slot hands it over when the entry slot is free, and the others wait with their boxes at the
+end. One box enters per tick, so two lines never overlap. Lines are advanced last to first, so a
+freed slot can be reused in the same tick.
+
+#### 9.6.3 Refiners and machine shutdown
+A refiner owns one cell of one line. Per tick: a finished cycle puts the box back into its cell if
+that cell is free; otherwise a box on the cell is taken into the machine and its timer starts. On
+release the box becomes a refined product (`processed` 1) and the material changes to the refined
+product. A refined box that reaches a claw goes straight to staging, so refining is a second route
+to the shelf that skips the assembler.
+The `machine_breakdown` disruption (type index 7) targets a conveyor line and sets one bit per
+refiner on that line in `Overlays.machine_mask`. A broken refiner neither takes nor releases, so the
+lane backs up behind it until the event ends. This is the machine shutdown the examples simulate.
+
+#### 9.6.4 Several claw stations
+A claw owns one line. `ClawSpec` stores its id, base and line index; agents are `claw_0` (primary)
+then `claw_1`, `claw_2`. Each has its own phase machine, mask and reward. Staging and the shelf stay
+shared: any claw can fill staging and any product can land on any pad, so the two claws cooperate
+through the same takers.
+
+#### 9.6.5 Masks and observation
+Masks are per station: `claw_mask(world, index)` reads that claw's phase and line. AMR PICK checks
+the spawn point under the robot (or any staging pickup). The observation layout is unchanged; the
+privileged vector gained explicit counts (docs/09 section 3). The viewer decodes those counts, so it
+draws any floor without a fixed state length.
 
 ### 9.5 Economics
 All integers, in `catalogue/materials.py`. Revenue is the price of every shipped product: crate 900, panel 1000, bin 1100, plank 400, ingot 450, shell 500. Costs: feedstock 60 per admitted raw box, operating 1 per tick, holding 2 per shelf product per tick, payload drop 250, rejection 40, blocked move 1, invalid action 5. `catalogue/economics.py` returns revenue, every cost line, the total cost, the net profit and profit per 1000 ticks; `summary.json` and every live frame carry that block, so the viewer and the recording always agree.

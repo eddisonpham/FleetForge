@@ -39,7 +39,7 @@ def test_api_walkthrough(client: TestClient, tmp_path: Path) -> None:
     listing = client.get("/api/scenarios")
     assert listing.status_code == 200
     names = [row["name"] for row in listing.json()]
-    assert len(names) == 10
+    assert len(names) == 11
     for name in names:
         detail = client.get(f"/api/scenarios/{name}")
         assert detail.status_code == 200, name
@@ -65,7 +65,7 @@ def test_api_walkthrough(client: TestClient, tmp_path: Path) -> None:
     session = created.json()
     session_id = session["session_id"]
     assert session["hello"]["type"] == "hello"
-    assert len(session["frame"]["state"]) == 59
+    assert len(session["frame"]["state"]) == 70
 
     status = client.get(f"/api/sessions/{session_id}").json()
     assert status["tick"] == 0 and status["running"] is False
@@ -125,7 +125,7 @@ def test_api_walkthrough(client: TestClient, tmp_path: Path) -> None:
     frames = client.get(f"/api/episodes/{episode_id}/frames?start=0&stop=4").json()
     assert frames["total"] >= 10
     assert len(frames["frames"]) == min(4, frames["total"])
-    assert len(frames["frames"][0]["state"]) == 59
+    assert len(frames["frames"][0]["state"]) == 70
 
     shallow = client.post(f"/api/episodes/{episode_id}/validate", json={"deep": False}).json()
     assert shallow["ok"] is True

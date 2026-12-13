@@ -1,9 +1,12 @@
 import type { BeltState, Counters, SimState } from "./types";
 
-export const STATE_LENGTH = 59;
+/** Length of a two-line, two-AMR, one-claw, one-spawn vector (the default floor). */
+export const STATE_LENGTH = 70;
 export const BELT_COUNT_INDEX = 21;
 export const BELTS_START = 22;
 export const BELT_BLOCK = 7;
+const STAGING_CAPACITY = 2;
+const SPAWN_BLOCK = 7;
 const VAN_TAIL = 3;
 
 const COUNTER_NAMES: (keyof Counters)[] = [
@@ -22,8 +25,9 @@ const COUNTER_NAMES: (keyof Counters)[] = [
   "shipped",
 ];
 
+/** Optional second and later claw stations are described in the tail, not the legacy prefix. */
 export function decodeState(state: number[]): SimState {
-  if (!Array.isArray(state) || state.length < STATE_LENGTH) {
+  if (!Array.isArray(state) || state.length < BELTS_START + 1) {
     throw new Error(`state vector must have at least ${STATE_LENGTH} entries, got ${state?.length}`);
   }
   const counters = {} as Counters;
@@ -39,35 +43,64 @@ export function decodeState(state: number[]): SimState {
       slots: state.slice(base + 2, base + BELT_BLOCK),
     };
   });
-  const clawBase = BELTS_START + BELT_BLOCK * beltCount;
-  const stagingCount = clawBase + 3;
-  const amrBase = stagingCount + 3;
-  const amrCount = (state.length - amrBase - 6 - VAN_TAIL) / 4;
-  if (!Number.isInteger(amrCount) || amrCount < 1) {
-    throw new Error(`state vector has an invalid AMR block, got ${state.length} entries`);
-  }
-  const overlayBase = amrBase + 4 * amrCount;
-  const vanBase = overlayBase + 6;
+  let cursor = BELTS_START + BELT_BLOCK * beltCount;
+  const stagingCount = state[cursor++];
+  const stagingIds = state.slice(cursor, cursor + STAGING_CAPACITY).filter((id) => id >= 0);
+  cursor += STAGING_CAPACITY;
+
+  const amrCount = state[cursor++];
+  const amrs = Array.from({ length: amrCount }, (_, index) => {
+    const base = cursor + index * 4;
+    return {
+      x: state[base],
+      y: state[base + 1],
+      carrying: state[base + 2],
+      processed: state[base + 3],
+    };
+  });
+  cursor += 4 * amrCount;
+
+  const clawCount = state[cursor++];
+  const claws = Array.from({ length: clawCount }, (_, index) => {
+    const base = cursor + index * 3;
+    return { phase: state[base], timer: state[base + 1], held: state[base + 2] };
+  });
+  cursor += 3 * clawCount;
+
+  const processorCount = state[cursor++];
+  const processors = Array.from({ length: processorCount }, (_, index) => {
+    const base = cursor + index * 3;
+    return { state: state[base], box: state[base + 1], timer: state[base + 2] };
+  });
+  cursor += 3 * processorCount;
+
+  const spawnCount = state[cursor++];
+  const infeeds = Array.from({ length: spawnCount }, (_, index) => {
+    const base = cursor + index * SPAWN_BLOCK;
+    const count = state[base];
+    const ids = state.slice(base + 1, base + SPAWN_BLOCK).filter((id) => id >= 0);
+    return { count, ids };
+  });
+  cursor += SPAWN_BLOCK * spawnCount;
+
+  const overlayBase = cursor;
+  const vanBase = state.length - VAN_TAIL;
+  const first = claws[0] ?? { phase: 0, timer: 0, held: -1 };
   return {
     tick: state[0],
     counters,
-    infeedCount: state[14],
+    infeedCount: infeeds.reduce((total, queue) => total + queue.count, 0),
     infeedIds: state.slice(15, 21).filter((id) => id >= 0),
+    infeeds,
     belts,
-    clawPhase: state[clawBase],
-    clawTimer: state[clawBase + 1],
-    clawHeld: state[clawBase + 2],
-    stagingCount: state[stagingCount],
-    stagingIds: state.slice(stagingCount + 1, stagingCount + 3).filter((id) => id >= 0),
-    amrs: Array.from({ length: amrCount }, (_, index) => {
-      const base = amrBase + index * 4;
-      return {
-        x: state[base],
-        y: state[base + 1],
-        carrying: state[base + 2],
-        processed: state[base + 3],
-      };
-    }),
+    claws,
+    processorStates: processors,
+    clawPhase: first.phase,
+    clawTimer: first.timer,
+    clawHeld: first.held,
+    stagingCount,
+    stagingIds,
+    amrs,
     graspFail: state[overlayBase],
     payloadDrop: state[overlayBase + 1],
     amrUnavail: state[overlayBase + 2],
@@ -93,6 +126,7 @@ export const BOX_STATUS = [
   "ASSEMBLING",
   "SHIPPED",
   "CONSUMED",
+  "REFINING",
 ];
 
 export const MATERIAL_NAMES = [

@@ -42,11 +42,32 @@ class Belt:
 
 @dataclass(slots=True)
 class Claw:
-    """The claw station phase machine."""
+    """One claw station phase machine."""
 
     phase: int = 0
     timer: int = 0
     held_box: int = -1
+
+
+@dataclass(slots=True)
+class Processor:
+    """One refining machine: a box inside it, a countdown and a broken flag."""
+
+    id: str
+    belt: int
+    cell: tuple[int, int]
+    ticks: int
+    box: int = -1
+    timer: int = 0
+    broken: bool = False
+
+    def state_code(self) -> int:
+        """0 idle, 1 refining, 2 broken, 3 done but the output cell is full."""
+        if self.broken:
+            return 2
+        if self.box < 0:
+            return 0
+        return 1 if self.timer > 0 else 3
 
 
 @dataclass(slots=True)
@@ -67,6 +88,7 @@ class Overlays:
     amr_unavail: int = NEUTRAL_AMR_UNAVAIL
     demand_mult: int = NEUTRAL_DEMAND_MULT
     sensor_mask: int = NEUTRAL_SENSOR_MASK
+    machine_mask: int = 0
 
     def copy(self) -> Overlays:
         return Overlays(
@@ -75,12 +97,13 @@ class Overlays:
             amr_unavail=self.amr_unavail,
             demand_mult=self.demand_mult,
             sensor_mask=self.sensor_mask,
+            machine_mask=self.machine_mask,
         )
 
 
 @dataclass(slots=True)
 class Counters:
-    """The eleven counters of docs/04 section 4."""
+    """The thirteen counters of docs/04 section 4."""
 
     arrivals: int = 0
     admitted: int = 0
@@ -112,19 +135,25 @@ class Van:
     load: int = 0
 
 
+def _default_infeeds() -> list[list[int]]:
+    return [[]]
+
+
+def _default_claws() -> list[Claw]:
+    return [Claw()]
+
+
 @dataclass(slots=True)
 class World:
     """Complete simulation state at one tick.
 
-    ``belts`` holds one entry per conveyor line, in layout order. A layout may declare any number
-    of lines; line 0 is the supply line and the last line feeds the claw.
+    ``belts`` holds one entry per conveyor line, in layout order. ``infeed_buffers`` holds one
+    list per package spawn point. ``claws`` holds one phase machine per claw station.
     """
 
     tick: int = 0
     counters: Counters = field(default_factory=Counters)
-    infeed: list[int] = field(default_factory=list)
     belts: list[Belt] = field(default_factory=list)
-    claw: Claw = field(default_factory=Claw)
     staging: list[int] = field(default_factory=list)
     assembler: list[int] = field(default_factory=list)
     van: Van = field(default_factory=Van)
@@ -133,6 +162,27 @@ class World:
     overlays: Overlays = field(default_factory=Overlays)
     active_events: list[int] = field(default_factory=list)
     layout: LayoutSpec = DEFAULT_LAYOUT
+    infeed_buffers: list[list[int]] = field(default_factory=_default_infeeds)
+    claws: list[Claw] = field(default_factory=_default_claws)
+    processors: list[Processor] = field(default_factory=list)
+
+    @property
+    def infeed(self) -> list[int]:
+        """The first spawn point's queue (the single queue of a one-spawn floor)."""
+        return self.infeed_buffers[0]
+
+    @infeed.setter
+    def infeed(self, value: list[int]) -> None:
+        """Replace the first spawn point's queue (legacy single-queue callers)."""
+        if self.infeed_buffers:
+            self.infeed_buffers[0] = list(value)
+        else:
+            self.infeed_buffers = [list(value)]
+
+    @property
+    def claw(self) -> Claw:
+        """The first claw station (the only claw of a single-claw floor)."""
+        return self.claws[0]
 
     def box(self, box_id: int) -> Box:
         """Box record by id (ids are dense and assigned in admission order)."""
@@ -175,12 +225,42 @@ class World:
         return self.belts[index]
 
     def supply_belt(self) -> Belt:
-        """The line an AMR loads: the first line."""
+        """The line an AMR loads first: the first line."""
         return self.belts[0]
 
-    def output_belt(self) -> Belt:
-        """The line the claw unloads: the last line."""
-        return self.belts[-1]
+    def output_belt(self, index: int = 0) -> Belt:
+        """The line claw ``index`` unloads."""
+        return self.belts[self.layout.claw_line(index)]
+
+    def infeed_count(self) -> int:
+        """Boxes waiting at every spawn point."""
+        return sum(len(buffer) for buffer in self.infeed_buffers)
+
+    def infeed_total(self) -> int:
+        """Boxes waiting at every spawn point (alias used by summaries)."""
+        return self.infeed_count()
+
+    def spawn_index(self, cell: tuple[int, int]) -> int:
+        """Index of the spawn point a pickup cell belongs to, or -1."""
+        picks = self.layout.pick_cells()
+        for index, pick in enumerate(picks):
+            if pick == cell:
+                return index
+        return -1
+
+    def claw_at(self, index: int) -> Claw:
+        """The claw station phase machine at ``index``."""
+        return self.claws[index]
 
 
-__all__ = ["Amr", "Belt", "Box", "Claw", "Counters", "Overlays", "Van", "World"]
+__all__ = [
+    "Amr",
+    "Belt",
+    "Box",
+    "Claw",
+    "Counters",
+    "Overlays",
+    "Processor",
+    "Van",
+    "World",
+]

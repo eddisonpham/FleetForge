@@ -36,6 +36,13 @@ RECIPES: Final = (
 # --- Assembly (docs/04 section 9.2) ----------------------------------------
 ASSEMBLY_CAPACITY: Final = 4
 
+# --- Refining machines (docs/04 section 9.6) -------------------------------
+# A refiner turns one raw material into one finished product. It is the cheap, fast route: a
+# refined box skips the assembler, sells for less than a mixed pair, and adds a machine that can
+# break down and stall its lane.
+REFINE_PRODUCT: Final = {0: 6, 1: 7, 2: 8}
+REFINER_TICKS: Final = 8
+
 # --- Delivery van (docs/04 section 9.4) ------------------------------------
 VAN_AWAY: Final = 0
 VAN_DOCKED: Final = 1
@@ -93,6 +100,11 @@ def balanced_material(box_id: int) -> int:
     return box_id % len(RAW_MATERIALS)
 
 
+def refined_product(material: int) -> int:
+    """Product a refiner makes from a raw material, or -1 for anything else."""
+    return int(REFINE_PRODUCT.get(material, -1))
+
+
 def material_price(material: int) -> int:
     """Credits paid for one shipped product; 0 for anything that is not a product."""
     return int(MATERIAL_PRICE.get(material, 0))
@@ -113,6 +125,9 @@ __all__ = [
     "PRODUCTS",
     "RAW_MATERIALS",
     "RECIPES",
+    "REFINER_TICKS",
+    "REFINE_PRODUCT",
+    "refined_product",
     "REJECT_PENALTY",
     "VAN_AWAY",
     "VAN_CAPACITY",

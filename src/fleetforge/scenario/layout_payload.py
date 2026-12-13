@@ -13,17 +13,19 @@ from typing import Any
 
 from fleetforge.errors import ScenarioError
 from fleetforge.scenario.layout_validation import validate_layout
-from fleetforge.scenario.layouts import BeltSpec, Cell, LayoutSpec
+from fleetforge.scenario.layouts import BeltSpec, Cell, ClawSpec, LayoutSpec, ProcessorSpec
 
 
 def layout_to_dict(layout: LayoutSpec) -> dict[str, Any]:
     """Serializable form used by the API, the builder and episode folders."""
+    claws = layout.claw_specs()
     return {
         "id": layout.id,
         "grid": {"width": layout.width, "height": layout.height},
         "cells": {
             "infeed_buffer": list(layout.infeed_buffer),
             "infeed_pick": list(layout.infeed_pick),
+            "infeed_buffers": [list(cell) for cell in layout.infeed_buffers()],
             "infeed_picks": [list(cell) for cell in layout.pick_cells()],
             "belt_load": list(layout.belt_loads[0]),
             "belt_loads": [list(cell) for cell in layout.belt_loads],
@@ -32,6 +34,7 @@ def layout_to_dict(layout: LayoutSpec) -> dict[str, Any]:
             if len(layout.belts) > 1
             else [],
             "claw_base": list(layout.claw_base),
+            "claw_bases": [list(claw.base) for claw in claws],
             "staging": list(layout.staging),
             "staging_pick": list(layout.staging_pick),
             "staging_picks": [list(cell) for cell in layout.staging_pick_cells()],
@@ -45,8 +48,22 @@ def layout_to_dict(layout: LayoutSpec) -> dict[str, Any]:
                 "id": belt.id,
                 "path": [list(cell) for cell in belt.path],
                 "receives_from": belt.receives_from,
+                "merge_from": list(belt.merge_from),
             }
             for belt in layout.belts
+        ],
+        "claws": [
+            {"id": claw.id, "base": list(claw.base), "belt": claw.belt_index} for claw in claws
+        ],
+        "claw_belt": layout.claw_belt,
+        "processors": [
+            {
+                "id": processor.id,
+                "cell": list(processor.cell),
+                "belt": processor.belt_index,
+                "ticks": processor.ticks,
+            }
+            for processor in layout.processors
         ],
         "amr_starts": [list(cell) for cell in layout.amr_starts],
         "props": [{"kind": kind, "cell": list(cell)} for kind, cell in layout.props],
@@ -84,8 +101,27 @@ def layout_from_dict(data: dict[str, Any]) -> LayoutSpec:
             id=str(row["id"]),
             path=_cells(row["path"], f"layout.belts.{row.get('id', '?')}"),
             receives_from=row.get("receives_from"),
+            merge_from=tuple(str(name) for name in row.get("merge_from", [])),
         )
         for row in belts_raw
+    )
+    claws = tuple(
+        ClawSpec(
+            id=str(row.get("id", f"claw_{index + 1}")),
+            base=_cell(row["base"], "layout.claws"),
+            belt_index=int(row["belt"]),
+        )
+        for index, row in enumerate(data.get("claws", []))
+        if index > 0
+    )
+    processors = tuple(
+        ProcessorSpec(
+            id=str(row.get("id", f"refiner_{index}")),
+            cell=_cell(row["cell"], "layout.processors"),
+            belt_index=int(row["belt"]),
+            ticks=int(row.get("ticks", 8)),
+        )
+        for index, row in enumerate(data.get("processors", []))
     )
     layout = LayoutSpec(
         id=str(data.get("id", "custom")),
@@ -94,7 +130,7 @@ def layout_from_dict(data: dict[str, Any]) -> LayoutSpec:
         infeed_buffer=_cell(cells["infeed_buffer"], "layout.infeed_buffer"),
         infeed_pick=_cell(cells["infeed_pick"], "layout.infeed_pick"),
         infeed_picks=tuple(
-            _cell(cell, "layout.infeed_picks") for cell in cells.get("infeed_picks", [])[1:]
+            _cell(cell, "layout.infeed_picks") for cell in _list_from(cells, "infeed_picks")[1:]
         ),
         belt_loads=_load_cells(cells),
         belts=belts,
@@ -114,9 +150,32 @@ def layout_from_dict(data: dict[str, Any]) -> LayoutSpec:
         props=tuple(
             (str(row["kind"]), _cell(row["cell"], "layout.props")) for row in data.get("props", [])
         ),
+        extra_infeeds=tuple(
+            _cell(cell, "layout.cells.infeed_buffers")
+            for cell in _list_from(cells, "infeed_buffers")[1:]
+        ),
+        extra_claws=claws,
+        processors=processors,
+        claw_belt=_primary_claw_belt(data),
     )
     validate_layout(layout)
     return layout
+
+
+def _primary_claw_belt(data: dict[str, Any]) -> int | None:
+    """Belt index of claw 0 when the document states it (the builder always does)."""
+    rows = data.get("claws", [])
+    if rows and "belt" in rows[0]:
+        return int(rows[0]["belt"])
+    return None
+
+
+def _list_from(cells: dict[str, Any], name: str) -> list[Any]:
+    """Read a list field, falling back to the matching single-cell field."""
+    if name in cells:
+        return list(cells[name])
+    single = {"infeed_buffers": "infeed_buffer", "infeed_picks": "infeed_pick"}[name]
+    return [cells[single]] if single in cells else []
 
 
 def _load_cells(cells: dict[str, Any]) -> tuple[Cell, ...]:
@@ -127,7 +186,12 @@ def _load_cells(cells: dict[str, Any]) -> tuple[Cell, ...]:
 
 
 def register_layout(layout: LayoutSpec) -> str:
-    """Register a layout under a content id and return that id (idempotent)."""
+    """Register a layout under a content id and return that id (idempotent).
+
+    A layout read back from an episode folder already carries the id the episode recorded. That
+    id must resolve again even when the serializer gained fields since the episode was saved, so
+    a stored custom id wins over a freshly computed digest.
+    """
     from fleetforge.scenario.layouts import LAYOUTS
 
     payload = layout_to_dict(layout)
@@ -135,9 +199,11 @@ def register_layout(layout: LayoutSpec) -> str:
     digest = hashlib.sha256(
         json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("ascii")
     ).hexdigest()[:10]
-    layout_id = f"custom-{digest}"
-    if layout_id not in LAYOUTS:
-        LAYOUTS[layout_id] = replace(layout, id=layout_id)
+    computed = f"custom-{digest}"
+    layout_id = layout.id if layout.id.startswith("custom-") else computed
+    for candidate in {layout_id, computed}:
+        if candidate not in LAYOUTS:
+            LAYOUTS[candidate] = replace(layout, id=candidate)
     return layout_id
 
 

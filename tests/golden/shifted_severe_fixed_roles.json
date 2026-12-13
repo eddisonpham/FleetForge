@@ -1,54 +1,54 @@
 {
   "catalogue_version": "1.0.0",
-  "chain_digest": "31a08f1f03878e54c59960c3ead778abb03e270da56d42e7f171648524df231c",
+  "chain_digest": "1cb7d75ce2a440bb9ef15624d2ce8a4be8ff01639f11eda881da66b1605c3be9",
   "controller": "fixed_roles",
   "final_counters": {
-    "admitted": 78,
+    "admitted": 79,
     "arrivals": 87,
     "blocked_moves": 0,
-    "combined": 28,
-    "delivered": 28,
+    "combined": 29,
+    "delivered": 29,
     "dropped": 6,
-    "exit_supply": 72,
-    "exit_transfer": 57,
-    "exit_transport": 63,
+    "exit_supply": 73,
+    "exit_transfer": 58,
+    "exit_transport": 64,
     "grasp_failures": 0,
     "invalid_actions": 0,
-    "rejected": 9,
-    "shipped": 28
+    "rejected": 8,
+    "shipped": 29
   },
   "samples": [
     {
-      "state_hash": "8a730cc9f266e71a5720bf6492ed4390086f2519f77575f4ba30009864543c4e",
+      "state_hash": "0c21cd1d026bb5654d8e6cc434ed143437b73e5f4e5952fee6a942e4e038c53d",
       "tick": 0
     },
     {
-      "state_hash": "2f5883d3324e26d005cea354cfb6091877753ff55c081ef6c52a19e532628100",
+      "state_hash": "7bb9072f233615cdab96df9bf06414d3db739b735ba0b3e1078803ff9b2f904d",
       "tick": 100
     },
     {
-      "state_hash": "4650cb9c44a379cbd41ec992742fb8d30cea0e3ec847c1027ca6dd70252856c2",
+      "state_hash": "672720319bfd74aa52cd22872f6aa218cca7029416d38c1d9103f7f2fab4f849",
       "tick": 200
     },
     {
-      "state_hash": "ae43a3c1eee1463229a306dec0039a52ccae1d331683494b9700327150983989",
+      "state_hash": "b826be41fe7f649127f9a46918502205e252881af6baf83735f834f4800e4bd2",
       "tick": 300
     },
     {
-      "state_hash": "0b659e84489a0d7d77e7a36558364384a2e7fadf50ca17370e7012bdd5698377",
+      "state_hash": "93d6a7a86c7a77a4f7662fc5e4c0ebed632bffcda947a6abb25d5a0f275a277c",
       "tick": 400
     },
     {
-      "state_hash": "2c0d32bf60fc8070ce24bb97c0c8f2cce7e116835425dd4f1f3825faf138bf9a",
+      "state_hash": "eda9f749a2ace9d30302a83d84a1564b7f40862240469be3f467edf2f5764af3",
       "tick": 500
     },
     {
-      "state_hash": "afe6b2084e92c69d6c4e7ccf78f43a0728c9c296d7799a8875e8754e65aed9d2",
+      "state_hash": "57de7b17413fe7c1453faa3947d9564c8e9be4a848e87d82a309568307088fe7",
       "tick": 600
     }
   ],
   "scenario": "shifted_severe",
-  "scenario_hash": "5a06a7c4744d3e461444a5ae29f1ece96913c276b2a7780fcce26ed162da74f9",
+  "scenario_hash": "e0a243058c50fd7cef945b5d58ff46e00553fe021ae494baec5e8a7557f1e151",
   "schema_version": 1,
   "seeds": {
     "controller": 3,

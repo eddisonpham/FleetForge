@@ -14,7 +14,7 @@ def canonical_state(world: World) -> dict[str, Any]:
     return {
         "tick": int(world.tick),
         "counters": world.counters.as_dict(),
-        "infeed": [int(value) for value in world.infeed],
+        "infeeds": [[int(value) for value in queue] for queue in world.infeed_buffers],
         "belts": [
             {
                 "slots": [int(value) for value in belt.slots],
@@ -23,11 +23,24 @@ def canonical_state(world: World) -> dict[str, Any]:
             }
             for belt in world.belts
         ],
-        "claw": {
-            "phase": int(world.claw.phase),
-            "timer": int(world.claw.timer),
-            "held_box": int(world.claw.held_box),
-        },
+        "claws": [
+            {
+                "phase": int(claw.phase),
+                "timer": int(claw.timer),
+                "held_box": int(claw.held_box),
+            }
+            for claw in world.claws
+        ],
+        "processors": [
+            {
+                "id": processor.id,
+                "belt": int(processor.belt),
+                "box": int(processor.box),
+                "timer": int(processor.timer),
+                "broken": bool(processor.broken),
+            }
+            for processor in world.processors
+        ],
         "staging": [int(value) for value in world.staging],
         "assembler": [int(value) for value in world.assembler],
         "van": {
@@ -56,6 +69,7 @@ def canonical_state(world: World) -> dict[str, Any]:
             "amr_unavail": int(world.overlays.amr_unavail),
             "demand_mult": int(world.overlays.demand_mult),
             "sensor_mask": int(world.overlays.sensor_mask),
+            "machine_mask": int(world.overlays.machine_mask),
         },
         "active_events": sorted(int(value) for value in world.active_events),
     }

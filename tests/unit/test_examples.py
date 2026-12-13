@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from fleetforge.catalogue.entities import agent_names
 from fleetforge.controllers.registry import FACTORIES
 from fleetforge.scenario.layouts import layout_for
 from fleetforge.scenario.presets import preset_paths
@@ -12,9 +13,9 @@ THEMES = {"sunny", "sky", "mint", "coral", "grape", "lemon"}
 
 def test_the_examples_are_unique_and_valid() -> None:
     """T-EX-1: ids, plants and seeds are valid; a layout may host two runs."""
-    assert len(EXAMPLE_RUNS) == 13
-    assert len({entry.id for entry in EXAMPLE_RUNS}) == 13
-    assert {entry.layout for entry in EXAMPLE_RUNS} >= {"plant_hub", "plant_express"}
+    assert len(EXAMPLE_RUNS) == 9
+    assert len({entry.id for entry in EXAMPLE_RUNS}) == 9
+    assert {entry.layout for entry in EXAMPLE_RUNS} >= {"plant_hub", "plant_express", "plant_mega"}
     assert {entry.theme for entry in EXAMPLE_RUNS} == THEMES
     presets = set(preset_paths())
     for entry in EXAMPLE_RUNS:
@@ -23,6 +24,12 @@ def test_the_examples_are_unique_and_valid() -> None:
         assert entry.speed in (1, 2, 5, 10, 30)
         assert layout_for(entry.layout).amr_starts
         assert {"amr_0", "amr_1", "claw_0"} <= set(entry.controllers)
+        assert set(entry.controllers) == set(
+            agent_names(
+                len(layout_for(entry.layout).amr_starts),
+                len(layout_for(entry.layout).claw_specs()),
+            )
+        )
         assert set(entry.controllers.values()) <= set(FACTORIES)
 
 
@@ -49,7 +56,7 @@ def test_an_example_measures_its_profit_with_the_simulation() -> None:
 def test_example_rows_carry_the_product_mix_and_profit() -> None:
     """T-EX-3: every row the viewer reads carries the measured profit and shipments."""
     rows = example_rows()
-    assert len(rows) == 13
+    assert len(rows) == 9
     assert {row["id"] for row in rows} == {entry.id for entry in EXAMPLE_RUNS}
     for row in rows:
         assert isinstance(row["profit"], int)

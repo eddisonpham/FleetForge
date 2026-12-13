@@ -6,7 +6,17 @@ import copy
 from typing import Any
 
 from fleetforge.scenario.layouts import DEFAULT_LAYOUT, LayoutSpec
-from fleetforge.world.state import Amr, Belt, Box, Claw, Counters, Overlays, Van, World
+from fleetforge.world.state import (
+    Amr,
+    Belt,
+    Box,
+    Claw,
+    Counters,
+    Overlays,
+    Processor,
+    Van,
+    World,
+)
 
 
 def snapshot_world(world: World) -> World:
@@ -25,17 +35,21 @@ def to_dict(world: World) -> dict[str, Any]:
 
 
 def from_dict(data: dict[str, Any], layout: LayoutSpec | None = None) -> World:
-    """Rebuild a world from :func:`to_dict` output on the given layout."""
+    """Rebuild a world from :func:`to_dict` output on the given layout.
+
+    A snapshot written before spawn points and multiple claws existed has one ``infeed`` list and
+    one ``claw`` record; both forms load, so an old episode still replays.
+    """
+    infeed_buffers = data.get("infeeds")
+    if infeed_buffers is None:
+        infeed_buffers = [data.get("infeed", [])]
+    claws = data.get("claws")
+    if claws is None:
+        claws = [data.get("claw", {"phase": 0, "timer": 0, "held_box": -1})]
     return World(
         tick=int(data["tick"]),
         counters=Counters(**{key: int(value) for key, value in data["counters"].items()}),
-        infeed=[int(value) for value in data["infeed"]],
         belts=[_belt_from(row) for row in data["belts"]],
-        claw=Claw(
-            phase=int(data["claw"]["phase"]),
-            timer=int(data["claw"]["timer"]),
-            held_box=int(data["claw"]["held_box"]),
-        ),
         staging=[int(value) for value in data["staging"]],
         assembler=[int(value) for value in data["assembler"]],
         van=Van(
@@ -59,9 +73,36 @@ def from_dict(data: dict[str, Any], layout: LayoutSpec | None = None) -> World:
             )
             for box in data["boxes"]
         ],
-        overlays=Overlays(**{key: int(value) for key, value in data["overlays"].items()}),
+        overlays=Overlays(
+            **{
+                key: int(value)
+                for key, value in data["overlays"].items()
+                if key in Overlays.__dataclass_fields__
+            }
+        ),
         active_events=[int(value) for value in data["active_events"]],
         layout=layout or DEFAULT_LAYOUT,
+        infeed_buffers=[[int(value) for value in queue] for queue in infeed_buffers],
+        claws=[
+            Claw(
+                phase=int(claw["phase"]),
+                timer=int(claw["timer"]),
+                held_box=int(claw["held_box"]),
+            )
+            for claw in claws
+        ],
+        processors=[
+            Processor(
+                id=str(row["id"]),
+                belt=int(row["belt"]),
+                cell=(int(row["cell"][0]), int(row["cell"][1])),
+                ticks=int(row["ticks"]),
+                box=int(row["box"]),
+                timer=int(row["timer"]),
+                broken=bool(row["broken"]),
+            )
+            for row in data.get("processors", [])
+        ],
     )
 
 
@@ -77,7 +118,7 @@ def _as_mapping(world: World) -> dict[str, Any]:
     return {
         "tick": world.tick,
         "counters": world.counters.as_dict(),
-        "infeed": list(world.infeed),
+        "infeeds": [list(queue) for queue in world.infeed_buffers],
         "belts": [
             {
                 "slots": list(belt.slots),
@@ -86,11 +127,22 @@ def _as_mapping(world: World) -> dict[str, Any]:
             }
             for belt in world.belts
         ],
-        "claw": {
-            "phase": world.claw.phase,
-            "timer": world.claw.timer,
-            "held_box": world.claw.held_box,
-        },
+        "claws": [
+            {"phase": claw.phase, "timer": claw.timer, "held_box": claw.held_box}
+            for claw in world.claws
+        ],
+        "processors": [
+            {
+                "id": processor.id,
+                "belt": processor.belt,
+                "cell": list(processor.cell),
+                "ticks": processor.ticks,
+                "box": processor.box,
+                "timer": processor.timer,
+                "broken": processor.broken,
+            }
+            for processor in world.processors
+        ],
         "staging": list(world.staging),
         "assembler": list(world.assembler),
         "van": {
@@ -117,6 +169,7 @@ def _as_mapping(world: World) -> dict[str, Any]:
             "amr_unavail": world.overlays.amr_unavail,
             "demand_mult": world.overlays.demand_mult,
             "sensor_mask": world.overlays.sensor_mask,
+            "machine_mask": world.overlays.machine_mask,
         },
         "active_events": list(world.active_events),
     }

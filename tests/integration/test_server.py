@@ -32,7 +32,7 @@ def test_scenarios_endpoints(client: TestClient) -> None:
     listing = client.get("/api/scenarios")
     assert listing.status_code == 200
     names = [row["name"] for row in listing.json()]
-    assert "nominal" in names and len(names) == 10
+    assert "nominal" in names and len(names) == 11
     detail = client.get("/api/scenarios/nominal")
     assert detail.status_code == 200
     body = detail.json()
@@ -43,10 +43,10 @@ def test_scenarios_endpoints(client: TestClient) -> None:
 
 
 def test_session_creation_frame(client: TestClient) -> None:
-    """T-SRV-2: hello and a 54-entry first frame."""
+    """T-SRV-2: hello and a 70-entry first frame."""
     session_id, data = start(client)
     assert data["hello"]["type"] == "hello"
-    assert len(data["frame"]["state"]) == 59
+    assert len(data["frame"]["state"]) == 70
     status = client.get(f"/api/sessions/{session_id}").json()
     assert status["tick"] == 0
     assert client.delete(f"/api/sessions/{session_id}").status_code == 200
@@ -147,7 +147,7 @@ def test_save_and_episode_endpoints(client: TestClient, tmp_path: Path) -> None:
     frames = client.get(f"/api/episodes/{episode_id}/frames?start=0&stop=3").json()
     assert frames["total"] == int(episode.manifest["ticks"]) + 1
     assert len(frames["frames"]) == 3
-    assert len(frames["frames"][0]["state"]) == 59
+    assert len(frames["frames"][0]["state"]) == 70
 
     report = client.post(f"/api/episodes/{episode_id}/validate", json={"deep": False}).json()
     assert report["ok"] is True
@@ -182,8 +182,8 @@ def test_episode_index_and_examples(client: TestClient) -> None:
     assert client.get("/api/episodes?sort=nope").status_code == 400
 
     examples = client.get("/api/examples").json()
-    assert len(examples) == 13
-    assert {row["id"] for row in examples} >= {"first-shift", "dock-rush"}
+    assert len(examples) == 9
+    assert {row["id"] for row in examples} >= {"first-shift", "dual-claw"}
     for demo in examples:
         assert demo["profit"] == demo["revenue"] - demo["cost_total"]
         assert demo["shipped"] > 0
@@ -270,7 +270,7 @@ def test_custom_layout_round_trip(client: TestClient, tmp_path: Path) -> None:
         socket.send_json({"type": "set_speed", "speed": 30})
         socket.send_json({"type": "play"})
         frame = _wait_for_frame(socket, 8)
-        assert len(frame["state"]) == 59
+        assert len(frame["state"]) == 70
         socket.send_json({"type": "pause"})
     episode_id = client.post(f"/api/sessions/{session_id}/save").json()["episode_id"]
     folder = tmp_path / episode_id
@@ -321,7 +321,7 @@ def test_four_amr_layout_runs_and_records(client: TestClient, tmp_path: Path) ->
         socket.send_json({"type": "set_speed", "speed": 30})
         socket.send_json({"type": "play"})
         frame = _wait_for_frame(socket, 5)
-        assert len(frame["state"]) == 67, len(frame["state"])
+        assert len(frame["state"]) == 78, len(frame["state"])
         socket.send_json({"type": "pause"})
     assert session["hello"]["controllers"]["amr_3"] == "fixed_roles"
     episode_id = client.post(f"/api/sessions/{session_id}/save").json()["episode_id"]

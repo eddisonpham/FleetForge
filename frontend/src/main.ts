@@ -53,6 +53,7 @@ import { SessionSocket } from "./ws";
 const EVENT_TYPES = [
   "belt_slowdown",
   "belt_jam",
+  "machine_breakdown",
   "claw_grasp_failure",
   "claw_payload_drop",
   "amr_unavailable",
@@ -67,6 +68,7 @@ function targetsFor(type: string, layout: Layout | null): string[] {
   switch (type) {
     case "belt_slowdown":
     case "belt_jam":
+    case "machine_breakdown":
       return lines;
     case "claw_grasp_failure":
     case "claw_payload_drop":
@@ -404,10 +406,9 @@ async function applyDemo(demo: DemoPreset): Promise<void> {
   byId<HTMLInputElement>("seed").value = String(demo.seed);
   byId<HTMLSelectElement>("speed").value = String(demo.speed);
   await applyScenarioDetail();
-  for (const agent of ["amr_0", "amr_1", "claw_0"]) {
-    const select = byId<HTMLSelectElement>(`ctrl-${agent}`);
-    const wanted = demo.controllers[agent];
-    if (wanted && [...select.options].some((row) => row.value === wanted)) {
+  for (const [agent, wanted] of Object.entries(demo.controllers)) {
+    const select = document.getElementById(`ctrl-${agent}`) as HTMLSelectElement | null;
+    if (select && [...select.options].some((row) => row.value === wanted)) {
       select.value = wanted;
     }
   }
@@ -422,18 +423,50 @@ async function applyScenarioDetail(): Promise<void> {
     app.detail = detail;
     ensureScene(detail.layout, detail);
     const controllers = detail.controllers.map((row) => row.id);
-    for (const agent of ["amr_0", "amr_1", "claw_0"]) {
-      const select = byId<HTMLSelectElement>(`ctrl-${agent}`);
-      select.replaceChildren(...controllers.map((id) => option(id, controllerName(id))));
-      const preferred = detail.scenario.controllers?.[agent];
-      select.value = controllers.includes(preferred) ? preferred : "fixed_roles";
-    }
+    renderControllerFields(detail.layout, controllers, detail.scenario.controllers);
     setStatusNote(
       `${humanize(name)} · ${detail.scenario.horizon} ticks`,
     );
   } catch (error) {
     toast(String(error));
   }
+}
+
+function layoutAgents(layout: Layout): string[] {
+  const amrs = layout.amr_starts?.length ?? 2;
+  const claws = layout.claws?.length ?? 1;
+  return [
+    ...Array.from({ length: amrs }, (_, index) => `amr_${index}`),
+    ...Array.from({ length: claws }, (_, index) => `claw_${index}`),
+  ];
+}
+
+/** One controller select per agent of the floor, so a second claw is steerable too. */
+function renderControllerFields(
+  layout: Layout,
+  controllers: string[],
+  preferred: Record<string, string> | undefined,
+): void {
+  const host = document.getElementById("controller-fields") as HTMLDivElement | null;
+  if (!host) return;
+  host.replaceChildren(
+    ...layoutAgents(layout).map((agent) => {
+      const label = document.createElement("label");
+      label.className = "field";
+      const title = document.createElement("span");
+      title.textContent = agent.startsWith("claw_")
+        ? `Claw ${Number(agent.slice(5)) + 1}`
+        : `AMR ${Number(agent.slice(4)) + 1}`;
+      const select = document.createElement("select");
+      select.id = `ctrl-${agent}`;
+      select.dataset.agent = agent;
+      select.replaceChildren(...controllers.map((id) => option(id, controllerName(id))));
+      const wanted = preferred?.[agent];
+      select.value = wanted && controllers.includes(wanted) ? wanted : "fixed_roles";
+      label.append(title, select);
+      return label;
+    }),
+  );
 }
 
 function controllerName(id: string): string {
@@ -477,11 +510,12 @@ async function startSession(fromDemo = false, layout?: Layout | string): Promise
       observation_level: Number(byId<HTMLSelectElement>("level").value),
       seeds: seedPayload(),
     },
-    controllers: {
-      amr_0: byId<HTMLSelectElement>("ctrl-amr_0").value,
-      amr_1: byId<HTMLSelectElement>("ctrl-amr_1").value,
-      claw_0: byId<HTMLSelectElement>("ctrl-claw_0").value,
-    },
+    controllers: Object.fromEntries(
+      [...document.querySelectorAll<HTMLSelectElement>("[data-agent]")].map((select) => [
+        select.dataset.agent as string,
+        select.value,
+      ]),
+    ),
     backend: byId<HTMLSelectElement>("backend").value,
     human_wait: true,
   };
@@ -757,6 +791,7 @@ function eventName(type: string): string {
   const names: Record<string, string> = {
     belt_slowdown: "belt slows down",
     belt_jam: "belt jam",
+    machine_breakdown: "machine breakdown",
     claw_grasp_failure: "claw misses",
     claw_payload_drop: "box slips",
     amr_unavailable: "robot offline",

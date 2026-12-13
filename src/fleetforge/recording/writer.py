@@ -73,7 +73,7 @@ class Recorder:
         }
         self.state_rows = {}
         self.agent_rows = []
-        self.agents = agent_names(len(simulator.world.amrs))
+        self.agents = agent_names(len(simulator.world.amrs), len(simulator.world.claws))
         self.observe_state(simulator)
 
     def observe_state(self, simulator: Simulator, state_hash: str | None = None) -> None:

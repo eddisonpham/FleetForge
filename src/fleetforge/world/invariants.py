@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fleetforge.catalogue.entities import (
     COUNTER_NAMES,
-    INFEED_CAPACITY,
+    SPAWN_CAPACITY,
     STAGING_CAPACITY,
 )
 from fleetforge.catalogue.materials import ASSEMBLY_CAPACITY
@@ -17,8 +17,9 @@ HELD_PHASES = (2, 3, 4)
 def container_of(world: World, box_id: int) -> set[str]:
     """Every container holding the id (should be exactly one)."""
     found: set[str] = set()
-    if box_id in world.infeed:
-        found.add("infeed")
+    for index, queue in enumerate(world.infeed_buffers):
+        if box_id in queue:
+            found.add(f"infeed_{index}")
     if box_id in world.staging:
         found.add("staging")
     if box_id in world.assembler:
@@ -26,8 +27,12 @@ def container_of(world: World, box_id: int) -> set[str]:
     for index, belt in enumerate(world.belts):
         if box_id in belt.slots:
             found.add(f"belt_{index}")
-    if world.claw.held_box == box_id:
-        found.add("claw")
+    for index, claw in enumerate(world.claws):
+        if claw.held_box == box_id:
+            found.add(f"claw_{index}")
+    for processor in world.processors:
+        if processor.box == box_id:
+            found.add(f"processor_{processor.id}")
     for index, amr in enumerate(world.amrs):
         if amr.carrying == box_id:
             found.add(f"amr_{index}")
@@ -41,6 +46,7 @@ STATUS_CONTAINER = {
     3: "staging",
     4: "amr",
     7: "assembler",
+    10: "processor",
 }
 
 
@@ -68,7 +74,7 @@ def _check_boxes(world: World) -> list[str]:
     for index, box in enumerate(world.boxes):
         if box.id != index:
             problems.append(f"box id {box.id} out of order at index {index}")
-        if box.status not in range(10):
+        if box.status not in range(11):
             problems.append(f"box {box.id} has invalid status {box.status}")
         if box.processed not in (0, 1):
             problems.append(f"box {box.id} has invalid processed flag {box.processed}")
@@ -88,11 +94,17 @@ def _check_boxes(world: World) -> list[str]:
                 containers = {name for name in found if name.startswith("amr_")}
             elif expected == "belt":
                 containers = {name for name in found if name.startswith("belt_")}
+            elif expected == "infeed":
+                containers = {name for name in found if name.startswith("infeed_")}
+            elif expected == "claw":
+                containers = {name for name in found if name.startswith("claw_")}
+            elif expected == "processor":
+                containers = {name for name in found if name.startswith("processor_")}
             else:
                 containers = found
             if not containers:
                 problems.append(f"box {box.id} (status {box.status}) is in no container")
-            elif containers != found or expected not in ("amr", "belt") and found != {expected}:
+            elif containers != found:
                 problems.append(
                     f"box {box.id} status {box.status} disagrees with container {sorted(found)}"
                 )
@@ -103,20 +115,26 @@ def _check_boxes(world: World) -> list[str]:
 
 def _check_containers(world: World) -> list[str]:
     problems: list[str] = []
-    if len(world.infeed) > INFEED_CAPACITY:
-        problems.append("infeed over capacity")
+    for index, queue in enumerate(world.infeed_buffers):
+        if len(queue) > SPAWN_CAPACITY:
+            problems.append(f"infeed_{index} over capacity")
     if len(world.staging) > STAGING_CAPACITY:
         problems.append("staging over capacity")
     if len(world.assembler) > ASSEMBLY_CAPACITY:
         problems.append("assembler over capacity")
     if len(world.belts) != len(world.layout.belts):
         problems.append("belt list disagrees with the layout")
+    if len(world.claws) != len(world.layout.claw_specs()):
+        problems.append("claw list disagrees with the layout")
+    if len(world.processors) != len(world.layout.processors):
+        problems.append("refiner list disagrees with the layout")
     seen: dict[int, str] = {}
     places: list[tuple[str, list[int]]] = [
-        ("infeed", world.infeed),
+        *((f"infeed_{index}", queue) for index, queue in enumerate(world.infeed_buffers)),
         ("staging", world.staging),
         ("assembler", world.assembler),
         *((f"belt_{index}", belt.slots) for index, belt in enumerate(world.belts)),
+        *((f"processor_{processor.id}", [processor.box]) for processor in world.processors),
     ]
     for name, container in places:
         for value in container:
@@ -146,15 +164,15 @@ def _check_amrs(world: World) -> list[str]:
 
 def _check_claw(world: World) -> list[str]:
     problems: list[str] = []
-    claw = world.claw
-    if claw.phase not in range(5):
-        problems.append(f"claw phase {claw.phase} out of range")
-    if claw.timer < 0:
-        problems.append("claw timer is negative")
-    if claw.phase in HELD_PHASES and claw.held_box < 0:
-        problems.append("claw phase implies a held box but held_box is -1")
-    if claw.phase not in HELD_PHASES and claw.held_box != -1:
-        problems.append("claw holds a box in a phase that forbids it")
+    for index, claw in enumerate(world.claws):
+        if claw.phase not in range(5):
+            problems.append(f"claw_{index} phase {claw.phase} out of range")
+        if claw.timer < 0:
+            problems.append(f"claw_{index} timer is negative")
+        if claw.phase in HELD_PHASES and claw.held_box < 0:
+            problems.append(f"claw_{index} phase implies a held box but held_box is -1")
+        if claw.phase not in HELD_PHASES and claw.held_box != -1:
+            problems.append(f"claw_{index} holds a box in a phase that forbids it")
     return problems
 
 
@@ -194,6 +212,11 @@ def _check_belts(world: World) -> list[str]:
             problems.append(f"{name} speed {belt.speed} outside 0..1000")
         if belt.progress < 0:
             problems.append(f"{name} progress is negative")
+    for processor in world.processors:
+        if processor.box >= len(world.boxes):
+            problems.append(f"refiner {processor.id} holds unknown box {processor.box}")
+        if not processor.broken and processor.timer < 0:
+            problems.append(f"refiner {processor.id} has a negative timer")
     return problems
 
 

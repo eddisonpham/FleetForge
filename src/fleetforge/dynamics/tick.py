@@ -1,4 +1,4 @@
-"""Tick assembly in the exact order of docs/04 section 6 (steps 1 to 7)."""
+"""Tick assembly in the exact order of docs/04 section 6 (steps 1 to 8)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from fleetforge.catalogue.entities import agent_names
 from fleetforge.dynamics.amr import resolve_amr
 from fleetforge.dynamics.assembly import update_assembly
-from fleetforge.dynamics.belts import advance_belts
+from fleetforge.dynamics.belts import advance_belts, update_processors
 from fleetforge.dynamics.claw import update_claw
 from fleetforge.dynamics.demand import apply_demand
 from fleetforge.dynamics.masks import masks
@@ -36,7 +36,7 @@ class StepOutcome:
 def sanitize(world: World, actions: dict[str, int]) -> tuple[list[int], list[bool], list[bool]]:
     """Force invalid and unavailable actions to NOOP; report mask validity and penalties."""
     current = masks(world)
-    names = agent_names(len(world.amrs))
+    names = agent_names(len(world.amrs), len(world.claws))
     executed: list[int] = []
     valid: list[bool] = []
     penalized: list[bool] = []
@@ -45,7 +45,7 @@ def sanitize(world: World, actions: dict[str, int]) -> tuple[list[int], list[boo
         mask = current[agent]
         in_range = 0 <= action < len(mask)
         action_valid = in_range and mask[action]
-        index = int(agent.split("_", 1)[1]) if agent != "claw_0" else -1
+        index = -1 if agent.startswith("claw_") else int(agent.split("_", 1)[1])
         unavailable = index >= 0 and bool((world.overlays.amr_unavail >> index) & 1)
         chosen = action if in_range and action_valid else NOOP
         if unavailable:
@@ -61,21 +61,23 @@ def sanitize(world: World, actions: dict[str, int]) -> tuple[list[int], list[boo
 def apply_tick(
     world: World, scenario: Scenario, world_seed: int, actions: dict[str, int]
 ) -> StepOutcome:
-    """Run steps 1 to 7 of the tick contract, mutating ``world`` in place."""
+    """Run the tick contract in order, mutating ``world`` in place."""
     before = world.counters.as_dict()
     executed, valid, penalized = sanitize(world, actions)
     world.counters.bump("invalid_actions", sum(1 for flag in penalized if flag))
 
-    names = agent_names(len(world.amrs))
+    names = agent_names(len(world.amrs), len(world.claws))
     harness = dict(zip(names, executed, strict=True))
 
     apply_demand(world, scenario, world_seed)
-    update_claw(world, harness["claw_0"], world_seed)
+    for index in range(len(world.claws)):
+        update_claw(world, index, harness[f"claw_{index}"], world_seed)
     update_assembly(world)
     for index in range(len(world.amrs)):
         resolve_amr(world, index, harness[f"amr_{index}"])
     update_van(world)
     advance_belts(world)
+    update_processors(world)
 
     components = reward_components(world, before, penalized)
     world.tick += 1

@@ -21,6 +21,7 @@ CLAW_TYPES = (2, 3)
 AMR_TYPE = 4
 DEMAND_TYPE = 5
 SENSOR_TYPE = 6
+MACHINE_TYPE = 7
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,8 +116,12 @@ class TargetSpace:
         return target if 0 <= target < self.belt_count else None
 
     def eligible(self, type_index: int) -> tuple[int, ...]:
-        """Targets a generated event of this type may pick (docs/06 section 4)."""
-        if type_index in CONVEYOR_TYPES:
+        """Targets a generated event of this type may pick (docs/06 section 4).
+
+        A machine breakdown names a conveyor line: every refiner on that line stops together, so
+        no extra target kind is needed and a scenario written for a belt keeps working.
+        """
+        if type_index in CONVEYOR_TYPES or type_index == MACHINE_TYPE:
             return tuple(range(self.belt_count))
         if type_index in CLAW_TYPES:
             return (self.claw,)
@@ -156,6 +161,7 @@ __all__ = [
     "DEFAULT_BELT_COUNT",
     "DEFAULT_SPACE",
     "DEMAND_TYPE",
+    "MACHINE_TYPE",
     "SENSOR_TYPE",
     "TargetSpace",
     "UnknownTarget",

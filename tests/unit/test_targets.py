@@ -90,17 +90,17 @@ def test_stage_roots_follow_the_new_indices() -> None:
 
 def test_a_human_fault_reaches_the_third_line() -> None:
     """T-DIS-11: injecting on line 2 slows line 2 only."""
-    simulator = Simulator(plant_scenario("plant_l_shape"))
+    simulator = Simulator(plant_scenario("plant_hub"))
     assert len(simulator.world.belts) == 3
     simulator.inject_event("belt_slowdown", "belt_2", 10, 500)
     assert [belt.speed for belt in simulator.world.belts] == [1000, 1000, 500]
-    alias = Simulator(plant_scenario("plant_l_shape"))
+    alias = Simulator(plant_scenario("plant_hub"))
     alias.inject_event("belt_jam", "belt_b", 10)
     assert [belt.speed for belt in alias.world.belts] == [1000, 1000, 0]
 
 
 def test_an_unknown_line_is_rejected() -> None:
-    simulator = Simulator(plant_scenario("plant_l_shape"))
+    simulator = Simulator(plant_scenario("plant_hub"))
     with pytest.raises(InjectionError) as caught:
         simulator.inject_event("belt_jam", "belt_3", 10)
     assert caught.value.reason == "ineligible_target"

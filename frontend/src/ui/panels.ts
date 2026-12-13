@@ -183,11 +183,16 @@ function emptyAgents(): HTMLElement {
 }
 
 function describe(agent: string, state: SimState, frame: Frame | null): string {
-  if (agent === "claw_0") {
-    const held = state.clawHeld >= 0 ? `holding box ${state.clawHeld}` : "empty";
+  if (agent.startsWith("claw_")) {
+    const claw = state.claws[Number(agent.split("_")[1])] ?? {
+      phase: state.clawPhase,
+      timer: state.clawTimer,
+      held: state.clawHeld,
+    };
+    const held = claw.held >= 0 ? `holding box ${claw.held}` : "empty";
     const action = frame?.actions?.[agent];
     const note = action?.valid === false ? " · move blocked" : "";
-    return `${clawPhaseLabel(state.clawPhase)} · ${held}${note}`;
+    return `${clawPhaseLabel(claw.phase)} · ${held}${note}`;
   }
   const index = agent.startsWith("amr_") ? Number(agent.split("_")[1]) : 0;
   const amr = state.amrs[index];

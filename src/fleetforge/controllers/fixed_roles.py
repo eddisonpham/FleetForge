@@ -14,7 +14,7 @@ class PostWorker(Controller):
     source = "scripted"
 
     def act(self, obs: list[int], mask: list[bool], tick: int) -> int:
-        if self.agent_id == "claw_0":
+        if self.agent_id.startswith("claw_"):
             return self._claw_action(mask)
         position = (obs[1], obs[2])
         carrying = obs[3]
@@ -24,10 +24,17 @@ class PostWorker(Controller):
                 return self.advance(self.pad_goal(position), position, mask, carrying)
             if carrying == 1:
                 return self.advance(self.nearest_supply(position), position, mask, carrying)
+            # Every post has an owner: the spare crew waits on its own bay, never on a station
+            # cell where it would block a taker.
+            home = f"start_{self.agent_index}"
+            if home in self.static_map.goals:
+                return self.advance(home, position, mask, carrying)
             self.stalled = 0
-            return 0  # every post has an owner; keep the hand-off corridors clear
+            return 0
         if not carrying:
-            if mask[AMR_PICK]:
+            # Take only from this post's own station. Grabbing stock at another taker's pickup
+            # sends two loaded robots through the same narrow staging pocket, head-on.
+            if mask[AMR_PICK] and position == self.static_map.goal_cell(post.pickup):
                 self.stalled = 0
                 return AMR_PICK
             return self.advance(post.pickup, position, mask, carrying)

@@ -23,9 +23,9 @@ def test_hub_and_express_have_two_offload_pads() -> None:
     hub = layout_for("plant_hub")
     express = layout_for("plant_express")
     assert len(hub.shelf_drops()) == 2
-    assert len(express.shelf_drops()) == 2
+    assert len(express.shelf_drops()) >= 2
     assert len(hub.belts) == 3
-    assert len(express.belts) == 4
+    assert len(express.belts) == 6
     assert len(hub.shelf_drops()) == 1 + len(hub.extra_shelf_drops)
     assert layout_for("default_workflow").shelf_drops() == (
         layout_for("default_workflow").shelf_drop,

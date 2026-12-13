@@ -53,6 +53,8 @@ def goal_cells(layout: LayoutSpec) -> dict[str, Cell]:
         goals[f"shelf_drop_{index}"] = cell
     for index, cell in enumerate(layout.staging_pick_cells()):
         goals[f"staging_pick_{index}"] = cell
+    for index, cell in enumerate(layout.amr_starts):
+        goals[f"start_{index}"] = cell
     goals["belt_load"] = layout.belt_loads[0]
     return goals
 
@@ -86,8 +88,13 @@ class StaticMap:
 
     @property
     def lanes(self) -> tuple[tuple[str, str], ...]:
-        """Pair the pickup and load goal of every supply lane."""
-        return tuple(zip(self.pickups, self.supply, strict=True))
+        """Pair every load goal with a pickup goal, sharing pickups when lanes outnumber them."""
+        if not self.pickups:
+            return ()
+        return tuple(
+            (self.pickups[index % len(self.pickups)], drop)
+            for index, drop in enumerate(self.supply)
+        )
 
     def nearest_pad(self, position: Cell) -> str:
         """The offload pad closest to ``position`` (the primary pad on a tie)."""
@@ -146,7 +153,7 @@ class Controller:
         self.agent_id = agent_id
         self.static_map = static_map
         self.seed = seed
-        self.agent_index = int(agent_id.split("_", 1)[1]) if agent_id != "claw_0" else -1
+        self.agent_index = -1 if agent_id.startswith("claw_") else int(agent_id.split("_", 1)[1])
         self.fleet_size = 0
         self.stalled = 0
 

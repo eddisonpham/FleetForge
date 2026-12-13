@@ -72,7 +72,7 @@ def run_episode(
 ) -> EpisodeResult:
     """Run one episode to the horizon with the given controllers."""
     layout = layout_for(scenario.layout)
-    names = agent_names(len(layout.amr_starts))
+    names = agent_names(len(layout.amr_starts), len(layout.claw_specs()))
     supplied: dict[str, str] | str = controllers or scenario.controllers or "fixed_roles"
     if isinstance(supplied, dict):
         assignment: dict[str, str] | str = {

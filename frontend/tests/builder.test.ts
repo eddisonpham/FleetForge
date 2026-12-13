@@ -36,10 +36,15 @@ describe("floor builder", () => {
 
   it("sends a second supply lane with its own pickup and load cell", () => {
     const draft = defaultDraft();
+    draft.singles.infeed_buffer_2 = [0, 6];
     draft.singles.infeed_pick_2 = [1, 6];
     draft.singles.belt_load_2 = [6, 9];
     expect(validateDraft(draft)).toEqual([]);
     const layout = draftToLayout(draft);
+    expect(layout.cells.infeed_buffers).toEqual([
+      [1, 5],
+      [0, 6],
+    ]);
     expect(layout.cells.infeed_picks).toEqual([
       [2, 5],
       [1, 6],
@@ -54,12 +59,13 @@ describe("floor builder", () => {
     const draft = defaultDraft();
     draft.singles.belt_load_2 = [6, 9];
     expect(validateDraft(draft)).toContain(
-      "A second supply lane needs both infeed pick 2 and belt load 2.",
+      "A second loaded lane needs both infeed pick 2 and belt load 2.",
     );
   });
 
   it("puts belt load 2 next to conveyor 2", () => {
     const draft = defaultDraft();
+    draft.singles.infeed_buffer_2 = [0, 6];
     draft.singles.infeed_pick_2 = [1, 6];
     draft.singles.belt_load_2 = [12, 3];
     expect(validateDraft(draft)).toContain(

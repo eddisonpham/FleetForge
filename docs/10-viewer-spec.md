@@ -41,9 +41,19 @@ frontend/
   - Legend: one chip per material (three raw, six products). The product chips show the count made so far in the current frame and update live; in replay they show the recorded product mix. The example run cards show each run's measured net profit.
   - Delivery van: a white truck with a blue stripe and one crate per loaded product. It waits off the floor and slides into the dock beside the shelf while it is docked (state `van_phase`).
   - Belts: box positions from slot indices, interpolated along the belt using the progress value so motion looks continuous at belt speed.
-  - Claw arm: pose by phase: IDLE raised over the base, ACQUIRING lowering toward belt B slot 4, HOLDING raised with the box, TRANSFERRING swinging toward staging, RELEASING lowering over staging.
+  - Claw arms: one gantry and carriage per claw station, each drawn over its own base and animated by that claw's phase (IDLE raised, ACQUIRING lowering toward its line's final slot, HOLDING raised with the box, TRANSFERRING swinging toward staging, RELEASING lowering over staging).
   - AMRs: low rounded body with a colored stripe (amr_0 teal, amr_1 purple) and a marker for human control. Position interpolates between frames over one tick duration.
-- Disruption indication (privileged overlay, toggle "Show hidden faults", default on): a pulsing colored ring or tint on the affected entity: belts orange (slowdown) or red (jam), claw yellow, AMR gray with a red cross, demand surge as a banner over the infeed, sensor dropout as a dashed outline on the affected agents. When the toggle is off the scene shows only physical consequences (stopped boxes, idle AMRs).
+- Disruption indication (privileged overlay, toggle "Show hidden faults", default on): a pulsing colored ring or tint on the affected entity: belts orange (slowdown) or red (jam), claw yellow, AMR gray with a red cross, refiner amber on a machine breakdown, demand surge as a banner over the infeed, sensor dropout as a dashed outline on the affected agents. When the toggle is off the scene shows only physical consequences (stopped boxes, idle AMRs).
+
+## 2.1 Factory floors
+
+The scene is layout-driven, not fixed to the default floor:
+
+- Every spawn point gets its own buffer and pickup pad, so a three-spawn plant shows three queues.
+- Every claw station gets its own gantry and carriage; two claws unload two lines at once.
+- A refiner is drawn as a warm machine housing on its belt cell, with a status lamp. While a `machine_breakdown` event is active the housing tints amber; the boxes behind it stop, which is the visible shutdown.
+- A merge is drawn as the receiving line's entry cell where two lines meet. Boxes are placed from their own line's slots, so a collision that keeps one box at the end of its source line is visible.
+- The privileged vector carries explicit counts for spawns, claws and refiners (docs/09 section 3). The decoder reads those counts, so no floor needs a hard-coded state length and a custom floor renders the same way as a shipped plant.
 - Performance: fewer than 150 meshes in total; reuse geometries and materials; one render per animation frame; no shadows beyond a simple blob shadow plane. Target 60 frames per second on a laptop.
 
 ## 3. Panels
@@ -88,7 +98,7 @@ Every control reflects what the server can honour right now (D-053):
 ## 6. Quality bar
 
 - No console errors or unhandled promise rejections in normal operation.
-- All state decoding (the privileged vector of docs/09 section 3, whose length follows the layout's belt and AMR counts, rejecting any other length), layout mapping, keyboard mapping and protocol message construction are pure functions covered by vitest tests.
+- All state decoding (the privileged vector of docs/09 section 3, read from its explicit block counts and rejecting a vector that ends before the overlay block), layout mapping, keyboard mapping and protocol message construction are pure functions covered by vitest tests.
 - Responsive from 1280 px wide; panels collapse below that.
 - Basic accessibility: buttons are real buttons with labels, focus order is logical, status text is not color-only.
 - Works in current Chromium and Firefox.

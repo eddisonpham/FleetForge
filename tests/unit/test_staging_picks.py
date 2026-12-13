@@ -23,11 +23,14 @@ def _scenario(layout_id: str):
     return build_scenario(raw)
 
 
-def test_every_plant_has_a_second_staging_pick() -> None:
-    """Every shipped plant offers two takeaway posts and two pads."""
-    for name, layout in PLANT_LAYOUTS.items():
+def test_the_busy_plants_have_a_second_staging_pick() -> None:
+    """Every plant with a two-taker crew offers two takeaway posts and two pads."""
+    for name in ("plant_hub", "plant_refinery", "plant_express", "plant_mega"):
+        layout = PLANT_LAYOUTS[name]
         assert len(layout.staging_pick_cells()) == 2, name
-        assert len(layout.shelf_drops()) == 2, name
+        assert len(layout.shelf_drops()) >= 2, name
+    starter = PLANT_LAYOUTS["plant_starter"]
+    assert len(starter.staging_pick_cells()) == 1
 
 
 def test_extra_staging_picks_touch_the_staging_cell() -> None:

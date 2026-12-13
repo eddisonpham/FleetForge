@@ -101,19 +101,39 @@ export function boxesFromState(
       boxes.push({ id, x, y, z: 0.4, status: 1, material, product: material >= 3 });
     });
   });
-  const [ix, iy] = layout.cells.infeed_buffer;
-  state.infeedIds.forEach((id, index) => {
-    const material = materialOf(id);
-    boxes.push({
-      id,
-      x: ix + index * 0.16,
-      y: iy,
-      z: 0.42,
-      status: 0,
-      material,
-      product: material >= 3,
+  const buffers = layout.cells.infeed_buffers ?? [layout.cells.infeed_buffer];
+  const queues = state.infeeds ?? [];
+  if (queues.length > 0) {
+    queues.forEach((queue, spawn) => {
+      const [ix, iy] = buffers[spawn] ?? layout.cells.infeed_buffer;
+      queue.ids.forEach((id, index) => {
+        const material = materialOf(id);
+        boxes.push({
+          id,
+          x: ix + index * 0.16,
+          y: iy,
+          z: 0.42,
+          status: 0,
+          material,
+          product: material >= 3,
+        });
+      });
     });
-  });
+  } else {
+    const [ix, iy] = layout.cells.infeed_buffer;
+    state.infeedIds.forEach((id, index) => {
+      const material = materialOf(id);
+      boxes.push({
+        id,
+        x: ix + index * 0.16,
+        y: iy,
+        z: 0.42,
+        status: 0,
+        material,
+        product: material >= 3,
+      });
+    });
+  }
   const [sx, sy] = layout.cells.staging;
   state.stagingIds.forEach((id, index) => {
     const material = materialOf(id);
@@ -141,19 +161,35 @@ export function boxesFromState(
       });
     }
   });
-  if (state.clawHeld >= 0) {
-    const [cx, cy] = layout.cells.claw_base;
-    const material = materialOf(state.clawHeld);
+  state.claws.forEach((claw, index) => {
+    if (claw.held < 0) return;
+    const base = layout.claws?.[index]?.base ?? layout.cells.claw_bases?.[index] ?? layout.cells.claw_base;
+    const material = materialOf(claw.held);
     boxes.push({
-      id: state.clawHeld,
-      x: cx,
-      y: cy,
+      id: claw.held,
+      x: base[0],
+      y: base[1],
       z: 1.15,
       status: 2,
       material,
       product: material >= 3,
     });
-  }
+  });
+  state.processorStates.forEach((processor, index) => {
+    if (processor.box < 0) return;
+    const cell = layout.processors?.[index]?.cell;
+    if (!cell) return;
+    const material = materialOf(processor.box);
+    boxes.push({
+      id: processor.box,
+      x: cell[0],
+      y: cell[1],
+      z: 0.52,
+      status: 10,
+      material,
+      product: false,
+    });
+  });
   return boxes;
 }
 

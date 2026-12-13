@@ -8,7 +8,10 @@ from fleetforge.errors import ScenarioError
 from fleetforge.scenario.layouts import layout_for, validate_layout
 from fleetforge.scenario.models import Band, Scenario, ScriptedEvent, severity_range
 
-AGENT_IDS = ("amr_0", "amr_1", "amr_2", "amr_3", "claw_0")
+AGENT_IDS = (
+    *(f"amr_{index}" for index in range(6)),
+    *(f"claw_{index}" for index in range(3)),
+)
 
 
 def validate_cross_fields(scenario: Scenario) -> None:
