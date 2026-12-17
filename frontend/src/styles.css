@@ -1092,6 +1092,7 @@ summary:focus-visible {
   font-size: 12px;
   font-weight: 500;
   box-shadow: 0 8px 24px rgba(16, 24, 40, 0.14);
+  cursor: pointer;
   z-index: 80;
 }
 

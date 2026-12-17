@@ -137,6 +137,10 @@ let activeDemo: string | null = null;
 let closeDemoDrawer: () => void = () => {};
 let replayMaterials = new Map<number, number>();
 let replayMix: Record<string, number> | undefined;
+// Live view kept aside while the replay panel scrubs or shows another floor.
+let liveFrame: Frame | null = null;
+let livePrevious: Frame | null = null;
+const liveEvents = new Map<number, EventRecord>();
 
 /** Enable only the controls the current state can honour, so no click is a silent no-op. */
 function syncControls(): void {
@@ -158,7 +162,7 @@ function syncControls(): void {
     save: state.save,
     start: state.start,
     "inj-submit": state.inject,
-    "load-episode": state.load,
+    "load-episode": state.load && app.mode === "replay" && app.episodes.length > 0,
   };
   for (const [id, enabled] of Object.entries(buttons)) {
     const element = document.getElementById(id) as HTMLButtonElement | null;
@@ -169,6 +173,11 @@ function syncControls(): void {
   byId<HTMLButtonElement>("start").textContent = app.busy.start ? "Starting…" : "Start session";
   for (const card of document.querySelectorAll<HTMLButtonElement>("#demo-cards .demo-card")) {
     card.disabled = !state.demos;
+  }
+  const replayReady = app.mode === "replay" && app.replay.id !== null;
+  for (const id of ["replay-back", "replay-forward", "replay-play", "verify", "cf-run"]) {
+    const element = document.getElementById(id) as HTMLButtonElement | null;
+    if (element) element.disabled = !replayReady;
   }
   const hint = byId<HTMLSpanElement>("guard-hint");
   if (hint) {
@@ -207,6 +216,15 @@ function episodeMaterials(detail: EpisodeDetail): Map<number, number> {
     if (Number.isFinite(id) && Number.isFinite(material)) map.set(id, material);
   }
   return map;
+}
+
+/** Events of a recorded episode keyed by id, for the log and timeline. */
+function episodeEventMap(detail: EpisodeDetail): Map<number, EventRecord> {
+  return new Map(
+    (detail.events as unknown as EventRecord[])
+      .filter((event) => Number.isFinite(Number(event.event_id)))
+      .map((event) => [Number(event.event_id), event]),
+  );
 }
 
 /** Products made per recipe from a recorded summary. */
@@ -297,7 +315,11 @@ async function boot(): Promise<void> {
     const target = event.target as HTMLElement;
     const card = target.closest<HTMLElement>(".agent-card");
     if (!card?.dataset.agent) return;
-    if (!app.sessionId || app.mode !== "live") {
+    if (app.mode !== "live") {
+      toast("Switch to Live to take control.");
+      return;
+    }
+    if (!app.sessionId) {
       toast("Start a session first.");
       return;
     }
@@ -331,6 +353,12 @@ async function boot(): Promise<void> {
   window.addEventListener("pagehide", () => {
     if (app.sessionId) closeSessionOnUnload(app.sessionId);
   });
+  window.addEventListener("beforeunload", (event) => {
+    if (app.sessionId && app.frame && app.frame.tick > 0 && app.savedTick === null) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+  });
   window.setInterval(() => {
     if (app.mode === "live" && app.hello) updateTickReadout();
   }, 120);
@@ -357,15 +385,20 @@ function setupDemoDrawer(): void {
   const drawer = byId<HTMLElement>("demo-drawer");
   const backdrop = byId<HTMLElement>("demo-backdrop");
   const close = (): void => {
+    const wasOpen = drawer.classList.contains("open");
     drawer.classList.remove("open");
     drawer.setAttribute("aria-hidden", "true");
     backdrop.hidden = true;
+    byId("open-demos").setAttribute("aria-expanded", "false");
+    if (wasOpen) byId<HTMLButtonElement>("open-demos").focus();
   };
   closeDemoDrawer = close;
   byId("open-demos").addEventListener("click", () => {
     drawer.classList.add("open");
     drawer.setAttribute("aria-hidden", "false");
     backdrop.hidden = false;
+    byId("open-demos").setAttribute("aria-expanded", "true");
+    byId<HTMLButtonElement>("close-demos").focus();
   });
   byId("close-demos").addEventListener("click", close);
   backdrop.addEventListener("click", close);
@@ -477,6 +510,7 @@ function controllerName(id: string): string {
     fixed_roles: "crew",
     greedy_nearest: "nearest first",
     recovery_aware: "cautious",
+    pibt: "cooperative",
     human: "you drive",
   };
   return names[id] ?? id;
@@ -586,6 +620,10 @@ function handleMessage(message: Record<string, unknown>): void {
   }
   if (kind === "frame") {
     const frame = message as unknown as Frame;
+    livePrevious = liveFrame;
+    liveFrame = frame;
+    for (const event of frame.events_new ?? []) liveEvents.set(event.event_id, event);
+    if (app.mode !== "live") return;
     app.previous = app.frame;
     app.frame = frame;
     for (const event of frame.events_new ?? []) app.events.set(event.event_id, event);
@@ -665,17 +703,78 @@ function showFaults(): boolean {
 
 function render(): void {
   const state = app.frame ? safeDecode(app.frame.state) : null;
+  const hello = activeHello();
   if (state) {
     renderMetrics(state, app.frame?.active_events.length ?? 0, app.frame?.economics);
-    renderTimeline([...app.events.values()], app.hello?.scenario.horizon ?? 600, state.tick);
+    renderTimeline([...app.events.values()], activeHorizon(), state.tick);
   } else {
     renderPlaceholderMetrics();
   }
-  renderAgents(app.hello, app.frame, state, app.controlled, app.activeAgent);
+  renderAgents(
+    hello,
+    app.frame,
+    state,
+    app.mode === "live" ? app.controlled : [],
+    app.mode === "live" ? app.activeAgent : null,
+  );
   renderEventLog([...app.events.values()]);
   renderLegend(app.mode === "replay" ? replayMix : app.frame?.products);
   updateTickReadout();
   syncControls();
+}
+
+/** Hello used by the panels: the live session, or the loaded episode's own fleet. */
+function activeHello(): Hello | null {
+  if (app.mode === "replay" && app.replay.episode) return replayHello(app.replay.episode);
+  return app.hello;
+}
+
+function activeHorizon(): number {
+  if (app.mode === "replay" && app.replay.episode) {
+    return Number(app.replay.episode.manifest.horizon ?? 600);
+  }
+  return app.hello?.scenario.horizon ?? 600;
+}
+
+/** Build the panel fleet of a recorded episode from its manifest controllers. */
+function replayHello(detail: EpisodeDetail): Hello | null {
+  const raw = (detail.manifest.controllers ?? {}) as Record<string, unknown>;
+  const agents = Object.keys(raw);
+  if (agents.length === 0) return app.hello;
+  const controllers: Record<string, string> = {};
+  for (const agent of agents) {
+    const value = raw[agent];
+    if (typeof value === "string") {
+      controllers[agent] = value;
+    } else if (typeof value === "object" && value && "id" in value) {
+      controllers[agent] = String((value as { id?: unknown }).id ?? "fixed_roles");
+    } else {
+      controllers[agent] = "fixed_roles";
+    }
+  }
+  const base = app.hello;
+  const layout = detail.layout ?? base?.layout;
+  if (!layout) return base;
+  return {
+    type: "hello",
+    session_id: "",
+    layout,
+    scenario: base?.scenario ?? {
+      name: String(detail.manifest.scenario_name ?? "episode"),
+      tier: String(detail.manifest.tier ?? "nominal"),
+      horizon: Number(detail.manifest.horizon ?? 600),
+      observation_level: Number(detail.manifest.observation_level ?? 1),
+      seeds: {},
+      hash: "",
+    },
+    agents,
+    controllers,
+    human_agents: [],
+    speed: 5,
+    human_wait: false,
+    backend: String(detail.manifest.backend ?? "python"),
+    assumptions_note: "",
+  };
 }
 
 function safeDecode(state: number[]) {
@@ -697,11 +796,23 @@ function resetTimeline(): void {
   app.events.clear();
   app.running = false;
   app.savedTick = null;
+  liveFrame = null;
+  livePrevious = null;
+  liveEvents.clear();
   render();
+}
+
+function isModalOpen(): boolean {
+  return (
+    byId<HTMLElement>("demo-drawer").classList.contains("open") ||
+    !byId<HTMLElement>("builder").hidden
+  );
 }
 
 function onKeyDown(event: KeyboardEvent): void {
   if (isTutorialOpen() || isTypingTarget(event.target)) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (isModalOpen()) return;
   if (event.code === "Tab") {
     event.preventDefault();
     app.activeAgent = nextControlledAgent(app.activeAgent, app.controlled);
@@ -848,10 +959,13 @@ function setupReplayControls(): void {
 }
 
 async function setMode(mode: "live" | "replay"): Promise<void> {
+  const previous = app.mode;
   app.mode = mode;
   if (mode === "live") stopReplayTimer();
   byId("mode-live").classList.toggle("active", mode === "live");
   byId("mode-replay").classList.toggle("active", mode === "replay");
+  byId("mode-live").setAttribute("aria-selected", String(mode === "live"));
+  byId("mode-replay").setAttribute("aria-selected", String(mode === "replay"));
   byId("replay-panel").hidden = mode !== "replay";
   document.body.classList.toggle("replay-mode", mode === "replay");
   if (mode === "replay") {
@@ -859,11 +973,41 @@ async function setMode(mode: "live" | "replay"): Promise<void> {
     app.running = false;
     setRunState("paused");
     await refreshEpisodes();
+    const episode = app.replay.episode;
+    if (episode && app.replay.frames.length > 0) {
+      replayMaterials = episodeMaterials(episode);
+      replayMix = episodeMix(episode);
+      app.events = episodeEventMap(episode);
+      if (episode.layout) ensureScene(episode.layout);
+      showReplayIndex(app.replay.index);
+    }
     setStatusNote("Replay mode. Load a saved run to scrub and verify it.");
   } else {
+    restoreLiveView();
     setStatusNote("Live mode. Press Play to run the session.");
   }
+  if (previous !== mode) render();
   syncControls();
+}
+
+/** Put the live floor and its last frame back after a replay on another layout. */
+function restoreLiveView(): void {
+  if (app.sessionId && app.hello && liveFrame) {
+    app.frame = liveFrame;
+    app.previous = livePrevious;
+    app.events = new Map(liveEvents);
+    ensureScene(app.hello.layout);
+    app.scene?.setBoxMaterials(frameMaterials(liveFrame));
+    app.scene?.setProductMix(liveFrame.products);
+    app.scene?.pushFrame(liveFrame, livePrevious, false);
+    app.scene?.setActiveEvents(activeEvents(), showFaults());
+    app.scene?.setControlled(app.controlled);
+  } else if (!app.sessionId) {
+    app.frame = null;
+    app.previous = null;
+    app.events.clear();
+    void bootstrapEmptyFrame().then(() => render());
+  }
 }
 
 async function refreshEpisodes(): Promise<void> {
@@ -885,7 +1029,8 @@ async function refreshEpisodes(): Promise<void> {
   );
   if (app.episodes.length > 0) {
     byId<HTMLDivElement>("replay-status").textContent =
-      `${app.episodes.length} recorded episode(s). Select one and press Load.`;
+      `${app.episodes.length} recorded episode${app.episodes.length === 1 ? "" : "s"}. ` +
+      "Select one and press Load.";
   }
 }
 
@@ -895,7 +1040,11 @@ async function loadEpisode(): Promise<void> {
     return;
   }
   const id = byId<HTMLSelectElement>("episode").value;
-  if (!id || app.busy.load) return;
+  if (!id) {
+    toast("No saved runs yet. Save an episode first.");
+    return;
+  }
+  if (app.busy.load) return;
   stopReplayTimer();
   app.busy.load = true;
   syncControls();
@@ -904,6 +1053,8 @@ async function loadEpisode(): Promise<void> {
     app.replay = { episode: detail, frames: page.frames, index: 0, timer: 0, id };
     replayMaterials = episodeMaterials(detail);
     replayMix = episodeMix(detail);
+    app.events = episodeEventMap(detail);
+    if (detail.layout) ensureScene(detail.layout);
     const scrubber = byId<HTMLInputElement>("scrubber");
     scrubber.max = String(Math.max(page.frames.length - 1, 0));
     scrubber.value = "0";
@@ -924,7 +1075,8 @@ async function loadEpisode(): Promise<void> {
     }
     showReplayIndex(0);
     byId<HTMLDivElement>("replay-status").textContent =
-      `${id} · ${page.frames.length} frames · ${detail.events.length} events`;
+      `${id} · ${page.frames.length} ${page.frames.length === 1 ? "frame" : "frames"} · ` +
+      `${detail.events.length} ${detail.events.length === 1 ? "event" : "events"}`;
     setStatusNote(`Replaying ${id}. Scrub or press Play.`);
   } catch (error) {
     toast(String(error));

@@ -30,6 +30,8 @@ dev = [
 ]
 # Optional browser smoke test (docs/02). Absent browsers make `make e2e` skip cleanly.
 e2e = ["playwright>=1.44"]
+# Optional production HTTP server for `fleetforge serve --server granian`.
+server = ["granian>=2.0"]
 
 [project.scripts]
 fleetforge = "fleetforge.cli:main"
@@ -68,7 +70,7 @@ module = ["fleetforge.server.*", "fleetforge.cli", "fleetforge.envs.*"]
 strict = false
 
 [[tool.mypy.overrides]]
-module = ["pettingzoo.*", "gymnasium.*", "pyarrow.*", "yaml"]
+module = ["pettingzoo.*", "gymnasium.*", "pyarrow.*", "yaml", "granian", "granian.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

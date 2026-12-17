@@ -593,7 +593,13 @@ export function setupBuilder(onStart: (layout: Layout) => void): void {
     open = value;
     panel.hidden = !value;
     document.getElementById("builder-backdrop")!.hidden = !value;
-    if (value) render();
+    document.getElementById("open-builder")?.setAttribute("aria-expanded", String(value));
+    if (value) {
+      render();
+      document.getElementById("builder-close")?.focus();
+    } else {
+      document.getElementById("open-builder")?.focus();
+    }
   };
   document.getElementById("open-builder")?.addEventListener("click", () => setOpen(true));
   document.getElementById("builder-close")?.addEventListener("click", () => setOpen(false));

@@ -23,6 +23,11 @@ export function toast(message: string, kind: "error" | "info" = "error"): void {
   element.hidden = false;
   element.textContent = message;
   element.className = `toast ${kind}`;
+  element.title = "Click to dismiss";
+  element.onclick = () => {
+    window.clearTimeout(toastTimer);
+    element.hidden = true;
+  };
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {
     element.hidden = true;

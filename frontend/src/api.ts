@@ -91,6 +91,7 @@ export interface EpisodeDetail {
   summary: Record<string, unknown>;
   events: Record<string, unknown>[];
   boxes: Record<string, unknown>[];
+  layout?: Layout | null;
 }
 
 export function fetchEpisode(id: string): Promise<EpisodeDetail> {

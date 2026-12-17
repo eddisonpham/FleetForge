@@ -55,7 +55,7 @@ export function controlState(input: ControlInput): ControlState {
     play: canAdvance && !input.running,
     pause: hasSession && live && input.running,
     step: canAdvance && !input.running,
-    reset: hasSession && !input.busy.start,
+    reset: hasSession && live && !input.busy.start,
     save: hasSession && live && input.tick > 0 && !input.saved && !input.busy.save,
     start: !input.busy.start,
     inject: hasSession && live && !atEnd && !input.saved && !input.busy.inject,

@@ -13,6 +13,7 @@ from fleetforge.controllers.fixed_roles import FixedRoles
 from fleetforge.controllers.greedy_nearest import GreedyNearest
 from fleetforge.controllers.human import Human
 from fleetforge.controllers.idle import Idle
+from fleetforge.controllers.pibt import Pibt
 from fleetforge.controllers.random_valid import RandomValid
 from fleetforge.controllers.recovery_aware import RecoveryAware
 from fleetforge.errors import FleetForgeError
@@ -25,6 +26,7 @@ FACTORIES: dict[str, type[Controller]] = {
     FixedRoles.id: FixedRoles,
     GreedyNearest.id: GreedyNearest,
     RecoveryAware.id: RecoveryAware,
+    Pibt.id: Pibt,
     Human.id: Human,
 }
 
@@ -38,6 +40,7 @@ def list_controllers() -> list[dict[str, str]]:
         "fixed_roles",
         "greedy_nearest",
         "recovery_aware",
+        "pibt",
         "random_valid",
         "idle",
         "human",

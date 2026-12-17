@@ -5,6 +5,7 @@ from fleetforge.controllers.fixed_roles import FixedRoles
 from fleetforge.controllers.greedy_nearest import GreedyNearest
 from fleetforge.controllers.human import Human
 from fleetforge.controllers.idle import Idle
+from fleetforge.controllers.pibt import Pibt
 from fleetforge.controllers.random_valid import RandomValid
 from fleetforge.controllers.recovery_aware import RecoveryAware
 from fleetforge.controllers.registry import (
@@ -22,6 +23,7 @@ __all__ = [
     "GreedyNearest",
     "Human",
     "Idle",
+    "Pibt",
     "RandomValid",
     "RecoveryAware",
     "SOURCES",

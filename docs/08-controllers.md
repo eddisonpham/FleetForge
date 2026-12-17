@@ -18,6 +18,7 @@ Controllers decide actions for agents. They are baselines and tools, not learnin
 | fixed_roles | scripted |
 | greedy_nearest | heuristic |
 | recovery_aware | heuristic |
+| pibt | heuristic |
 | human | human |
 
 Assignment: the CLI, scenario and server accept either one controller id for all agents, or a per-agent mapping. Default: `fixed_roles` for all agents.
@@ -68,6 +69,13 @@ Like greedy_nearest, with these differences:
 - At observation level 0, if the peer's oracle flag shows it unavailable, the peer is ignored in the "peer is nearer" rule.
 - If the AMR itself is unavailable (own_unavailable = 1) it returns NOOP.
 - The claw behaves as in fixed_roles.
+
+### pibt
+Cooperative post work for floors with `amr_resolution: "simultaneous"` (docs/04 section 5), adapted from PIBT.
+- **Roster.** Each robot works its post from the roster (section 2). The claw behaves as in fixed_roles.
+- **Movement.** The robot asks for the first mask-true step that shortens its route to the post pickup, the post drop, or the nearest supply. On a simultaneous floor the mask ignores other AMRs, so the joint resolver settles contested cells: carriers win, then a rotation by tick. The controller needs no detours or sidesteps.
+- **Avoidance.** When a requested move is refused (the robot did not move), or the mask blocks the shortest step on a sequential floor, the controller remembers the blocking cell for 60 ticks and routes around it with a temporary distance field. It returns to the short path when the memory expires.
+- **Use.** `pibt` is tuned for simultaneous floors. On the default sequential floors use `dispatch`, which has turn taking and stall breaking.
 
 ### human
 Returns the pending action supplied from outside (the viewer or an API call) for the agent, or NOOP if none (or, in the server's wait mode, the session pauses until one is supplied; docs/09 section 7). Never random, never reads the world.

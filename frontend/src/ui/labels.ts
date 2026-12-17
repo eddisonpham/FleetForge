@@ -19,6 +19,7 @@ const CONTROLLERS: Record<string, string> = {
   fixed_roles: "fixed roles",
   greedy_nearest: "nearest first",
   recovery_aware: "recovery aware",
+  pibt: "cooperative",
   human: "manual",
 };
 

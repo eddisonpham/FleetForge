@@ -190,11 +190,35 @@ def serve(
     host: str = typer.Option("127.0.0.1", "--host"),
     port: int = typer.Option(8000, "--port"),
     runs_dir: Path = typer.Option(Path("runs"), "--runs-dir"),
+    server: str = typer.Option("uvicorn", "--server"),
 ) -> None:
-    """Start the API server and viewer."""
-    import uvicorn
-
+    """Start the API server and viewer (Uvicorn by default, or Granian when installed)."""
+    if server not in ("uvicorn", "granian"):
+        _fail(f"unknown server {server!r}; choose uvicorn or granian", 2)
+        return
     from fleetforge.server.app import create_app
+
+    if server == "granian":
+        try:
+            from granian import Granian
+            from granian.constants import Interfaces
+        except ImportError:
+            _fail("granian is not installed; install the server extra or use --server uvicorn", 2)
+            return
+        import os
+
+        os.environ["FLEETFORGE_RUNS_DIR"] = str(Path(runs_dir).resolve())
+        typer.echo(f"FleetForge {SIMULATOR_VERSION} listening on http://{host}:{port} (granian)")
+        Granian(
+            "fleetforge.server.app:app_from_env",
+            address=host,
+            port=port,
+            interface=Interfaces.ASGI,
+            factory=True,
+            log_level="warning",
+        ).serve()
+        return
+    import uvicorn
 
     typer.echo(f"FleetForge {SIMULATOR_VERSION} listening on http://{host}:{port}")
     uvicorn.run(create_app(runs_dir), host=host, port=port, log_level="warning")

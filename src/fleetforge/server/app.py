@@ -3,16 +3,22 @@
 from __future__ import annotations
 
 import json
+import logging
+import os
 import re
 import threading
 import time
+import uuid
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from fleetforge.controllers.registry import list_controllers
 from fleetforge.errors import BackendUnavailable, EpisodeError, FleetForgeError, ScenarioError
@@ -34,13 +40,36 @@ from fleetforge.version import SIMULATOR_VERSION
 
 EPISODE_ID = re.compile(r"^[A-Za-z0-9._-]+$")
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+ACCESS_LOG = logging.getLogger("fleetforge.access")
+
+
+class ErrorResponse(BaseModel):
+    """Every 4xx response: a short machine code and a readable message."""
+
+    error: str
+    detail: str
+
+
+HTTP_ERROR_CODES = {
+    400: "bad_request",
+    404: "not_found",
+    405: "method_not_allowed",
+}
+
+
+def app_from_env() -> FastAPI:
+    """Zero-argument factory for ASGI servers that load a target string (Granian)."""
+    return create_app(os.environ.get("FLEETFORGE_RUNS_DIR") or None)
 
 
 def create_app(
     runs_dir: Path | str | None = None, manager: SessionManager | None = None
 ) -> FastAPI:
     """Build the application; ``runs_dir`` selects the episode folder."""
-    app = FastAPI(title="FleetForge", version=SIMULATOR_VERSION)
+    error_responses: dict[int | str, dict[str, Any]] = {
+        status: {"model": ErrorResponse} for status in (400, 404, 409, 422)
+    }
+    app = FastAPI(title="FleetForge", version=SIMULATOR_VERSION, responses=error_responses)
     sessions = manager or SessionManager(Path(runs_dir) if runs_dir else runs_directory())
     app.state.sessions = sessions
     metrics_lock = threading.Lock()
@@ -49,15 +78,29 @@ def create_app(
 
     @app.middleware("http")
     async def record_metrics(request: Any, call_next: Any) -> Any:
-        """Count every HTTP request and its wall time for the Prometheus text endpoint."""
+        """Count requests, time them and write one JSON access line with a request id."""
+        request_id = uuid.uuid4().hex[:12]
         begin = time.perf_counter()
         response = await call_next(request)
         elapsed = time.perf_counter() - begin
+        response.headers["X-Request-ID"] = request_id
         with metrics_lock:
             metrics["requests"] += 1
             metrics["seconds"] += elapsed
             if response.status_code >= 500:
                 metrics["errors"] += 1
+        ACCESS_LOG.info(
+            json.dumps(
+                {
+                    "request_id": request_id,
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status": response.status_code,
+                    "duration_ms": round(elapsed * 1000, 3),
+                },
+                separators=(",", ":"),
+            )
+        )
         return response
 
     @app.get("/metrics", response_class=PlainTextResponse)
@@ -109,6 +152,33 @@ def create_app(
                 status_code=404, detail={"error": "not_found", "detail": episode_id}
             )
         return path
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(_request: Any, exc: StarletteHTTPException) -> JSONResponse:
+        raw = exc.detail
+        if isinstance(raw, dict):
+            error = str(raw.get("error", "http_error"))
+            detail = str(raw.get("detail", raw))
+        else:
+            error = HTTP_ERROR_CODES.get(exc.status_code, "http_error")
+            detail = str(raw)
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"error": error, "detail": detail},
+            headers=getattr(exc, "headers", None),
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(_request: Any, exc: RequestValidationError) -> JSONResponse:
+        parts = []
+        for item in exc.errors():
+            location = ".".join(str(part) for part in item.get("loc", ()))
+            message = str(item.get("msg", "invalid"))
+            parts.append(f"{location}: {message}" if location else message)
+        return JSONResponse(
+            status_code=422,
+            content={"error": "validation", "detail": "; ".join(parts)},
+        )
 
     @app.exception_handler(ScenarioError)
     async def scenario_error(_request: Any, exc: ScenarioError) -> JSONResponse:
@@ -216,6 +286,7 @@ def create_app(
             "events": episode.events,
             "boxes": episode.boxes,
             "validation": episode.validation,
+            "layout": layout_payload(episode.layout) if episode.layout is not None else None,
         }
 
     @app.get("/api/episodes/{episode_id}/frames")
@@ -310,4 +381,4 @@ def create_app(
     return app
 
 
-__all__ = ["STATIC_DIR", "create_app"]
+__all__ = ["STATIC_DIR", "app_from_env", "create_app"]

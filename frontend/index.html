@@ -20,20 +20,24 @@
           </div>
         </div>
         <div class="topbar-right">
-          <button id="open-demos" class="btn ghost" type="button">Example runs</button>
+          <button id="open-demos" class="btn ghost" type="button" aria-haspopup="dialog" aria-expanded="false">
+            Example runs
+          </button>
           <div class="modes" role="tablist" aria-label="View mode">
-            <button id="mode-live" class="chip active" type="button" role="tab">Live</button>
-            <button id="mode-replay" class="chip" type="button" role="tab">Replay</button>
+            <button id="mode-live" class="chip active" type="button" role="tab" aria-selected="true">Live</button>
+            <button id="mode-replay" class="chip" type="button" role="tab" aria-selected="false">Replay</button>
           </div>
-          <button id="open-builder" class="btn ghost" type="button">Floor builder</button>
-          <button id="open-tutorial" class="btn ghost" type="button">
+          <button id="open-builder" class="btn ghost" type="button" aria-haspopup="dialog" aria-expanded="false">
+            Floor builder
+          </button>
+          <button id="open-tutorial" class="btn ghost" type="button" aria-haspopup="dialog">
             <span class="btn-icon" aria-hidden="true">?</span> Guide
           </button>
         </div>
       </header>
 
       <div id="demo-backdrop" class="drawer-backdrop" hidden></div>
-      <aside id="demo-drawer" class="drawer" aria-label="Example runs" aria-hidden="true">
+      <aside id="demo-drawer" class="drawer" role="dialog" aria-modal="true" aria-label="Example runs" aria-hidden="true">
         <div class="drawer-head">
           <div>
             <h2>Example runs</h2>
@@ -73,9 +77,9 @@
               <span id="run-state" class="pill">paused</span>
             </div>
             <div class="transport">
-              <button id="play" class="btn primary" type="button">Play</button>
-              <button id="pause" class="btn" type="button">Pause</button>
-              <button id="step" class="btn" type="button">Step</button>
+              <button id="play" class="btn primary" type="button" title="Run the session">Play</button>
+              <button id="pause" class="btn" type="button" title="Hold the current tick">Pause</button>
+              <button id="step" class="btn" type="button" title="Advance one tick">Step</button>
             </div>
             <div class="row">
               <label class="field">
@@ -88,8 +92,8 @@
                   <option value="30">30×</option>
                 </select>
               </label>
-              <button id="reset" class="btn" type="button">Reset</button>
-              <button id="save" class="btn" type="button">Save episode</button>
+              <button id="reset" class="btn" type="button" title="Return to tick 0">Reset</button>
+              <button id="save" class="btn" type="button" title="Write the episode to the runs folder">Save episode</button>
             </div>
             <p id="guard-hint" class="note" aria-live="polite"></p>
           </section>
@@ -167,7 +171,7 @@
           <div class="panel-head">
             <h2>Inject disruption</h2>
           </div>
-          <form id="inject-form" class="inject-form">
+          <form id="inject-form" class="inject-form" novalidate>
             <label class="field">
               <span>Type</span>
               <select id="inj-type"></select>
@@ -209,9 +213,9 @@
               </div>
               <input id="scrubber" class="scrubber" type="range" min="0" max="0" value="0" />
               <div class="row">
-                <button id="replay-back" class="btn tiny" type="button">◀</button>
+                <button id="replay-back" class="btn tiny" type="button" aria-label="Previous frame" title="Previous frame">◀</button>
                 <button id="replay-play" class="btn tiny" type="button">Play</button>
-                <button id="replay-forward" class="btn tiny" type="button">▶</button>
+                <button id="replay-forward" class="btn tiny" type="button" aria-label="Next frame" title="Next frame">▶</button>
                 <button id="verify" class="btn accent" type="button">Verify replay</button>
               </div>
             </div>
@@ -232,15 +236,15 @@
       </section>
 
       <footer class="statusbar">
-        <span id="connection" class="status offline">disconnected</span>
-        <span id="status-note">Ready. Open Example runs or start a session.</span>
+        <span id="connection" class="status offline" aria-live="polite">disconnected</span>
+        <span id="status-note" aria-live="polite">Ready. Open Example runs or start a session.</span>
         <span class="spacer"></span>
         <span id="fault-note"></span>
       </footer>
     </div>
 
     <div id="builder-backdrop" class="builder-backdrop" hidden></div>
-    <section id="builder" class="builder" hidden aria-label="Floor builder">
+    <section id="builder" class="builder" role="dialog" aria-modal="true" hidden aria-label="Floor builder">
       <header class="builder-head">
         <div>
           <h2>Floor builder</h2>
@@ -266,7 +270,7 @@
     </section>
 
     <div id="tutorial" class="tutorial" hidden></div>
-    <div id="toast" class="toast" hidden></div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>
