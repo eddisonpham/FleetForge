@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from fleetforge.catalogue.entities import agent_names
-from fleetforge.dynamics.amr import resolve_amr
+from fleetforge.dynamics.amr import resolve_amrs
 from fleetforge.dynamics.assembly import update_assembly
 from fleetforge.dynamics.belts import advance_belts, update_processors
 from fleetforge.dynamics.claw import update_claw
@@ -73,8 +73,7 @@ def apply_tick(
     for index in range(len(world.claws)):
         update_claw(world, index, harness[f"claw_{index}"], world_seed)
     update_assembly(world)
-    for index in range(len(world.amrs)):
-        resolve_amr(world, index, harness[f"amr_{index}"])
+    resolve_amrs(world, [harness[f"amr_{index}"] for index in range(len(world.amrs))])
     update_van(world)
     advance_belts(world)
     update_processors(world)

@@ -44,6 +44,64 @@ def resolve_amr(world: World, index: int, action: int) -> None:
     raise SimulationError(f"amr_{index}: unknown action {action}")
 
 
+def resolve_amrs(world: World, actions: list[int]) -> None:
+    """Apply every AMR action for one tick, in the layout's resolution mode.
+
+    ``sequential`` is the default contract: AMRs act in id order, each against the updated world.
+    ``simultaneous`` is the MAPF-style mode: pick and drop still run in id order, then all moves
+    are resolved as one joint step. A robot may enter a cell another robot leaves this tick, so
+    swaps and following become legal. Contested targets go to the carrier first, then to the
+    robot whose turn it is (a rotation by tick, so no index always wins), and a move whose target
+    is held by a robot that stays is refused. Every refused move counts as a blocked move.
+    """
+    if world.layout.amr_resolution != "simultaneous":
+        for index, action in enumerate(actions):
+            resolve_amr(world, index, action)
+        return
+    movers: dict[int, tuple[int, int]] = {}
+    for index, action in enumerate(actions):
+        if action in MOVE_DELTAS:
+            amr = world.amrs[index]
+            dx, dy = MOVE_DELTAS[action]
+            target = (amr.x + dx, amr.y + dy)
+            if not world.layout.standable(*target):
+                world.counters.bump("blocked_moves")
+                continue
+            movers[index] = target
+        elif action != 0:
+            resolve_amr(world, index, action)
+    count = len(world.amrs)
+    claims: dict[tuple[int, int], list[int]] = {}
+    for index, target in movers.items():
+        claims.setdefault(target, []).append(index)
+    for ids in claims.values():
+        if len(ids) > 1:
+            winner = min(ids, key=lambda index: _priority(world, index, count))
+            for index in ids:
+                if index != winner:
+                    del movers[index]
+                    world.counters.bump("blocked_moves")
+    stayers = {index for index in range(count) if index not in movers}
+    changed = True
+    while changed:
+        changed = False
+        held = {(world.amrs[index].x, world.amrs[index].y) for index in stayers}
+        for index in list(movers):
+            if movers[index] in held:
+                del movers[index]
+                stayers.add(index)
+                world.counters.bump("blocked_moves")
+                changed = True
+    for index, target in movers.items():
+        world.amrs[index].x, world.amrs[index].y = target
+
+
+def _priority(world: World, index: int, count: int) -> tuple[int, int]:
+    """Lower wins a contested cell: carriers first, then a rotation that moves every tick."""
+    carrying = 0 if world.amrs[index].carrying >= 0 else 1
+    return (carrying, (index - world.tick) % count)
+
+
 def _pick(world: World, index: int) -> None:
     amr = world.amrs[index]
     if amr.carrying >= 0:
@@ -93,4 +151,4 @@ def _drop(world: World, index: int) -> None:
     raise SimulationError(f"amr_{index} cannot drop box {box.id} at {cell}")
 
 
-__all__ = ["occupied_cells", "resolve_amr"]
+__all__ = ["occupied_cells", "resolve_amr", "resolve_amrs"]

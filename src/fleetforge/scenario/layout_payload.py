@@ -67,6 +67,11 @@ def layout_to_dict(layout: LayoutSpec) -> dict[str, Any]:
         ],
         "amr_starts": [list(cell) for cell in layout.amr_starts],
         "props": [{"kind": kind, "cell": list(cell)} for kind, cell in layout.props],
+        **(
+            {"amr_resolution": layout.amr_resolution}
+            if layout.amr_resolution != "sequential"
+            else {}
+        ),
     }
 
 
@@ -157,6 +162,7 @@ def layout_from_dict(data: dict[str, Any]) -> LayoutSpec:
         extra_claws=claws,
         processors=processors,
         claw_belt=_primary_claw_belt(data),
+        amr_resolution=str(data.get("amr_resolution", "sequential")),
     )
     validate_layout(layout)
     return layout

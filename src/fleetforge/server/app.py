@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import json
 import re
+import threading
+import time
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +43,57 @@ def create_app(
     app = FastAPI(title="FleetForge", version=SIMULATOR_VERSION)
     sessions = manager or SessionManager(Path(runs_dir) if runs_dir else runs_directory())
     app.state.sessions = sessions
+    metrics_lock = threading.Lock()
+    metrics = {"requests": 0, "seconds": 0.0, "errors": 0}
+    started = time.monotonic()
+
+    @app.middleware("http")
+    async def record_metrics(request: Any, call_next: Any) -> Any:
+        """Count every HTTP request and its wall time for the Prometheus text endpoint."""
+        begin = time.perf_counter()
+        response = await call_next(request)
+        elapsed = time.perf_counter() - begin
+        with metrics_lock:
+            metrics["requests"] += 1
+            metrics["seconds"] += elapsed
+            if response.status_code >= 500:
+                metrics["errors"] += 1
+        return response
+
+    @app.get("/metrics", response_class=PlainTextResponse)
+    def prometheus_metrics() -> str:
+        """Prometheus text exposition: request count, latency sum and uptime, no exporter needed."""
+        with metrics_lock:
+            requests = metrics["requests"]
+            seconds = metrics["seconds"]
+            errors = metrics["errors"]
+        lines = [
+            "# HELP fleetforge_http_requests_total HTTP requests served.",
+            "# TYPE fleetforge_http_requests_total counter",
+            f"fleetforge_http_requests_total {requests}",
+            "# HELP fleetforge_http_request_seconds_sum Total HTTP request time in seconds.",
+            "# TYPE fleetforge_http_request_seconds_sum counter",
+            f"fleetforge_http_request_seconds_sum {seconds:.6f}",
+            "# HELP fleetforge_http_request_seconds_count HTTP requests timed.",
+            "# TYPE fleetforge_http_request_seconds_count counter",
+            f"fleetforge_http_request_seconds_count {requests}",
+            "# HELP fleetforge_http_responses_5xx_total HTTP responses with status 5xx.",
+            "# TYPE fleetforge_http_responses_5xx_total counter",
+            f"fleetforge_http_responses_5xx_total {errors}",
+            "# HELP fleetforge_uptime_seconds Process uptime in seconds.",
+            "# TYPE fleetforge_uptime_seconds gauge",
+            f"fleetforge_uptime_seconds {time.monotonic() - started:.3f}",
+        ]
+        return "\n".join(lines) + "\n"
+
+    @lru_cache(maxsize=16)
+    def cached_episode(path: str, mtime_ns: int) -> Any:
+        """Parsed episode, keyed by folder and manifest mtime (B-014)."""
+        return read_episode(Path(path))
+
+    def load_episode(path: Path) -> Any:
+        """Read an episode once per manifest version; episodes are immutable after save."""
+        return cached_episode(str(path), (path / "manifest.json").stat().st_mtime_ns)
 
     def episode_path(episode_id: str) -> Path:
         if not EPISODE_ID.match(episode_id) or episode_id in (".", ".."):
@@ -155,7 +209,7 @@ def create_app(
 
     @app.get("/api/episodes/{episode_id}")
     def episode_detail(episode_id: str) -> dict[str, Any]:
-        episode = read_episode(episode_path(episode_id))
+        episode = load_episode(episode_path(episode_id))
         return {
             "manifest": episode.manifest,
             "summary": episode.summary,
@@ -166,7 +220,7 @@ def create_app(
 
     @app.get("/api/episodes/{episode_id}/frames")
     def episode_frames(episode_id: str, start: int = 0, stop: int = 1000) -> dict[str, Any]:
-        episode = read_episode(episode_path(episode_id))
+        episode = load_episode(episode_path(episode_id))
         rows = episode.trajectory
         low = max(0, int(start))
         high = min(len(rows), int(stop), low + 1000)

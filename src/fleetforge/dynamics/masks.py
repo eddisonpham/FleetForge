@@ -17,9 +17,18 @@ CLAW_MASK_LENGTH = 3
 def amr_mask(world: World, index: int) -> list[bool]:
     """Mask for one AMR, evaluated on the start-of-tick state."""
     amr = world.amrs[index]
-    others = {
-        (other.x, other.y) for other_index, other in enumerate(world.amrs) if other_index != index
-    }
+    # A simultaneous floor lets a robot ask for a cell another robot may vacate this tick; the
+    # joint resolver in dynamics/amr.py decides who actually moves.
+    simultaneous = world.layout.amr_resolution == "simultaneous"
+    others = (
+        set()
+        if simultaneous
+        else {
+            (other.x, other.y)
+            for other_index, other in enumerate(world.amrs)
+            if other_index != index
+        }
+    )
     mask = [True]
     for action in (1, 2, 3, 4):
         dx, dy = MOVE_DELTAS[action]

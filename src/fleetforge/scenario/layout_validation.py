@@ -24,6 +24,12 @@ def validate_layout(layout: LayoutSpec) -> None:
     """Raise :class:`ScenarioError` for any invalid layout document."""
     if layout.width < 3 or layout.height < 3:
         raise ScenarioError("grid must be at least 3x3", path="layout.grid", rule="grid-size")
+    if layout.amr_resolution not in ("sequential", "simultaneous"):
+        raise ScenarioError(
+            f"unknown amr_resolution {layout.amr_resolution!r}",
+            path="layout.amr_resolution",
+            rule="amr-resolution",
+        )
     if not layout.belts:
         raise ScenarioError("at least one belt is required", path="layout.belts", rule="belts")
     seen: set[Cell] = set()

@@ -25,6 +25,7 @@ work/swarm/.artifacts/
 
 # Agent workspace and build ledgers stay local, never in the repository.
 .claude/
+skills-lock.json
 CLAUDE.md
 work/
 templates/

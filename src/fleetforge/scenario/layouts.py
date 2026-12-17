@@ -96,6 +96,8 @@ class LayoutSpec:
     extra_claws: tuple[ClawSpec, ...] = ()
     processors: tuple[ProcessorSpec, ...] = ()
     claw_belt: int | None = None
+    # "sequential" (default, docs/04 section 5) or "simultaneous" (one joint AMR step per tick).
+    amr_resolution: str = "sequential"
     _blocked: frozenset[Cell] = field(init=False, repr=False, compare=False, default=frozenset())
 
     def __post_init__(self) -> None:

@@ -156,6 +156,13 @@ AMRs are resolved sequentially in id order, each seeing the world as already upd
 - PICK: the AMR takes the front box of the spawn queue whose pickup cell it stands on (when that queue is non-empty), or the front box of staging if it stands on any staging pick cell and staging is non-empty. It must not already carry a box. The box becomes CARRIED.
 - DROP: valid if the AMR carries a box and either (a) it is on the belt load cell, the box is unprocessed, and the load line's slot 0 is empty: the box goes to slot 0, status ON_BELT, `exit_supply` increments; or (b) it is on the shelf drop cell, the box is a product (`processed` = 1), and the shelf has space: the box is DELIVERED, `delivered_tick` is set, `delivered` increments.
 - An unavailable AMR (overlay) does nothing and stays in place, occupying its cell.
+
+A layout may set `amr_resolution: "simultaneous"` (default `"sequential"`). In that mode the
+move masks ignore other AMRs, and all moves resolve as one joint step after picks and drops: a
+robot may enter a cell another robot leaves this tick, so swaps, following and rotations are
+legal. A contested cell goes to a carrier first, then to the robot whose turn it is (a rotation
+by tick, so no index always wins). A move whose target is held by a robot that stays is refused.
+Each refused move increments `blocked_moves`. The default mode keeps every golden trace exact.
 - NOOP does nothing.
 Because masks are evaluated at the start of the tick, a PICK or DROP that passed sanitizing is always still valid at execution. If an implementation ever finds it invalid, that is a bug: raise an internal error, never silently skip.
 
